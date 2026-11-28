@@ -22,8 +22,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Two colors only: black/white and lavender.
-val Lavender = Color(0xFFA67DF3)
+class AccentOpt(val key: String, val label: String, val color: Color)
+
+val AccentOpts = listOf(
+    AccentOpt("lavender", "Lavender", Color(0xFFA67DF3)),
+    AccentOpt("sky", "Sky", Color(0xFF5BA8FF)),
+    AccentOpt("mint", "Mint", Color(0xFF45D6A4)),
+    AccentOpt("rose", "Rose", Color(0xFFFF7FA5)),
+    AccentOpt("amber", "Amber", Color(0xFFFFB84D)),
+    AccentOpt("coral", "Coral", Color(0xFFFF7B5C)),
+)
+
+// The current accent color (still called Lavender, the default). It reads Compose state,
+// so everything that uses it recomposes / redraws when the accent is changed in Settings.
+val Lavender: Color
+    get() = (AccentOpts.firstOrNull { it.key == Store.accent } ?: AccentOpts[0]).color
 
 @Immutable
 class Pal(val bg: Color, val fg: Color) {
@@ -37,13 +50,21 @@ val DarkPal = Pal(Color.Black, Color.White)
 val LocalPal = staticCompositionLocalOf { LightPal }
 
 @Composable
+fun isDarkTheme(): Boolean = when (Store.themeMode) {
+    "light" -> false
+    "dark" -> true
+    else -> isSystemInDarkTheme()
+}
+
+@Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = isDarkTheme()
     val pal = if (dark) DarkPal else LightPal
+    val accent = Lavender
     val scheme = if (dark) {
-        darkColorScheme(primary = Lavender, onPrimary = Color.Black, background = pal.bg, surface = pal.bg, onBackground = pal.fg, onSurface = pal.fg)
+        darkColorScheme(primary = accent, onPrimary = Color.Black, background = pal.bg, surface = pal.bg, onBackground = pal.fg, onSurface = pal.fg)
     } else {
-        lightColorScheme(primary = Lavender, onPrimary = Color.Black, background = pal.bg, surface = pal.bg, onBackground = pal.fg, onSurface = pal.fg)
+        lightColorScheme(primary = accent, onPrimary = Color.Black, background = pal.bg, surface = pal.bg, onBackground = pal.fg, onSurface = pal.fg)
     }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalPal provides pal) {
