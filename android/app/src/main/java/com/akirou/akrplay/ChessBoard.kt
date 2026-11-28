@@ -20,6 +20,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Square index: a1 = 0, h1 = 7, a8 = 56, h8 = 63 (same as the worker).
 fun parseFen(fen: String): CharArray {
@@ -128,7 +131,12 @@ fun ChessBoard(
             val y = toRow(sq, humanWhite) * s
             val tl = Offset(x + (s - t.size.width) / 2f, y + (s - t.size.height) / 2f)
             if (p.isUpperCase()) {
-                drawText(t, color = ink, topLeft = tl, drawStyle = Stroke(width = s * 0.07f, join = StrokeJoin.Round))
+                // solid dark outline: draw the glyph shifted in 8 directions, then the white fill on top
+                val o = s * 0.032f
+                for (k in 0 until 8) {
+                    val ang = k * (PI / 4).toFloat()
+                    drawText(t, color = ink, topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
+                }
                 drawText(t, color = Color.White, topLeft = tl)
             } else {
                 drawText(t, color = ink, topLeft = tl)
