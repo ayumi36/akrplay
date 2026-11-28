@@ -1,5 +1,8 @@
 package com.akirou.akrplay
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -316,6 +320,23 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
                         .clip(CircleShape)
                         .background(a.color),
                 )
+            }
+        }
+
+        SectionLabel("Your photo")
+        val ctx = LocalContext.current
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) Store.changeDp(ctx, uri)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HumanAvatar(Store.playerName, 64.dp)
+            Spacer(Modifier.width(14.dp))
+            Chip("Change photo", false) {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            if (Store.hasDp()) {
+                Spacer(Modifier.width(8.dp))
+                Chip("Remove", false) { Store.removeDp() }
             }
         }
 
