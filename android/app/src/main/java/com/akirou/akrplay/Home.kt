@@ -298,7 +298,7 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
         SectionLabel("Theme")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (k, label) ->
-                Chip(label, Store.themeMode == k) { Store.setThemeMode(k) }
+                Chip(label, Store.themeMode == k) { Store.changeTheme(k) }
             }
         }
 
@@ -310,7 +310,7 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
                     Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable { Store.setAccent(a.key) }
+                        .clickable { Store.changeAccent(a.key) }
                         .then(if (sel) Modifier.border(2.5.dp, pal.fg, CircleShape) else Modifier)
                         .padding(5.dp)
                         .clip(CircleShape)
@@ -320,7 +320,7 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
         }
 
         SectionLabel("Your name")
-        Field(Store.playerName, { Store.setPlayerName(it.take(20)) }, "You", Modifier.fillMaxWidth())
+        Field(Store.playerName, { Store.changeName(it.take(20)) }, "You", Modifier.fillMaxWidth())
 
         SectionLabel("Account")
         AppButton("Disconnect", onClick = onDisconnect, modifier = Modifier.fillMaxWidth(), filled = false)
