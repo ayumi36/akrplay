@@ -128,9 +128,22 @@ object Api {
         })
     }
 
-    suspend fun list(): List<GameSummary> {
-        val a = call("GET", "/game/list").optJSONArray("games") ?: JSONArray()
+    private fun parseList(j: JSONObject): List<GameSummary> {
+        val a = j.optJSONArray("games") ?: JSONArray()
         return List(a.length()) { a.getJSONObject(it).toSummary() }
+    }
+
+    fun cachedList(): List<GameSummary>? = try {
+        val s = Store.gamesCache
+        if (s.isBlank()) null else parseList(JSONObject(s))
+    } catch (e: Exception) {
+        null
+    }
+
+    suspend fun list(): List<GameSummary> {
+        val j = call("GET", "/game/list")
+        Store.gamesCache = j.toString()
+        return parseList(j)
     }
 
     suspend fun create(side: String, name: String): GameView =
