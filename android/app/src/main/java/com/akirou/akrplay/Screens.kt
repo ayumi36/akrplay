@@ -57,12 +57,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-fun resultLabel(result: String, human: String, reason: String): String {
+fun resultLabel(result: String, human: String, reason: String, ai: String = "Claude"): String {
     val won = (result == "1-0" && human == "w") || (result == "0-1" && human == "b")
     val head = when {
         result == "1/2-1/2" -> "Draw"
         won -> "You won"
-        else -> "Claude won"
+        else -> "$ai won"
     }
     return if (reason.isBlank()) head else "$head \u00B7 $reason"
 }
@@ -115,9 +115,9 @@ fun ConnectScreen(notice: String, onConnected: (String) -> Unit) {
             .padding(28.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("akrplay", color = pal.fg, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+        Text("AkrPlay", color = pal.fg, fontSize = 40.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
-        Text("Play chess against Claude.", color = pal.dim, fontSize = 17.sp)
+        Text("Play chess against Claude, Gemini or GPT.", color = pal.dim, fontSize = 17.sp)
         Spacer(Modifier.height(36.dp))
         Text("Paste an AKRM token", color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
@@ -154,134 +154,6 @@ fun ConnectScreen(notice: String, onConnected: (String) -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = text.isNotBlank() && !busy,
-        )
-    }
-}
-
-@Composable
-fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String) -> Unit) {
-    val pal = LocalPal.current
-    var side by remember { mutableStateOf("w") }
-    var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = pal.bg,
-        title = { Text("New chess game", color = pal.fg, fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                Text("You play", color = pal.dim, fontSize = 14.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("White", side == "w") { side = "w" }
-                    Chip("Black", side == "b") { side = "b" }
-                    Chip("Random", side == "r") { side = "r" }
-                }
-                Spacer(Modifier.height(16.dp))
-                Field(name, { name = it }, "Name (optional)", Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = { AppButton("Start", onClick = { onCreate(side, name.trim()) }) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = pal.dim) } },
-    )
-}
-
-@Composable
-fun HomeScreen(onOpen: (String) -> Unit, onExpired: () -> Unit, onDisconnect: () -> Unit) {
-    val pal = LocalPal.current
-    var games by remember { mutableStateOf<List<GameSummary>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var showNew by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    suspend fun refresh() {
-        try {
-            games = Api.list()
-            error = null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiException) {
-            if (e.code == 401) onExpired() else error = e.message
-        } catch (e: Exception) {
-            error = "No connection"
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            refresh()
-            delay(5000)
-        }
-    }
-
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("akrplay", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(
-                "Disconnect",
-                color = pal.dim,
-                fontSize = 14.sp,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onDisconnect).padding(8.dp),
-            )
-        }
-        val list = games
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (list != null && list.isEmpty()) {
-                Column(Modifier.align(Alignment.Center)) {
-                    Text("No games yet", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Start one, then ask Claude to play it.", color = pal.dim, fontSize = 15.sp)
-                }
-            }
-            if (list != null) {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(list, key = { it.id }) { g ->
-                        val mine = !g.over && g.turn == g.human
-                        val status = when {
-                            g.over -> resultLabel(g.result, g.human, g.reason)
-                            mine -> "Your move"
-                            else -> "Claude's move"
-                        }
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(pal.soft)
-                                .clickable { onOpen(g.id) }
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(g.name, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Spacer(Modifier.height(2.dp))
-                                Text("$status \u00B7 ${g.n} moves", color = pal.dim, fontSize = 14.sp)
-                            }
-                            if (mine) Box(Modifier.size(12.dp).clip(CircleShape).background(Lavender))
-                        }
-                    }
-                }
-            }
-            if (list == null && error != null) Text(error ?: "", color = pal.dim, modifier = Modifier.align(Alignment.Center))
-        }
-        if (list != null && error != null) Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
-        AppButton("New game", onClick = { showNew = true }, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
-    }
-
-    if (showNew) {
-        NewGameDialog(
-            onDismiss = { showNew = false },
-            onCreate = { side, name ->
-                showNew = false
-                scope.launch {
-                    try {
-                        val g = Api.create(side, name)
-                        onOpen(g.id)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        error = e.message ?: "Could not create the game"
-                    }
-                }
-            },
         )
     }
 }
@@ -370,6 +242,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     }
 
     val v = g
+    val ai = Store.aiFor(id)
+    val aiName = Ai.label(ai)
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 0.3f,
         targetValue = 1f,
@@ -428,8 +302,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             val humanWhite = v.human == "w"
             val claudeTurn = !v.over && v.turn != v.human
 
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Claude", color = pal.fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            PlayerBar(isAi = true, ai = ai, name = aiName, white = !humanWhite) {
                 if (claudeTurn) Text("thinking\u2026", color = pal.dim, fontSize = 14.sp, modifier = Modifier.alpha(pulse))
             }
             if (v.say.isNotBlank()) {
@@ -456,24 +329,23 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().border(1.dp, pal.line),
             )
 
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("You", color = pal.fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            PlayerBar(isAi = false, ai = ai, name = Store.playerName.ifBlank { "You" }, white = humanWhite) {
                 if (!v.over && v.turn == v.human) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(Lavender))
                 }
             }
 
             val status = when {
-                v.over -> resultLabel(v.result, v.human, v.reason)
+                v.over -> resultLabel(v.result, v.human, v.reason, aiName)
                 v.check && v.turn == v.human -> "Check \u00B7 your move"
                 v.turn == v.human -> "Your move"
-                v.check -> "Check \u00B7 Claude's move"
-                else -> "Claude's move"
+                v.check -> "Check \u00B7 $aiName's move"
+                else -> "$aiName's move"
             }
             Text(status, color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             if (claudeTurn) {
                 Spacer(Modifier.height(4.dp))
-                Text("Tell Claude to play game ${v.id} in your chat.", color = pal.dim, fontSize = 14.sp)
+                Text("Tell $aiName to play game ${v.id} in your chat.", color = pal.dim, fontSize = 14.sp)
             }
             if (error != null) {
                 Spacer(Modifier.height(4.dp))
