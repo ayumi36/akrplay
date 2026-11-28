@@ -95,5 +95,13 @@ object Store {
         get() = sp.getString("token", "") ?: ""
         set(v) {
             sp.edit().putString("token", v).apply()
+            if (v.isBlank()) gamesCache = ""
+        }
+
+    // Last game list from the server, so the home screen can show it instantly.
+    var gamesCache: String
+        get() = sp.getString("games_cache", "") ?: ""
+        set(v) {
+            sp.edit().putString("games_cache", v).apply()
         }
 }
