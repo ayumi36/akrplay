@@ -1,5 +1,6 @@
 package com.akirou.akrplay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -166,7 +168,9 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     var sel by remember { mutableStateOf<Int?>(null) }
     var promo by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
+    var chatOpen by remember { mutableStateOf(false) }
+    var unread by remember { mutableStateOf(false) }
+    val chat = remember { mutableStateListOf<String>() }
     var confirm by remember { mutableStateOf<String?>(null) }
     var resumed by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
@@ -251,65 +255,50 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         label = "pulseValue",
     )
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "\u2039",
-                color = pal.fg,
-                fontSize = 34.sp,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 14.dp),
-            )
-            Text(
-                v?.name ?: "",
-                color = pal.fg,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Box {
-                Text(
-                    "\u22EF",
-                    color = pal.fg,
-                    fontSize = 26.sp,
-                    modifier = Modifier.clip(CircleShape).clickable { menu = true }.padding(horizontal = 14.dp),
-                )
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = pal.bg) {
-                    DropdownMenuItem(
-                        text = { Text("Resign", color = pal.fg) },
-                        enabled = v != null && !v.over,
-                        onClick = {
-                            menu = false
-                            confirm = "resign"
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Delete game", color = pal.fg) },
-                        onClick = {
-                            menu = false
-                            confirm = "delete"
-                        },
-                    )
-                }
-            }
+    // Keep a log of what the AI says, for the chat panel.
+    LaunchedEffect(v?.ver) {
+        val s = v?.say.orEmpty()
+        if (s.isNotBlank() && chat.lastOrNull() != s) {
+            chat.add(s)
+            if (!chatOpen) unread = true
         }
+    }
+    BackHandler(enabled = chatOpen) { chatOpen = false }
 
+    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         if (v == null) {
-            Spacer(Modifier.height(80.dp))
+            Spacer(Modifier.weight(1f))
             Text(error ?: "Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Spacer(Modifier.weight(1f))
         } else {
             val humanWhite = v.human == "w"
             val claudeTurn = !v.over && v.turn != v.human
+            val myTurn = !v.over && v.turn == v.human
 
-            PlayerBar(isAi = true, ai = ai, name = aiName, white = !humanWhite) {
-                if (claudeTurn) Text("thinking\u2026", color = pal.dim, fontSize = 14.sp, modifier = Modifier.alpha(pulse))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+                PlayerCard(
+                    isAi = false,
+                    ai = ai,
+                    name = Store.playerName.ifBlank { "You" },
+                    white = humanWhite,
+                    active = myTurn,
+                    thinking = false,
+                    pulse = pulse,
+                )
+                ChessEmblem(Modifier.weight(1f))
+                PlayerCard(
+                    isAi = true,
+                    ai = ai,
+                    name = aiName,
+                    white = !humanWhite,
+                    active = claudeTurn,
+                    thinking = claudeTurn,
+                    pulse = pulse,
+                )
             }
-            if (v.say.isNotBlank()) {
-                Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(pal.soft).padding(12.dp)) {
-                    Text(v.say, color = pal.fg, fontSize = 15.sp)
-                }
-            }
+
+            Spacer(Modifier.weight(1f))
 
             val last = v.lastUci
             val targets: Set<Int> = sel?.let { s ->
@@ -326,14 +315,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 lastTo = last?.let { uciSq(it, 2) },
                 checkSq = if (kingSq >= 0) kingSq else null,
                 onTap = { onSquare(it) },
-                modifier = Modifier.fillMaxWidth().border(1.dp, pal.line),
+                modifier = Modifier.fillMaxWidth().border(2.dp, pal.fg),
             )
-
-            PlayerBar(isAi = false, ai = ai, name = Store.playerName.ifBlank { "You" }, white = humanWhite) {
-                if (!v.over && v.turn == v.human) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(Lavender))
-                }
-            }
 
             val status = when {
                 v.over -> resultLabel(v.result, v.human, v.reason, aiName)
@@ -342,15 +325,24 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 v.check -> "Check \u00B7 $aiName's move"
                 else -> "$aiName's move"
             }
-            Text(status, color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                StatusPill(status, active = myTurn)
+            }
             if (claudeTurn) {
-                Spacer(Modifier.height(4.dp))
-                Text("Tell $aiName to play game ${v.id} in your chat.", color = pal.dim, fontSize = 14.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Tell $aiName to play game ${v.id} in your chat.",
+                    color = pal.dim,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             }
             if (error != null) {
                 Spacer(Modifier.height(4.dp))
-                Text(error ?: "", color = pal.dim, fontSize = 13.sp)
+                Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
+            Spacer(Modifier.weight(1f))
 
             if (v.moves.isNotEmpty()) {
                 val sb = StringBuilder()
@@ -363,7 +355,6 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     delay(30)
                     scroll.scrollTo(scroll.maxValue)
                 }
-                Spacer(Modifier.height(14.dp))
                 Text(
                     sb.toString().trim(),
                     color = pal.dim,
@@ -372,16 +363,26 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     softWrap = false,
                     modifier = Modifier.fillMaxWidth().horizontalScroll(scroll),
                 )
+                Spacer(Modifier.height(12.dp))
             }
-
-            Spacer(Modifier.height(20.dp))
-            if (v.over) {
-                AppButton("Back to games", onClick = onBack, modifier = Modifier.fillMaxWidth())
-            } else {
-                AppButton("Resign", onClick = { confirm = "resign" }, modifier = Modifier.fillMaxWidth(), filled = false)
-            }
-            Spacer(Modifier.height(20.dp))
         }
+
+        GameBottomBar(
+            canResign = v != null && !v.over,
+            unread = unread,
+            onBack = onBack,
+            onChat = {
+                chatOpen = true
+                unread = false
+            },
+            onResign = { confirm = "resign" },
+            onDelete = { confirm = "delete" },
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+    if (chatOpen) {
+        ChatPanel(ai = ai, aiName = aiName, gameId = id, messages = chat, onClose = { chatOpen = false })
+    }
     }
 
     val pr = promo
