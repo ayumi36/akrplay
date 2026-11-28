@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,53 +54,50 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-// The glowing king + "Chess" title that sits between the two players.
+// A deeper shade of the current accent, used for the board frame.
+val AccentDeep: Color
+    get() = lerp(Lavender, Color.Black, 0.3f)
+
+// Rounded accent frame around the board.
 @Composable
-fun ChessEmblem(modifier: Modifier = Modifier) {
+fun BoardFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(AccentDeep)
+            .padding(9.dp),
+    ) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .border(1.5.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(9.dp)),
+        ) {
+            content()
+        }
+    }
+}
+
+// Flat king badge + small "CHESS" label that lines up with the two player cards.
+@Composable
+fun ChessEmblem(subtitle: String, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     val accent = Lavender
+    val tone = if (isDarkTheme()) accent else AccentDeep
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(84.dp)) {
-                val r = size.minDimension / 2f
-                drawCircle(
-                    Brush.radialGradient(listOf(accent.copy(alpha = 0.5f), Color.Transparent), center = center, radius = r),
-                    radius = r,
-                    center = center,
-                )
-            }
-            Text(
-                "\u265A\uFE0E",
-                color = pal.fg,
-                fontSize = 50.sp,
-                style = TextStyle(shadow = Shadow(color = accent, offset = Offset.Zero, blurRadius = 26f)),
+        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(62.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f))
+                    .border(1.5.dp, accent.copy(alpha = 0.6f), CircleShape),
             )
+            Text("\u265A\uFE0E", color = pal.fg, fontSize = 34.sp)
         }
-        Text(
-            "Chess",
-            color = pal.fg,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Serif,
-            style = TextStyle(shadow = Shadow(color = accent.copy(alpha = 0.7f), offset = Offset.Zero, blurRadius = 18f)),
-        )
         Spacer(Modifier.height(6.dp))
-        val lineColor = pal.fg.copy(alpha = 0.35f)
-        Canvas(Modifier.width(110.dp).height(10.dp)) {
-            val cy = size.height / 2f
-            val cx = size.width / 2f
-            val d = 5.dp.toPx()
-            val gap = 9.dp.toPx()
-            drawLine(lineColor, Offset(0f, cy), Offset(cx - gap, cy), strokeWidth = 1.5f)
-            drawLine(lineColor, Offset(cx + gap, cy), Offset(size.width, cy), strokeWidth = 1.5f)
-            val p = Path()
-            p.moveTo(cx, cy - d)
-            p.lineTo(cx + d, cy)
-            p.lineTo(cx, cy + d)
-            p.lineTo(cx - d, cy)
-            p.close()
-            drawPath(p, accent)
-        }
+        Text("CHESS", color = tone, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+        Spacer(Modifier.height(2.dp))
+        Text(subtitle, color = pal.dim, fontSize = 12.sp)
     }
 }
 
