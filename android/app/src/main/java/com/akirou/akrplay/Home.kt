@@ -191,7 +191,7 @@ fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String) -> U
 @Composable
 fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onExpired: () -> Unit) {
     val pal = LocalPal.current
-    var games by remember { mutableStateOf<List<GameSummary>?>(null) }
+    var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var showNew by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -239,6 +239,7 @@ fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onExpired: () -
                     }
                 }
                 if (list == null && error != null) Text(error ?: "", color = pal.dim, modifier = Modifier.align(Alignment.Center))
+                if (list == null && error == null) Text("Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.Center))
             }
             if (list != null && error != null) Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
         }
