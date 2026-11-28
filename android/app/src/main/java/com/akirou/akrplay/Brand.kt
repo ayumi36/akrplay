@@ -1,6 +1,7 @@
 package com.akirou.akrplay
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -166,6 +169,16 @@ fun AiAvatar(ai: String, side: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 fun HumanAvatar(name: String, side: Dp, modifier: Modifier = Modifier) {
+    val dp = remember(Store.dpVersion) { Store.loadDp() }
+    if (dp != null) {
+        Image(
+            bitmap = dp,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.size(side).clip(RoundedCornerShape(side * 0.28f)),
+        )
+        return
+    }
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "Y"
     Box(
         modifier.size(side).clip(RoundedCornerShape(side * 0.28f)).background(Lavender),
