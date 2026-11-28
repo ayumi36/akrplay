@@ -2,12 +2,20 @@ package com.akirou.akrplay
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import java.io.File
+import java.io.FileOutputStream
 
 object Store {
     private lateinit var sp: SharedPreferences
+    private lateinit var dpFile: File
 
     // UI settings are Compose state so the whole app redraws when they change.
     var themeMode by mutableStateOf("system")
@@ -17,11 +25,17 @@ object Store {
     var playerName by mutableStateOf("")
         private set
 
+    // Bumped whenever the profile photo changes, so avatars reload.
+    var dpVersion by mutableStateOf(0)
+        private set
+
     fun init(c: Context) {
         sp = c.getSharedPreferences("akrplay", Context.MODE_PRIVATE)
+        dpFile = File(c.filesDir, "dp.jpg")
         themeMode = sp.getString("theme", "system") ?: "system"
         accent = sp.getString("accent", "lavender") ?: "lavender"
         playerName = sp.getString("name", "") ?: ""
+        dpVersion = if (dpFile.exists()) 1 else 0
     }
 
     fun changeTheme(v: String) {
@@ -37,6 +51,37 @@ object Store {
     fun changeName(v: String) {
         playerName = v
         sp.edit().putString("name", v).apply()
+    }
+
+    fun hasDp(): Boolean = dpVersion > 0 && dpFile.exists()
+
+    fun loadDp(): ImageBitmap? = try {
+        if (dpFile.exists()) BitmapFactory.decodeFile(dpFile.path)?.asImageBitmap() else null
+    } catch (e: Exception) {
+        null
+    }
+
+    // Copies the picked image into app storage as a centered square, max about 512px.
+    fun changeDp(c: Context, uri: Uri) {
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            c.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= 512 && bounds.outHeight / (sample * 2) >= 512) sample *= 2
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bmp = c.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return
+            val side = minOf(bmp.width, bmp.height)
+            val square = Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+            FileOutputStream(dpFile).use { square.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            dpVersion += 1
+        } catch (e: Exception) {
+            // keep the old photo if the new one can't be read
+        }
+    }
+
+    fun removeDp() {
+        dpFile.delete()
+        dpVersion += 1
     }
 
     // Which AI you chose to play against, remembered per game on this phone.
