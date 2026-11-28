@@ -98,24 +98,6 @@ fun ChessBoard(
             if (sq == lastFrom || sq == lastTo) drawRect(ink.copy(alpha = 0.14f), Offset(x, y), Size(s, s))
             if (sq == selected) drawRect(ink.copy(alpha = 0.24f), Offset(x, y), Size(s, s))
         }
-        // coordinates
-        val small = TextStyle(fontSize = (s * 0.2f).toSp(), fontWeight = FontWeight.SemiBold)
-        for (sq in 0 until 64) {
-            val col = toCol(sq, humanWhite)
-            val row = toRow(sq, humanWhite)
-            val x = col * s
-            val y = row * s
-            val light = ((sq and 7) + (sq shr 3)) % 2 == 1
-            val c = if (light) Lavender else Color.White
-            if (col == 0) {
-                val t = measurer.measure(AnnotatedString("${1 + (sq shr 3)}"), small)
-                drawText(t, color = c, topLeft = Offset(x + s * 0.06f, y + s * 0.03f))
-            }
-            if (row == 7) {
-                val t = measurer.measure(AnnotatedString("${'a' + (sq and 7)}"), small)
-                drawText(t, color = c, topLeft = Offset(x + s - t.size.width - s * 0.06f, y + s - t.size.height - s * 0.03f))
-            }
-        }
         if (checkSq != null) {
             val cx = toCol(checkSq, humanWhite) * s + s / 2f
             val cy = toRow(checkSq, humanWhite) * s + s / 2f
