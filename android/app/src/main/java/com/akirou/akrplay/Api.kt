@@ -45,6 +45,7 @@ data class GameSummary(
     val result: String,
     val reason: String,
     val n: Int,
+    val u: Long,
 )
 
 private fun strings(a: JSONArray?): List<String> {
@@ -81,6 +82,7 @@ private fun JSONObject.toSummary(): GameSummary = GameSummary(
     result = optString("result"),
     reason = optString("reason"),
     n = optInt("n"),
+    u = optLong("u"),
 )
 
 object Api {
