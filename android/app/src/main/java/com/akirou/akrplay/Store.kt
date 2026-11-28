@@ -24,17 +24,17 @@ object Store {
         playerName = sp.getString("name", "") ?: ""
     }
 
-    fun setThemeMode(v: String) {
+    fun changeTheme(v: String) {
         themeMode = v
         sp.edit().putString("theme", v).apply()
     }
 
-    fun setAccent(v: String) {
+    fun changeAccent(v: String) {
         accent = v
         sp.edit().putString("accent", v).apply()
     }
 
-    fun setPlayerName(v: String) {
+    fun changeName(v: String) {
         playerName = v
         sp.edit().putString("name", v).apply()
     }
