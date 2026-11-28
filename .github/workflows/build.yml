@@ -10,6 +10,9 @@ concurrency:
   group: build-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -27,8 +30,17 @@ jobs:
       - name: Build APK
         working-directory: android
         run: gradle --no-daemon assembleRelease
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: akrplay-apk
-          path: android/app/build/outputs/apk/release/*.apk
+      - name: Publish APK to GitHub Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest-build"
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n1)
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "Latest build" --notes "Auto-built APK from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
+          else
+            gh release edit "$TAG" --notes "Auto-built APK from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
+          fi
+          gh release upload "$TAG" "$APK" --clobber
