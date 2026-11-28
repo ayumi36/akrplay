@@ -286,7 +286,10 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     thinking = false,
                     pulse = pulse,
                 )
-                ChessEmblem(Modifier.weight(1f))
+                ChessEmblem(
+                    subtitle = if (v.over) "Game over" else "Move ${v.moves.size / 2 + 1}",
+                    modifier = Modifier.weight(1f),
+                )
                 PlayerCard(
                     isAi = true,
                     ai = ai,
@@ -306,6 +309,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 v.legal.filter { it.startsWith(pre) }.map { uciSq(it, 2) }.toSet()
             } ?: emptySet()
             val kingSq = if (v.check) parseFen(v.fen).indexOf(if (v.turn == "w") 'K' else 'k') else -1
+            BoardFrame(Modifier.fillMaxWidth()) {
             ChessBoard(
                 fen = v.fen,
                 humanWhite = humanWhite,
@@ -315,8 +319,9 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 lastTo = last?.let { uciSq(it, 2) },
                 checkSq = if (kingSq >= 0) kingSq else null,
                 onTap = { onSquare(it) },
-                modifier = Modifier.fillMaxWidth().border(2.dp, pal.fg),
+                modifier = Modifier.fillMaxWidth(),
             )
+            }
 
             val status = when {
                 v.over -> resultLabel(v.result, v.human, v.reason, aiName)
