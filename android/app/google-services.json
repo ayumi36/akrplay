@@ -12,7 +12,20 @@
           "package_name": "com.akirou.akrplay"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "144677644090-m0851esa8secjhms34vgc38bfd1vev39.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.akirou.akrplay",
+            "certificate_hash": "697007d769748c2376f06847ce9840e0f2d9ba86"
+          }
+        },
+        {
+          "client_id": "144677644090-6stp0e0tir6trv29s79f9h18umjifrdj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDJe44YmXB11w3iYh7KEw4zEupJod601as"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "144677644090-6stp0e0tir6trv29s79f9h18umjifrdj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
