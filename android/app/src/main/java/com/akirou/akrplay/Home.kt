@@ -344,8 +344,20 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
         SectionLabel("Your name")
         Field(Store.playerName, { Store.changeName(it.take(20)) }, "You", Modifier.fillMaxWidth())
 
+        SectionLabel("Your AI")
+        Text("Give this token to your AI (Claude) so it can play your games.", color = pal.dim, fontSize = 13.sp)
+        AppButton(
+            "Copy token for my AI",
+            onClick = {
+                val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("akrplay token", Store.token))
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            filled = false,
+        )
+
         SectionLabel("Account")
-        AppButton("Disconnect", onClick = onDisconnect, modifier = Modifier.fillMaxWidth(), filled = false)
+        AppButton("Sign out", onClick = onDisconnect, modifier = Modifier.fillMaxWidth(), filled = false)
 
         Text(
             "AkrPlay 1.1",
