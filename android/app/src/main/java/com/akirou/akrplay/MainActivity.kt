@@ -47,7 +47,15 @@ fun Root() {
     var settings by remember { mutableStateOf(false) }
     var user by remember { mutableStateOf(AuthRepo.auth.currentUser) }
     DisposableEffect(Unit) {
-        val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener { user = it.currentUser }
+        val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener {
+            user = it.currentUser
+            if (it.currentUser == null) {
+                token = ""
+                Api.token = ""
+                openId = null
+                settings = false
+            }
+        }
         AuthRepo.auth.addAuthStateListener(l)
         onDispose { AuthRepo.auth.removeAuthStateListener(l) }
     }
@@ -69,7 +77,7 @@ fun Root() {
     Box(Modifier.fillMaxSize().background(pal.bg).systemBarsPadding()) {
         val open = openId
         when {
-            token.isBlank() -> ConnectScreen(notice, { AuthRepo.signOut() }) { t ->
+            token.isBlank() -> LinkScreen(notice, { AuthRepo.signOut() }) { t ->
                 Store.token = t
                 Api.token = t
                 notice = ""
@@ -77,12 +85,12 @@ fun Root() {
             }
             settings -> {
                 BackHandler { settings = false }
-                SettingsScreen(onBack = { settings = false }, onDisconnect = { clearToken("") })
+                SettingsScreen(onBack = { settings = false }, onDisconnect = { AuthRepo.signOut() })
             }
             open == null -> HomeScreen(
                 onOpen = { openId = it },
                 onSettings = { settings = true },
-                onExpired = { clearToken("Your token expired. Paste a new one.") },
+                onExpired = { clearToken("") },
             )
             else -> {
                 BackHandler { openId = null }
