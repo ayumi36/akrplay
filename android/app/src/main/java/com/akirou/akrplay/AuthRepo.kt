@@ -66,7 +66,7 @@ object AuthRepo {
         } catch (e: GetCredentialCancellationException) {
             return
         } catch (e: GetCredentialException) {
-            throw IllegalStateException(e.message ?: "Google sign-in failed.")
+            throw IllegalStateException("Google sign-in failed (" + e.javaClass.simpleName + "). " + (e.message ?: ""))
         }
         val cred = result.credential
         if (cred !is CustomCredential || cred.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -128,7 +128,9 @@ object AuthRepo {
         }
     }
 
-    fun errorText(e: Exception): String = when (e) {
+    fun errorText(e: Exception): String = errorBase(e).ifBlank { e.javaClass.simpleName.ifBlank { "Something went wrong." } }
+
+    private fun errorBase(e: Exception): String = when (e) {
         is IllegalArgumentException -> e.message ?: "Check your details."
         is FirebaseNetworkException -> "No internet connection."
         is FirebaseAuthException -> when (e.errorCode) {
