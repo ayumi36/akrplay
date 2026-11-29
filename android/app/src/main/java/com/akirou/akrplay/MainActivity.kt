@@ -45,6 +45,7 @@ fun Root() {
     var notice by remember { mutableStateOf("") }
     var openId by remember { mutableStateOf<String?>(null) }
     var settings by remember { mutableStateOf(false) }
+    var legacy by remember { mutableStateOf(false) }
 
     fun clearToken(msg: String) {
         Store.token = ""
@@ -52,10 +53,17 @@ fun Root() {
         notice = msg
         openId = null
         settings = false
+        legacy = false
         token = ""
     }
 
+    if (token.isBlank() && !legacy) {
+        AuthScreen(onGuest = { legacy = true })
+        return
+    }
+
     Box(Modifier.fillMaxSize().background(pal.bg).systemBarsPadding()) {
+        if (token.isBlank()) BackHandler { legacy = false }
         val open = openId
         when {
             token.isBlank() -> ConnectScreen(notice) { t ->
