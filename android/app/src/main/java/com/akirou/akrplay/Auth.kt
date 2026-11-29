@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -281,6 +282,7 @@ fun AuthScreen() {
     var msg by remember { mutableStateOf("") }
     var msgOk by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
     fun run(block: suspend () -> Unit) {
         if (busy) return
         scope.launch {
@@ -389,10 +391,7 @@ fun AuthScreen() {
             }
             Spacer(Modifier.height(26.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                RoundButton(onClick = {
-                    msg = "Google sign-in is coming soon."
-                    msgOk = false
-                }) { GoogleG() }
+                RoundButton(onClick = { run { AuthRepo.google(ctx) } }) { GoogleG() }
                 RoundButton(onClick = {
                     msg = "Continue with AKR is coming soon."
                     msgOk = false
