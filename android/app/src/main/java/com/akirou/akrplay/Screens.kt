@@ -47,7 +47,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,15 +120,21 @@ fun ConnectScreen(notice: String, onConnected: (String) -> Unit) {
             .padding(28.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("AkrPlay", color = pal.fg, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+        Text(
+            buildAnnotatedString {
+                append("Akr")
+                withStyle(SpanStyle(color = Lavender)) { append("Play") }
+            },
+            color = pal.fg,
+            fontSize = 44.sp,
+            fontWeight = FontWeight.Bold,
+        )
         Spacer(Modifier.height(6.dp))
         Text("Play chess against Claude, Gemini or GPT.", color = pal.dim, fontSize = 17.sp)
-        Spacer(Modifier.height(36.dp))
-        Text("Paste an AKRM token", color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text("Create it in AKRM (Tokens tab). Give Claude the same token in your chat.", color = pal.dim, fontSize = 14.sp)
-        Spacer(Modifier.height(14.dp))
-        Field(text, { text = it }, "akr_write_\u2026", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(40.dp))
+        Field(text, { text = it }, "akr_game_\u2026", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        Text("Create a Game token in AKRM (Tokens tab), then give the same one to your AI.", color = pal.dim, fontSize = 13.sp)
         if (error.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
             Text(error, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
