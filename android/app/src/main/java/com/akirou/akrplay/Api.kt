@@ -94,6 +94,16 @@ object Api {
 
     var token: String = ""
 
+    // Trades the Firebase ID token for this player's own game token (also what their AI uses).
+    suspend fun link(idToken: String): String {
+        val req = Request.Builder()
+            .url(BASE + "/game/link")
+            .header("Authorization", "Bearer $idToken")
+            .post("{}".toRequestBody(JSON_TYPE))
+            .build()
+        return exec(req).getString("token")
+    }
+
     private suspend fun call(method: String, path: String, body: JSONObject? = null): JSONObject {
         val b = Request.Builder().url(BASE + path).header("Authorization", "Bearer $token")
         when (method) {
