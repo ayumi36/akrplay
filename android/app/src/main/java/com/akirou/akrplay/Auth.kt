@@ -32,6 +32,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 // Login screen. Design only for now: Log In, Forgot password, Google, AKR and Guest do nothing yet,
 // except Guest, which temporarily opens the old Game-token screen so the app stays usable.
@@ -251,7 +254,7 @@ private fun DarkBackdrop() {
 }
 
 @Composable
-fun AuthScreen(onGuest: () -> Unit) {
+fun AuthScreen() {
     val view = LocalView.current
     val dark = isDarkTheme()
     authDark = dark
@@ -272,6 +275,28 @@ fun AuthScreen(onGuest: () -> Unit) {
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var signUp by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    var msgOk by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        scope.launch {
+            busy = true
+            msg = ""
+            msgOk = false
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                msg = AuthRepo.errorText(e)
+            }
+            busy = false
+        }
+    }
     val screenH = LocalConfiguration.current.screenHeightDp.dp
 
     Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF080512) else Color(0xFFF1EAFE))) {
@@ -297,6 +322,10 @@ fun AuthScreen(onGuest: () -> Unit) {
             Spacer(Modifier.height(screenH * 0.14f))
             AkrWordmark(Modifier.width(240.dp))
             Spacer(Modifier.height(56.dp))
+            if (signUp) {
+                AuthField(username, { v -> username = v.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' }.take(20) }, "Username", "person", KeyboardType.Text)
+                Spacer(Modifier.height(14.dp))
+            }
             AuthField(email, { email = it }, "Email", "mail", KeyboardType.Email)
             Spacer(Modifier.height(14.dp))
             AuthField(password, { password = it }, "Password", "lock", KeyboardType.Password, password = true)
@@ -309,8 +338,18 @@ fun AuthScreen(onGuest: () -> Unit) {
                 modifier = Modifier
                     .align(Alignment.End)
                     .padding(end = 8.dp)
-                    .clickable { },
+                    .clickable {
+                        run {
+                            AuthRepo.reset(email.trim())
+                            msg = "Reset link sent. Check your email."
+                            msgOk = true
+                        }
+                    },
             )
+            if (msg.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(msg, color = if (msgOk) Deep else Color(0xFFD64545), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            }
             Spacer(Modifier.height(22.dp))
             Box(
                 Modifier
@@ -319,12 +358,30 @@ fun AuthScreen(onGuest: () -> Unit) {
                     .shadow(14.dp, CircleShape, ambientColor = Color(0x66A67DF3), spotColor = Color(0x66A67DF3))
                     .clip(CircleShape)
                     .background(Brush.horizontalGradient(listOf(Color(0xFFC9ABFB), Color(0xFF8E62F2))))
-                    .clickable { },
+                    .clickable {
+                        run {
+                            if (signUp) AuthRepo.signUp(email.trim(), password, username) else AuthRepo.signIn(email.trim(), password)
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Log In", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(if (busy) "Please wait\u2026" else if (signUp) "Create Account" else "Log In", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(34.dp))
+            Spacer(Modifier.height(14.dp))
+            Row {
+                Text(if (signUp) "Already have an account? " else "New here? ", color = Hint, fontSize = 15.sp)
+                Text(
+                    if (signUp) "Log in" else "Create account",
+                    color = Deep,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable {
+                        signUp = !signUp
+                        msg = ""
+                    },
+                )
+            }
+            Spacer(Modifier.height(26.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).height(1.dp).background(Rule))
                 Text("Or continue with", color = Hint, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 14.dp))
@@ -332,8 +389,14 @@ fun AuthScreen(onGuest: () -> Unit) {
             }
             Spacer(Modifier.height(26.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                RoundButton(onClick = { }) { GoogleG() }
-                RoundButton(onClick = { }) {
+                RoundButton(onClick = {
+                    msg = "Google sign-in is coming soon."
+                    msgOk = false
+                }) { GoogleG() }
+                RoundButton(onClick = {
+                    msg = "Continue with AKR is coming soon."
+                    msgOk = false
+                }) {
                     Image(
                         painterResource(R.drawable.akr_logo),
                         contentDescription = "AKR",
@@ -341,7 +404,7 @@ fun AuthScreen(onGuest: () -> Unit) {
                         contentScale = ContentScale.Fit,
                     )
                 }
-                RoundButton(onClick = onGuest) { Ico("person", Modifier.size(30.dp)) }
+                RoundButton(onClick = { run { AuthRepo.guest() } }) { Ico("person", Modifier.size(30.dp)) }
             }
             Spacer(Modifier.height(36.dp))
             Text("By continuing, you agree to our", color = Hint, fontSize = 15.sp)
