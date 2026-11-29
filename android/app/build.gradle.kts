@@ -20,7 +20,7 @@ android {
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
-            storeType = "jks"
+            storeType = "pkcs12"
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
