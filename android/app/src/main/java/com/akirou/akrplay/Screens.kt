@@ -108,7 +108,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun ConnectScreen(notice: String, onConnected: (String) -> Unit) {
+fun ConnectScreen(notice: String, onSignOut: () -> Unit, onConnected: (String) -> Unit) {
     val pal = LocalPal.current
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -166,6 +166,8 @@ fun ConnectScreen(notice: String, onConnected: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             enabled = text.isNotBlank() && !busy,
         )
+        Spacer(Modifier.height(18.dp))
+        Text("Sign out", color = pal.dim, fontSize = 15.sp, modifier = Modifier.clickable { onSignOut() })
     }
 }
 
