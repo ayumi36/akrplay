@@ -64,13 +64,19 @@ import androidx.core.view.WindowCompat
 // Login screen. Design only for now: Log In, Forgot password, Google, AKR and Guest do nothing yet,
 // except Guest, which temporarily opens the old Game-token screen so the app stays usable.
 
-private val Ink = Color(0xFF1E1A3C)
-private val IconInk = Color(0xFF3B3856)
-private val Hint = Color(0xFF77718F)
-private val Deep = Color(0xFF4B1FB8)
-private val Edge = Color(0xFFB7A0EE)
-private val LogoInk = Color(0xFF22096E)
-private val LogoGlow = Color(0x66A67DF3)
+// Light / dark palette. authDark is set by AuthScreen from the app theme.
+private var authDark by mutableStateOf(false)
+private val Ink get() = if (authDark) Color(0xFFF4F0FF) else Color(0xFF1E1A3C)
+private val IconInk get() = if (authDark) Color(0xFFDCD3F5) else Color(0xFF3B3856)
+private val Hint get() = if (authDark) Color(0xFF9A92B8) else Color(0xFF77718F)
+private val Deep get() = if (authDark) Color(0xFFB79CFF) else Color(0xFF4B1FB8)
+private val Edge get() = if (authDark) Color(0x66A67DF3) else Color(0xFFB7A0EE)
+private val LogoInk get() = if (authDark) Color(0xFFF2EEFF) else Color(0xFF22096E)
+private val LogoGlow get() = if (authDark) Color(0x99A67DF3) else Color(0x66A67DF3)
+private val FieldBg get() = if (authDark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.35f)
+private val RoundBg get() = if (authDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.55f)
+private val RoundEdge get() = if (authDark) Color(0x55A67DF3) else Color(0x66B7A0EE)
+private val Rule get() = if (authDark) Color(0xFF4F4770) else Color(0xFF8C86A8)
 
 // AKR wordmark as polygons, x/y normalised to the logo box (1027 x 299).
 private val LOGO = listOf(
@@ -188,7 +194,7 @@ private fun AuthField(
             .fillMaxWidth()
             .height(56.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.35f))
+            .background(FieldBg)
             .border(1.dp, Edge, CircleShape)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -228,23 +234,34 @@ private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
             .size(66.dp)
             .shadow(8.dp, CircleShape, ambientColor = Color(0x44A67DF3), spotColor = Color(0x44A67DF3))
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.55f))
-            .border(1.dp, Color(0x66B7A0EE), CircleShape)
+            .background(RoundBg)
+            .border(1.dp, RoundEdge, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
 
 @Composable
+private fun DarkBackdrop() {
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF0A0616), Color(0xFF0E0820), Color(0xFF080512))))
+        drawRect(Brush.radialGradient(listOf(Color(0x66A67DF3), Color.Transparent), center = Offset(0f, 0f), radius = size.width * 0.9f))
+        drawRect(Brush.radialGradient(listOf(Color(0x558E62F2), Color.Transparent), center = Offset(size.width, size.height), radius = size.width))
+    }
+}
+
+@Composable
 fun AuthScreen(onGuest: () -> Unit) {
     val view = LocalView.current
-    DisposableEffect(Unit) {
+    val dark = isDarkTheme()
+    authDark = dark
+    DisposableEffect(dark) {
         val win = (view.context as? android.app.Activity)?.window
         val ctl = if (win != null) WindowCompat.getInsetsController(win, view) else null
         val prevStatus = ctl?.isAppearanceLightStatusBars
         val prevNav = ctl?.isAppearanceLightNavigationBars
-        ctl?.isAppearanceLightStatusBars = true
-        ctl?.isAppearanceLightNavigationBars = true
+        ctl?.isAppearanceLightStatusBars = !dark
+        ctl?.isAppearanceLightNavigationBars = !dark
         onDispose {
             if (ctl != null && prevStatus != null && prevNav != null) {
                 ctl.isAppearanceLightStatusBars = prevStatus
@@ -257,13 +274,17 @@ fun AuthScreen(onGuest: () -> Unit) {
     var password by remember { mutableStateOf("") }
     val screenH = LocalConfiguration.current.screenHeightDp.dp
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFF1EAFE))) {
-        Image(
-            painterResource(R.drawable.auth_bg),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
+    Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF080512) else Color(0xFFF1EAFE))) {
+        if (dark) {
+            DarkBackdrop()
+        } else {
+            Image(
+                painterResource(R.drawable.auth_bg),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -305,18 +326,19 @@ fun AuthScreen(onGuest: () -> Unit) {
             }
             Spacer(Modifier.height(34.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).height(1.dp).background(Color(0xFF8C86A8)))
+                Box(Modifier.weight(1f).height(1.dp).background(Rule))
                 Text("Or continue with", color = Hint, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 14.dp))
-                Box(Modifier.weight(1f).height(1.dp).background(Color(0xFF8C86A8)))
+                Box(Modifier.weight(1f).height(1.dp).background(Rule))
             }
             Spacer(Modifier.height(26.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 RoundButton(onClick = { }) { GoogleG() }
                 RoundButton(onClick = { }) {
                     Image(
-                        painterResource(R.drawable.akr_icon),
+                        painterResource(R.drawable.akr_logo),
                         contentDescription = "AKR",
-                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
+                        modifier = Modifier.size(40.dp),
+                        contentScale = ContentScale.Fit,
                     )
                 }
                 RoundButton(onClick = onGuest) { Ico("person", Modifier.size(30.dp)) }
