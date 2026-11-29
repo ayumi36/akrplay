@@ -45,7 +45,12 @@ fun Root() {
     var notice by remember { mutableStateOf("") }
     var openId by remember { mutableStateOf<String?>(null) }
     var settings by remember { mutableStateOf(false) }
-    var legacy by remember { mutableStateOf(false) }
+    var user by remember { mutableStateOf(AuthRepo.auth.currentUser) }
+    DisposableEffect(Unit) {
+        val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener { user = it.currentUser }
+        AuthRepo.auth.addAuthStateListener(l)
+        onDispose { AuthRepo.auth.removeAuthStateListener(l) }
+    }
 
     fun clearToken(msg: String) {
         Store.token = ""
@@ -53,20 +58,18 @@ fun Root() {
         notice = msg
         openId = null
         settings = false
-        legacy = false
         token = ""
     }
 
-    if (token.isBlank() && !legacy) {
-        AuthScreen(onGuest = { legacy = true })
+    if (user == null) {
+        AuthScreen()
         return
     }
 
     Box(Modifier.fillMaxSize().background(pal.bg).systemBarsPadding()) {
-        if (token.isBlank()) BackHandler { legacy = false }
         val open = openId
         when {
-            token.isBlank() -> ConnectScreen(notice) { t ->
+            token.isBlank() -> ConnectScreen(notice, { AuthRepo.signOut() }) { t ->
                 Store.token = t
                 Api.token = t
                 notice = ""
