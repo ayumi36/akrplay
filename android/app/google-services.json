@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "144677644090",
+    "project_id": "akrplays",
+    "storage_bucket": "akrplays.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:144677644090:android:79cf61839cb657effad203",
+        "android_client_info": {
+          "package_name": "com.akirou.akrplay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJe44YmXB11w3iYh7KEw4zEupJod601as"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
