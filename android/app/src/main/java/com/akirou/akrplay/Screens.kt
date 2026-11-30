@@ -283,18 +283,19 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             Text(error ?: "Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.weight(1f))
         } else {
-            val humanWhite = v.human == "w"
-            val claudeTurn = !v.over && v.turn != v.human
-            val myTurn = !v.over && v.turn == v.human
+            val ava = v.mode == "ava"
+            val humanWhite = v.human == "w" || ava
+            val claudeTurn = !ava && !v.over && v.turn != v.human
+            val myTurn = !ava && !v.over && v.turn == v.human
 
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
                 PlayerCard(
-                    isAi = false,
-                    ai = ai,
-                    name = Store.playerName.ifBlank { "You" },
+                    isAi = ava,
+                    ai = if (ava) aiKeyOf(v.nameW) else ai,
+                    name = if (ava) v.nameW else Store.playerName.ifBlank { "You" },
                     white = humanWhite,
-                    active = myTurn,
-                    thinking = false,
+                    active = if (ava) !v.over && v.turn == "w" else myTurn,
+                    thinking = ava && !v.over && v.turn == "w",
                     pulse = pulse,
                 )
                 ChessEmblem(
@@ -303,11 +304,11 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 )
                 PlayerCard(
                     isAi = true,
-                    ai = ai,
-                    name = aiName,
+                    ai = if (ava) aiKeyOf(v.nameB) else ai,
+                    name = if (ava) v.nameB else aiName,
                     white = !humanWhite,
-                    active = claudeTurn,
-                    thinking = claudeTurn,
+                    active = if (ava) !v.over && v.turn == "b" else claudeTurn,
+                    thinking = if (ava) !v.over && v.turn == "b" else claudeTurn,
                     pulse = pulse,
                 )
             }
@@ -335,6 +336,9 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             }
 
             val status = when {
+                ava && v.over -> avaResult(v.result, v.reason, v.nameW, v.nameB)
+                ava && v.check -> "Check \u00B7 ${if (v.turn == "w") v.nameW else v.nameB}'s move"
+                ava -> "${if (v.turn == "w") v.nameW else v.nameB}'s move"
                 v.over -> resultLabel(v.result, v.human, v.reason, aiName)
                 v.check && v.turn == v.human -> "Check \u00B7 your move"
                 v.turn == v.human -> "Your move"
@@ -349,6 +353,15 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Tell $aiName to play game ${v.id} in your chat.",
+                    color = pal.dim,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+            if (ava && !v.over) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Tell your AIs to play game ${v.id}: ${v.nameW} as White, ${v.nameB} as Black.",
                     color = pal.dim,
                     fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
