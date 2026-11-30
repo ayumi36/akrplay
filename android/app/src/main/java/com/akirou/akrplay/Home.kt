@@ -82,6 +82,10 @@ fun Pill(text: String, filled: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 fun GameCard(g: GameSummary, onClick: () -> Unit) {
+    if (g.mode == "ava") {
+        AvaCard(g, onClick)
+        return
+    }
     val pal = LocalPal.current
     val ai = Store.aiFor(g.id)
     val aiName = Ai.label(ai)
@@ -153,25 +157,42 @@ fun OpponentChip(ai: String, on: Boolean, modifier: Modifier = Modifier, onClick
 }
 
 @Composable
-fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String) -> Unit) {
+fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String, Boolean, String, String) -> Unit) {
     val pal = LocalPal.current
     var side by remember { mutableStateOf("w") }
     var ai by remember { mutableStateOf("claude") }
     var name by remember { mutableStateOf("") }
+    var ava by remember { mutableStateOf(false) }
+    var wAi by remember { mutableStateOf("claude") }
+    var bAi by remember { mutableStateOf("gpt") }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = pal.bg,
         title = { Text("New chess game", color = pal.fg, fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                Text("Opponent", color = pal.dim, fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("You vs AI", !ava) { ava = false }
+                    Chip("AI vs AI", ava) { ava = true }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(if (ava) "White" else "Opponent", color = pal.dim, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Ai.all.forEach { k ->
-                        OpponentChip(k, ai == k, Modifier.weight(1f)) { ai = k }
+                        OpponentChip(k, (if (ava) wAi else ai) == k, Modifier.weight(1f)) { if (ava) wAi = k else ai = k }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                if (ava) {
+                    Text("Black", color = pal.dim, fontSize = 14.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Ai.all.forEach { k ->
+                            OpponentChip(k, bAi == k, Modifier.weight(1f)) { bAi = k }
+                        }
+                    }
+                } else {
                 Text("You play", color = pal.dim, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -179,11 +200,12 @@ fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String) -> U
                     Chip("Black", side == "b") { side = "b" }
                     Chip("Random", side == "r") { side = "r" }
                 }
+                }
                 Spacer(Modifier.height(16.dp))
                 Field(name, { name = it }, "Name (optional)", Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { AppButton("Start", onClick = { onCreate(side, name.trim(), ai) }) },
+        confirmButton = { AppButton("Start", onClick = { onCreate(side, name.trim(), ai, ava, wAi, bAi) }) },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = pal.dim) } },
     )
 }
@@ -262,12 +284,18 @@ fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onExpired: () -
     if (showNew) {
         NewGameDialog(
             onDismiss = { showNew = false },
-            onCreate = { side, name, ai ->
+            onCreate = { side, name, ai, ava, wAi, bAi ->
                 showNew = false
                 scope.launch {
                     try {
-                        val g = Api.create(side, name.ifBlank { "Chess vs ${Ai.label(ai)}" })
-                        Store.setAi(g.id, ai)
+                        val g = Api.create(
+                            side,
+                            name.ifBlank { if (ava) "${Ai.label(wAi)} vs ${Ai.label(bAi)}" else "Chess vs ${Ai.label(ai)}" },
+                            if (ava) "ava" else "",
+                            Ai.label(wAi),
+                            Ai.label(bAi),
+                        )
+                        Store.setAi(g.id, if (ava) wAi else ai)
                         onOpen(g.id)
                     } catch (e: CancellationException) {
                         throw e
