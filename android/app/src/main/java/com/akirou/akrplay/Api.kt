@@ -34,6 +34,9 @@ data class GameView(
     val result: String,
     val reason: String,
     val say: String,
+    val mode: String = "",
+    val nameW: String = "",
+    val nameB: String = "",
 )
 
 data class GameSummary(
@@ -46,6 +49,9 @@ data class GameSummary(
     val reason: String,
     val n: Int,
     val u: Long,
+    val mode: String = "",
+    val nameW: String = "",
+    val nameB: String = "",
 )
 
 private fun strings(a: JSONArray?): List<String> {
@@ -70,6 +76,9 @@ private fun JSONObject.toView(): GameView {
         result = optString("result"),
         reason = optString("reason"),
         say = optString("say"),
+        mode = optString("mode"),
+        nameW = optJSONObject("names")?.optString("w").orEmpty(),
+        nameB = optJSONObject("names")?.optString("b").orEmpty(),
     )
 }
 
@@ -83,6 +92,9 @@ private fun JSONObject.toSummary(): GameSummary = GameSummary(
     reason = optString("reason"),
     n = optInt("n"),
     u = optLong("u"),
+    mode = optString("mode"),
+    nameW = optJSONObject("names")?.optString("w").orEmpty(),
+    nameB = optJSONObject("names")?.optString("b").orEmpty(),
 )
 
 object Api {
@@ -156,8 +168,11 @@ object Api {
         return parseList(j)
     }
 
-    suspend fun create(side: String, name: String): GameView =
-        call("POST", "/game/new", JSONObject().put("kind", "chess").put("side", side).put("name", name)).toView()
+    suspend fun create(side: String, name: String, mode: String = "", whiteAi: String = "", blackAi: String = ""): GameView {
+        val b = JSONObject().put("kind", "chess").put("side", side).put("name", name)
+        if (mode == "ava") b.put("mode", "ava").put("names", JSONObject().put("w", whiteAi).put("b", blackAi))
+        return call("POST", "/game/new", b).toView()
+    }
 
     suspend fun state(id: String, since: Int, wait: Int): GameView =
         call("GET", "/game/state?id=$id&since=$since&wait=$wait").toView()
