@@ -1,9 +1,15 @@
 package com.akirou.akrplay
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -11,18 +17,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.random.Random
 
 // Square index: a1 = 0, h1 = 7, a8 = 56, h8 = 63 (same as the worker).
 fun parseFen(fen: String): CharArray {
@@ -60,6 +72,97 @@ fun glyph(p: Char): String = when (p.uppercaseChar()) {
     else -> "\u265F"
 } + "\uFE0E"
 
+private fun mix(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+// What moved between two positions: the piece, an optional captured piece, an optional castling rook.
+private class MoveAnim(
+    val from: Int,
+    val to: Int,
+    val piece: Char,
+    val capSq: Int,
+    val capPiece: Char,
+    val rookFrom: Int,
+    val rookTo: Int,
+    val rook: Char,
+)
+
+private class Tracker {
+    var prev: CharArray? = null
+}
+
+private fun diffMove(old: CharArray?, nw: CharArray, from: Int?, to: Int?): MoveAnim? {
+    if (old == null || from == null || to == null) return null
+    val p = nw[to]
+    val q = old[from]
+    if (p == ' ' || q == ' ' || nw[from] != ' ' || p.isUpperCase() != q.isUpperCase()) return null
+    if (old.contentEquals(nw)) return null
+    var capSq = -1
+    var capP = ' '
+    if (old[to] != ' ' && old[to].isUpperCase() != q.isUpperCase()) {
+        capSq = to
+        capP = old[to]
+    } else if (q.uppercaseChar() == 'P' && (from and 7) != (to and 7) && old[to] == ' ') {
+        val ep = (from and 56) or (to and 7)
+        if (old[ep] != ' ') {
+            capSq = ep
+            capP = old[ep]
+        }
+    }
+    var rf = -1
+    var rt = -1
+    var r = ' '
+    if (q.uppercaseChar() == 'K' && abs((to and 7) - (from and 7)) == 2) {
+        val rank = from and 56
+        if ((to and 7) == 6) {
+            rf = rank + 7
+            rt = rank + 5
+        } else {
+            rf = rank
+            rt = rank + 3
+        }
+        r = old[rf]
+        if (r == ' ') {
+            rf = -1
+            rt = -1
+        }
+    }
+    return MoveAnim(from, to, q, capSq, capP, rf, rt, r)
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun DrawScope.drawPiece(
+    m: TextMeasurer,
+    p: Char,
+    cx: Float,
+    cy: Float,
+    s: Float,
+    ink: Color,
+    alpha: Float,
+    sc: Float,
+    rot: Float,
+) {
+    if (alpha <= 0f) return
+    val t = m.measure(AnnotatedString(glyph(p)), TextStyle(fontSize = (s * 0.78f).toSp()))
+    val tl = Offset(cx - t.size.width / 2f, cy - t.size.height / 2f)
+    val c = Offset(cx, cy)
+    withTransform({
+        scale(sc, sc, c)
+        rotate(rot, c)
+    }) {
+        if (p.isUpperCase()) {
+            // solid dark outline: draw the glyph shifted in 8 directions, then the white fill on top
+            val o = s * 0.032f
+            for (k in 0 until 8) {
+                val ang = k * (PI / 4).toFloat()
+                drawText(t, color = ink.copy(alpha = alpha), topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
+            }
+            drawText(t, color = Color.White.copy(alpha = alpha), topLeft = tl)
+        } else {
+            drawText(t, color = ink.copy(alpha = alpha), topLeft = tl)
+        }
+    }
+}
+
 @OptIn(ExperimentalTextApi::class)
 @Composable
 fun ChessBoard(
@@ -72,13 +175,70 @@ fun ChessBoard(
     checkSq: Int?,
     onTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    loserKing: Int? = null,
+    winnerKing: Int? = null,
+    dim: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
     val board = remember(fen) { parseFen(fen) }
     val tap by rememberUpdatedState(onTap)
+
+    // Work out the last move while composing, so the very first frame already shows the piece at its start square.
+    val tracker = remember { Tracker() }
+    val anim = remember(fen) {
+        val a = diffMove(tracker.prev, board, lastFrom, lastTo)
+        tracker.prev = board
+        a
+    }
+    val prog = remember(anim) { Animatable(if (anim != null) 0f else 1f) }
+    val burst = remember(anim) { Animatable(0f) }
+    val shake = remember(anim) { Animatable(0f) }
+    val seeds = remember(anim) {
+        val r = Random(System.nanoTime())
+        List(16) { floatArrayOf(r.nextFloat() * 2f * PI.toFloat(), 0.5f + r.nextFloat() * 0.9f, 0.05f + r.nextFloat() * 0.06f) }
+    }
+    val endOn = loserKing != null || winnerKing != null
+    val end = remember { Animatable(if (endOn) 1f else 0f) }
+    val glow = remember { Animatable(0f) }
+
+    LaunchedEffect(anim) {
+        val a = anim ?: return@LaunchedEffect
+        launch { prog.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) }
+        delay(230)
+        val cap = a.capSq >= 0
+        Sfx.play(if (cap) "capture" else if (a.rookFrom >= 0) "castle" else "move")
+        if (cap) {
+            launch { shake.animateTo(1f, tween(340, easing = LinearEasing)) }
+            launch { burst.animateTo(1f, tween(560, easing = LinearOutSlowInEasing)) }
+        }
+        if (checkSq != null) {
+            delay(130)
+            Sfx.play("check")
+        }
+    }
+
+    LaunchedEffect(endOn) {
+        if (endOn) {
+            delay(450)
+            end.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+            if (winnerKing != null) {
+                while (true) {
+                    glow.animateTo(1f, tween(1100))
+                    glow.animateTo(0f, tween(1100))
+                }
+            }
+        } else {
+            end.snapTo(0f)
+            glow.snapTo(0f)
+        }
+    }
+
     Canvas(
         modifier
             .aspectRatio(1f)
+            .graphicsLayer {
+                translationX = sin(shake.value * 6f * PI.toFloat()) * (1f - shake.value) * (size.width / 8f) * 0.08f
+            }
             .pointerInput(humanWhite) {
                 detectTapGestures(onTap = { o ->
                     val s = size.width / 8f
@@ -90,6 +250,9 @@ fun ChessBoard(
     ) {
         val s = size.width / 8f
         val ink = Color.Black
+        fun cxOf(sq: Int): Float = toCol(sq, humanWhite) * s + s / 2f
+        fun cyOf(sq: Int): Float = toRow(sq, humanWhite) * s + s / 2f
+
         for (sq in 0 until 64) {
             val x = toCol(sq, humanWhite) * s
             val y = toRow(sq, humanWhite) * s
@@ -99,40 +262,88 @@ fun ChessBoard(
             if (sq == selected) drawRect(ink.copy(alpha = 0.24f), Offset(x, y), Size(s, s))
         }
         if (checkSq != null) {
-            val cx = toCol(checkSq, humanWhite) * s + s / 2f
-            val cy = toRow(checkSq, humanWhite) * s + s / 2f
-            drawCircle(ink, radius = s * 0.46f, center = Offset(cx, cy), style = Stroke(width = s * 0.07f))
+            drawCircle(ink, radius = s * 0.46f, center = Offset(cxOf(checkSq), cyOf(checkSq)), style = Stroke(width = s * 0.07f))
         }
-        // pieces
-        val big = TextStyle(fontSize = (s * 0.78f).toSp())
+
+        val ev = end.value
+        val gv = glow.value
+        // winner's king glows
+        if (winnerKing != null && ev > 0f) {
+            val c = Offset(cxOf(winnerKing), cyOf(winnerKing))
+            drawCircle(Lavender.copy(alpha = (0.16f + 0.14f * gv) * ev), radius = s * (0.55f + 0.1f * gv), center = c)
+            drawCircle(Lavender.copy(alpha = 0.9f * ev), radius = s * 0.46f, center = c, style = Stroke(width = s * 0.06f))
+            drawCircle(Lavender.copy(alpha = 0.7f * (1f - ev)), radius = s * (0.46f + 0.9f * ev), center = c, style = Stroke(width = s * 0.05f))
+        }
+
+        val p = prog.value
+        val an = if (anim != null && p < 1f) anim else null
+        val e = FastOutSlowInEasing.transform(p)
+
+        // resting pieces
         for (sq in 0 until 64) {
-            val p = board[sq]
-            if (p == ' ') continue
-            val t = measurer.measure(AnnotatedString(glyph(p)), big)
-            val x = toCol(sq, humanWhite) * s
-            val y = toRow(sq, humanWhite) * s
-            val tl = Offset(x + (s - t.size.width) / 2f, y + (s - t.size.height) / 2f)
-            if (p.isUpperCase()) {
-                // solid dark outline: draw the glyph shifted in 8 directions, then the white fill on top
-                val o = s * 0.032f
-                for (k in 0 until 8) {
-                    val ang = k * (PI / 4).toFloat()
-                    drawText(t, color = ink, topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
-                }
-                drawText(t, color = Color.White, topLeft = tl)
-            } else {
-                drawText(t, color = ink, topLeft = tl)
+            val pc = board[sq]
+            if (pc == ' ') continue
+            if (an != null && (sq == an.to || sq == an.rookTo)) continue
+            var cy = cyOf(sq)
+            var rot = 0f
+            var al = 1f
+            if (sq == loserKing) {
+                // the losing king topples over
+                rot = 80f * ev
+                cy += s * 0.2f * ev
+                al = 1f - 0.35f * ev
+            }
+            drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, 1f, rot)
+        }
+
+        if (an != null) {
+            // captured piece shrinks and fades as the attacker lands
+            if (an.capSq >= 0) {
+                val cp = ((e - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                drawPiece(measurer, an.capPiece, cxOf(an.capSq), cyOf(an.capSq), s, ink, 1f - cp, 1f - 0.45f * cp, 40f * cp)
+            }
+            if (an.rookFrom >= 0) {
+                drawPiece(
+                    measurer, an.rook,
+                    mix(cxOf(an.rookFrom), cxOf(an.rookTo), e), mix(cyOf(an.rookFrom), cyOf(an.rookTo), e),
+                    s, ink, 1f, 1f, 0f,
+                )
+            }
+            val lift = 1f + 0.16f * sin(PI.toFloat() * e)
+            drawPiece(
+                measurer, an.piece,
+                mix(cxOf(an.from), cxOf(an.to), e), mix(cyOf(an.from), cyOf(an.to), e),
+                s, ink, 1f, lift, 0f,
+            )
+        }
+
+        // capture particle burst
+        val b = burst.value
+        if (anim != null && anim.capSq >= 0 && b > 0f && b < 1f) {
+            val c = Offset(cxOf(anim.capSq), cyOf(anim.capSq))
+            seeds.forEachIndexed { i, pt ->
+                val d = s * pt[1] * 0.75f * b
+                val col = if (i % 2 == 0) Lavender else ink
+                drawCircle(
+                    col.copy(alpha = 1f - b),
+                    radius = s * pt[2] * (1f - b),
+                    center = Offset(c.x + cos(pt[0]) * d, c.y + sin(pt[0]) * d),
+                )
             }
         }
+
         // legal move hints
         for (sq in targets) {
-            val cx = toCol(sq, humanWhite) * s + s / 2f
-            val cy = toRow(sq, humanWhite) * s + s / 2f
+            val cx = cxOf(sq)
+            val cy = cyOf(sq)
             if (board[sq] != ' ') {
                 drawCircle(ink.copy(alpha = 0.4f), radius = s * 0.45f, center = Offset(cx, cy), style = Stroke(width = s * 0.07f))
             } else {
                 drawCircle(ink.copy(alpha = 0.3f), radius = s * 0.16f, center = Offset(cx, cy))
             }
         }
+
+        // the board dims a little when you lose
+        if (dim && ev > 0f) drawRect(Color.Black.copy(alpha = 0.32f * ev), Offset.Zero, size)
     }
 }
