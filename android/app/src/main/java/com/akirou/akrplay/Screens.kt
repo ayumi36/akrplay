@@ -184,6 +184,9 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     val chat = remember { mutableStateListOf<String>() }
     var confirm by remember { mutableStateOf<String?>(null) }
     var resumed by remember { mutableStateOf(true) }
+    var showStats by remember { mutableStateOf(false) }
+    var party by remember { mutableStateOf(false) }
+    var wasOver by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
 
@@ -275,6 +278,31 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         }
     }
     BackHandler(enabled = chatOpen) { chatOpen = false }
+    BackHandler(enabled = showStats && !chatOpen) { showStats = false }
+
+    // How the game ended, for the win/lose effects and the stats card.
+    val ava0 = v?.mode == "ava"
+    val decisive = v != null && v.over && (v.result == "1-0" || v.result == "0-1")
+    val humanWon = v != null && v.over && !ava0 &&
+        ((v.result == "1-0" && v.human == "w") || (v.result == "0-1" && v.human == "b"))
+    val humanLost = decisive && !ava0 && !humanWon
+    val endBoard = if (decisive && v != null) parseFen(v.fen) else null
+    val winnerKingSq = endBoard?.indexOf(if (v?.result == "1-0") 'K' else 'k')?.takeIf { it >= 0 }
+    val loserKingSq = endBoard?.indexOf(if (v?.result == "1-0") 'k' else 'K')?.takeIf { it >= 0 }
+
+    // Only celebrate a game that ends while you are watching, not one you open already finished.
+    LaunchedEffect(v?.over) {
+        val o = v?.over ?: return@LaunchedEffect
+        val prev = wasOver
+        wasOver = o
+        if (prev == false && o) {
+            delay(800)
+            Sfx.play(if (humanWon || (ava0 && decisive)) "win" else if (humanLost) "lose" else "draw")
+            if (humanWon) party = true
+            delay(900)
+            showStats = true
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -331,6 +359,9 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 lastTo = last?.let { uciSq(it, 2) },
                 checkSq = if (kingSq >= 0) kingSq else null,
                 onTap = { onSquare(it) },
+                loserKing = loserKingSq,
+                winnerKing = winnerKingSq,
+                dim = humanLost,
                 modifier = Modifier.fillMaxWidth(),
             )
             }
@@ -412,6 +443,27 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     if (chatOpen) {
         ChatPanel(ai = ai, aiName = aiName, gameId = id, messages = chat, onClose = { chatOpen = false })
     }
+    if (showStats && v != null) {
+        val me = Store.playerName.ifBlank { "You" }
+        val head = when {
+            v.result == "1/2-1/2" -> "Draw"
+            humanWon -> "Victory"
+            humanLost -> "Defeat"
+            v.result == "1-0" -> v.nameW + " won"
+            else -> v.nameB + " won"
+        }
+        StatsCard(
+            title = head,
+            sub = v.reason.replaceFirstChar { it.uppercase() },
+            win = humanWon || (ava0 && decisive),
+            left = if (ava0) v.nameW else me,
+            right = if (ava0) v.nameB else aiName,
+            st = gameStats(v.moves, v.human == "w" || ava0),
+            onClose = { showStats = false },
+            onBack = onBack,
+        )
+    }
+    if (party) Confetti()
     }
 
     val pr = promo
