@@ -352,6 +352,12 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
             }
         }
 
+        SectionLabel("Sound")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("On", Store.sound) { Store.changeSound(true) }
+            Chip("Off", !Store.sound) { Store.changeSound(false) }
+        }
+
         SectionLabel("Your photo")
         val ctx = LocalContext.current
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
