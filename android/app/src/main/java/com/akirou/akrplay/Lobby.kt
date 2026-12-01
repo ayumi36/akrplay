@@ -203,6 +203,7 @@ private fun MiniBoard(modifier: Modifier) {
 fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     val shape = RoundedCornerShape(50)
+    val edge = if (isDarkTheme()) Color.White.copy(alpha = 0.95f) else Lavender.copy(alpha = 0.65f)
     val icons = listOf("games", "history", "person")
     BoxWithConstraints(
         modifier
@@ -215,10 +216,10 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
                 1.5.dp,
                 androidx.compose.ui.graphics.Brush.linearGradient(
                     colorStops = arrayOf(
-                        0f to Color.White.copy(alpha = 0.95f),
+                        0f to edge,
                         0.3f to Color.Transparent,
                         0.7f to Color.Transparent,
-                        1f to Color.White.copy(alpha = 0.95f),
+                        1f to edge,
                     ),
                 ),
                 shape,
