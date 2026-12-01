@@ -173,7 +173,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                         .noRipple { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    AkIcon("camera", Color.Black, 18.dp)
+                    AkIcon("camera", Color.White, 18.dp, stroke = 2.7f)
                 }
             }
         }
@@ -254,7 +254,23 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                 modifier = Modifier.weight(1f),
                 filled = false,
             )
-            AppButton("Sign out", onClick = onDisconnect, modifier = Modifier.weight(1f), filled = false)
+            val red = Color(0xFFFF5470)
+            val outShape = RoundedCornerShape(16.dp)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clip(outShape)
+                    .background(red.copy(alpha = 0.12f))
+                    .border(1.dp, red.copy(alpha = 0.4f), outShape)
+                    .noRipple(onDisconnect)
+                    .padding(horizontal = 20.dp, vertical = 15.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AkIcon("logout", red, 20.dp, stroke = 2.2f)
+                Spacer(Modifier.width(8.dp))
+                Text("Sign out", color = red, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
         Text(
             "AkrPlay 1.1",
