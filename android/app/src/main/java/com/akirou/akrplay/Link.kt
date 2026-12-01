@@ -43,10 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -65,9 +62,9 @@ import java.io.IOException
 // Shown right after sign-in while the app gets this player's own game token from the server.
 // No pasting: the token is tied to the signed-in account, so every player has their own games.
 //
-// Loading: icon with a spinning gradient ring + pulsing glow, drifting background light, a
-// shimmer bar and status lines that change every couple of seconds.
-// Error: the same screen turns red-ish with a "!" badge, the reason, Try again and Sign out.
+// Loading: icon with a pulsing glow, drifting background light, a shimmer bar and status
+// lines that change every couple of seconds.
+// Error: the glow turns red with a "!" badge, the reason, Try again and Sign out.
 
 private val LinkRed = Color(0xFFE5484D)
 private val LinkBlue = Color(0xFF2D5BFF)
@@ -113,7 +110,6 @@ fun LinkScreen(notice: String, onSignOut: () -> Unit, onLinked: (String) -> Unit
 
     val accent = Lavender
     val inf = rememberInfiniteTransition(label = "link")
-    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "spin")
     val pulse by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
     val sweep by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "sweep")
     val drift by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
@@ -166,34 +162,13 @@ fun LinkScreen(notice: String, onSignOut: () -> Unit, onLinked: (String) -> Unit
                         radius = gr,
                         center = c,
                     )
-
-                    val stroke = 4.dp.toPx()
-                    val inset = stroke / 2f + 2.dp.toPx()
-                    val tl = Offset(inset, inset)
-                    val sz = Size(s - 2f * inset, s - 2f * inset)
-                    drawArc(pal.line, 0f, 360f, false, tl, sz, style = Stroke(stroke))
-                    if (busy) {
-                        rotate(spin, c) {
-                            drawArc(
-                                Brush.sweepGradient(0f to Color.Transparent, 0.75f to accent, 1f to accent, center = c),
-                                0f,
-                                270f,
-                                false,
-                                tl,
-                                sz,
-                                style = Stroke(stroke, cap = StrokeCap.Round),
-                            )
-                        }
-                    } else {
-                        drawArc(LinkRed.copy(alpha = 0.55f), 0f, 360f, false, tl, sz, style = Stroke(stroke))
-                    }
                 }
                 Image(
                     painterResource(R.mipmap.ic_launcher),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(92.dp)
+                        .size(104.dp)
                         .graphicsLayer {
                             val sc = if (busy) 1f + 0.05f * pulse else 1f
                             scaleX = sc
