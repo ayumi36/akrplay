@@ -156,7 +156,7 @@ fun AkSplash(onDone: () -> Unit) {
             Spacer(Modifier.height(34.dp))
             Text(
                 buildAnnotatedString {
-                    append("Akr")
+                    append("AKR ")
                     withStyle(SpanStyle(color = SpLavender)) { append("Play") }
                 },
                 color = Color.White,
