@@ -233,8 +233,13 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
                 .offset(x = slide)
                 .width(itemW)
                 .fillMaxHeight()
+                .shadow(8.dp, shape, ambientColor = Lavender.copy(alpha = 0.5f), spotColor = Lavender.copy(alpha = 0.6f))
                 .clip(shape)
-                .background(Lavender),
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(androidx.compose.ui.graphics.lerp(Lavender, Color.White, 0.22f), Lavender),
+                    ),
+                ),
         )
         Row(Modifier.fillMaxHeight()) {
             icons.forEachIndexed { i, icon ->
