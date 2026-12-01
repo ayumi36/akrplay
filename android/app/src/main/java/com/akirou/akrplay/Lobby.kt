@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -202,40 +203,35 @@ private fun MiniBoard(modifier: Modifier) {
 fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     val shape = RoundedCornerShape(50)
-    val items = listOf("Games" to "games", "History" to "history", "Profile" to "person")
+    val icons = listOf("games", "history", "person")
     BoxWithConstraints(
         modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth()
-            .shadow(14.dp, shape)
+            .width(270.dp)
+            .height(60.dp)
+            .shadow(12.dp, shape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
             .clip(shape)
             .background(pal.bg)
             .border(1.dp, pal.line, shape)
-            .padding(5.dp),
+            .padding(6.dp),
     ) {
         val itemW = maxWidth / 3
-        // The highlight slides to the selected tab.
-        val slide by animateDpAsState(itemW * tab, spring(dampingRatio = 0.78f, stiffness = 420f), label = "navSlide")
+        // A soft highlight slides to the selected tab.
+        val slide by animateDpAsState(itemW * tab, spring(dampingRatio = 0.85f, stiffness = 500f), label = "navSlide")
         Box(
             Modifier
                 .offset(x = slide)
                 .width(itemW)
-                .height(58.dp)
+                .fillMaxHeight()
                 .clip(shape)
-                .background(Lavender.copy(alpha = 0.18f)),
+                .background(pal.fg.copy(alpha = 0.07f)),
         )
-        Row {
-            items.forEachIndexed { i, (label, icon) ->
-                val on = tab == i
-                val c = if (on) Lavender else pal.dim
-                Column(
-                    Modifier.width(itemW).height(58.dp).noRipple { onTab(i) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+        Row(Modifier.fillMaxHeight()) {
+            icons.forEachIndexed { i, icon ->
+                Box(
+                    Modifier.width(itemW).fillMaxHeight().noRipple { onTab(i) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    AkIcon(icon, c, 24.dp)
-                    Spacer(Modifier.height(2.dp))
-                    Text(label, color = c, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    AkIcon(icon, if (tab == i) pal.fg else pal.dim, 22.dp)
                 }
             }
         }
