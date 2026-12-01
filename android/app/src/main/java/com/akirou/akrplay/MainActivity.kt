@@ -144,7 +144,7 @@ fun Root() {
                     1 -> HistoryScreen(games, onOpen = { openId = it })
                     else -> ProfileScreen(games, onAppearance = { appearance = true }, onDisconnect = { AuthRepo.signOut() })
                 }
-                PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
+                PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp))
             }
         }
     }
