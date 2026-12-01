@@ -104,8 +104,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Appearance", color = pal.fg, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text("Customize how AkrPlay looks for you", color = pal.dim, fontSize = 15.sp)
+                Text("Appearance", color = pal.fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
             }
             Box(
                 Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Lavender.copy(alpha = 0.12f)),
@@ -139,48 +138,6 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(24.dp))
-        Divider()
-        Spacer(Modifier.height(22.dp))
-        SectionHead("eye", "Preview", "A quick look at your selected style")
-        Spacer(Modifier.height(16.dp))
-        val cardShape = RoundedCornerShape(26.dp)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(cardShape)
-                .background(Lavender.copy(alpha = 0.07f))
-                .border(1.dp, pal.line, cardShape)
-                .padding(18.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("AkrPlay", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Lavender.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AkIcon("games", Lavender, 22.dp)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier.fillMaxWidth().clip(CircleShape).background(pal.bg).border(1.dp, pal.line, CircleShape).padding(5.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                listOf("Games" to "games", "History" to "history", "Profile" to "person").forEachIndexed { i, (label, icon) ->
-                    val c = if (i == 0) Color.White else pal.dim
-                    Row(
-                        Modifier.weight(1f).clip(CircleShape).background(if (i == 0) Lavender else Color.Transparent).padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AkIcon(icon, c, 18.dp)
-                        Spacer(Modifier.width(5.dp))
-                        Text(label, color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    }
-                }
-            }
-        }
         Spacer(Modifier.height(40.dp))
     }
 }
