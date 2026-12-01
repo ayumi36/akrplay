@@ -46,7 +46,6 @@ private val SpCyan = Color(0xFF00E5FF)
 private val SpBlue = Color(0xFF2D5BFF)
 private val SpViolet = Color(0xFF7A1FFF)
 private val SpMagenta = Color(0xFFFF1FC8)
-private val SpBg = Color(0xFF05040C)
 private val SpLavender = Color(0xFFC4A8FF)
 
 private fun seg(p: Float, a: Float, b: Float): Float = ((p - a) / (b - a)).coerceIn(0f, 1f)
@@ -60,6 +59,7 @@ private fun easeOutBack(t: Float): Float {
 
 @Composable
 fun AkSplash(onDone: () -> Unit) {
+    val pal = LocalPal.current
     val prog = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -79,7 +79,7 @@ fun AkSplash(onDone: () -> Unit) {
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - ex }
-            .background(SpBg)
+            .background(pal.bg)
             .noRipple { },
         contentAlignment = Alignment.Center,
     ) {
@@ -159,7 +159,7 @@ fun AkSplash(onDone: () -> Unit) {
                     append("AKR ")
                     withStyle(SpanStyle(color = SpLavender)) { append("Play") }
                 },
-                color = Color.White,
+                color = pal.fg,
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (10f - 7f * ta).sp,
