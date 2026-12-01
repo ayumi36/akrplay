@@ -273,7 +273,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
             }
         }
         Text(
-            "AkrPlay 1.1",
+            "AKR Play 1.1",
             color = pal.dim,
             fontSize = 13.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 22.dp, bottom = 130.dp),
