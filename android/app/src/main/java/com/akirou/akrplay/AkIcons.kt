@@ -9,9 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -32,16 +34,30 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier) {
         scale(this.size.width / 24f, Offset.Zero) {
             when (kind) {
                 "games" -> {
-                    drawRoundRect(tint, topLeft = Offset(2.5f, 7f), size = Size(19f, 11f), cornerRadius = CornerRadius(5.5f, 5.5f), style = st)
-                    drawLine(tint, Offset(8f, 10.5f), Offset(8f, 14.5f), w, StrokeCap.Round)
-                    drawLine(tint, Offset(6f, 12.5f), Offset(10f, 12.5f), w, StrokeCap.Round)
-                    drawCircle(tint, 1.1f, Offset(15.5f, 11.5f))
-                    drawCircle(tint, 1.1f, Offset(18f, 14f))
+                    val p = Path().apply {
+                        moveTo(7.5f, 6.5f)
+                        lineTo(16.5f, 6.5f)
+                        cubicTo(19.5f, 6.5f, 21.5f, 9f, 21.8f, 13f)
+                        cubicTo(22f, 16f, 21f, 18.5f, 19f, 18.5f)
+                        cubicTo(17.5f, 18.5f, 16.8f, 17.3f, 16f, 16f)
+                        lineTo(8f, 16f)
+                        cubicTo(7.2f, 17.3f, 6.5f, 18.5f, 5f, 18.5f)
+                        cubicTo(3f, 18.5f, 2f, 16f, 2.2f, 13f)
+                        cubicTo(2.5f, 9f, 4.5f, 6.5f, 7.5f, 6.5f)
+                        close()
+                    }
+                    drawPath(p, tint, style = st)
+                    drawLine(tint, Offset(6f, 11.2f), Offset(10f, 11.2f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(8f, 9.2f), Offset(8f, 13.2f), w, StrokeCap.Round)
+                    drawCircle(tint, 1f, Offset(15.4f, 10.4f))
+                    drawCircle(tint, 1f, Offset(17.8f, 12.6f))
                 }
                 "history" -> {
-                    drawCircle(tint, 9f, Offset(12f, 12f), style = st)
-                    drawLine(tint, Offset(12f, 7f), Offset(12f, 12f), w, StrokeCap.Round)
-                    drawLine(tint, Offset(12f, 12f), Offset(15.5f, 14.5f), w, StrokeCap.Round)
+                    drawArc(tint, startAngle = 215f, sweepAngle = 325f, useCenter = false, topLeft = Offset(3.5f, 3.5f), size = Size(17f, 17f), style = st)
+                    drawLine(tint, Offset(5.05f, 7.1f), Offset(5.05f, 3.6f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(5.05f, 7.1f), Offset(8.5f, 7.1f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(12f, 7.5f), Offset(12f, 12f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(12f, 12f), Offset(15f, 13.8f), w, StrokeCap.Round)
                 }
                 "person" -> {
                     drawCircle(tint, 4f, Offset(12f, 8f), style = st)
@@ -169,6 +185,53 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier) {
                         cubicTo(21.8f, 9.6f, 21.8f, 14.4f, 18.8f, 17.4f)
                     }
                     drawPath(p, tint, style = st)
+                }
+                "monitor" -> {
+                    drawRoundRect(tint, topLeft = Offset(3f, 4.5f), size = Size(18f, 12f), cornerRadius = CornerRadius(2.2f, 2.2f), style = st)
+                    drawLine(tint, Offset(12f, 16.5f), Offset(12f, 20f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(8f, 20f), Offset(16f, 20f), w, StrokeCap.Round)
+                }
+                "sun" -> {
+                    drawCircle(tint, 4f, Offset(12f, 12f), style = st)
+                    for (i in 0 until 8) {
+                        val a = Math.toRadians(i * 45.0)
+                        val c = kotlin.math.cos(a).toFloat()
+                        val s = kotlin.math.sin(a).toFloat()
+                        drawLine(tint, Offset(12f + 7f * c, 12f + 7f * s), Offset(12f + 9.2f * c, 12f + 9.2f * s), w, StrokeCap.Round)
+                    }
+                }
+                "moon" -> {
+                    val a = Path().apply { addOval(Rect(Offset(3f, 4f), Size(16f, 16f))) }
+                    val b = Path().apply { addOval(Rect(Offset(9f, 2f), Size(14f, 14f))) }
+                    drawPath(Path.combine(PathOperation.Difference, a, b), tint, style = st)
+                }
+                "eye" -> {
+                    val p = Path().apply {
+                        moveTo(2f, 12f)
+                        cubicTo(5f, 6.5f, 8.5f, 5f, 12f, 5f)
+                        cubicTo(15.5f, 5f, 19f, 6.5f, 22f, 12f)
+                        cubicTo(19f, 17.5f, 15.5f, 19f, 12f, 19f)
+                        cubicTo(8.5f, 19f, 5f, 17.5f, 2f, 12f)
+                        close()
+                    }
+                    drawPath(p, tint, style = st)
+                    drawCircle(tint, 3.2f, Offset(12f, 12f), style = st)
+                }
+                "check" -> {
+                    val p = Path().apply {
+                        moveTo(6.5f, 12.5f)
+                        lineTo(10.3f, 16.3f)
+                        lineTo(17.5f, 8.2f)
+                    }
+                    drawPath(p, tint, style = Stroke(width = 2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                "back" -> {
+                    val p = Path().apply {
+                        moveTo(15f, 5f)
+                        lineTo(8f, 12f)
+                        lineTo(15f, 19f)
+                    }
+                    drawPath(p, tint, style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
                 else -> {}
             }
