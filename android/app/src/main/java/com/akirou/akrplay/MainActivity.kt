@@ -52,6 +52,7 @@ fun Root() {
     var openId by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(0) }
     var chessOpen by remember { mutableStateOf(false) }
+    var appearance by remember { mutableStateOf(false) }
     var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
     var feedError by remember { mutableStateOf<String?>(null) }
     var user by remember { mutableStateOf(AuthRepo.auth.currentUser) }
@@ -63,6 +64,7 @@ fun Root() {
                 Api.token = ""
                 openId = null
                 chessOpen = false
+                appearance = false
                 tab = 0
             }
         }
@@ -76,6 +78,7 @@ fun Root() {
         notice = msg
         openId = null
         chessOpen = false
+        appearance = false
         tab = 0
         token = ""
     }
@@ -121,6 +124,10 @@ fun Root() {
                 BackHandler { openId = null }
                 GameScreen(open, onBack = { openId = null })
             }
+            appearance -> {
+                BackHandler { appearance = false }
+                AppearanceScreen(onBack = { appearance = false })
+            }
             chessOpen -> {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
@@ -135,7 +142,7 @@ fun Root() {
                 when (tab) {
                     0 -> GamesTab(games, onOpenChess = { chessOpen = true })
                     1 -> HistoryScreen(games, onOpen = { openId = it })
-                    else -> ProfileScreen(games, onDisconnect = { AuthRepo.signOut() })
+                    else -> ProfileScreen(games, onAppearance = { appearance = true }, onDisconnect = { AuthRepo.signOut() })
                 }
                 PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
             }
