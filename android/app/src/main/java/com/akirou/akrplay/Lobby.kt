@@ -1,5 +1,7 @@
 package com.akirou.akrplay
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -198,32 +202,41 @@ private fun MiniBoard(modifier: Modifier) {
 fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     val shape = RoundedCornerShape(50)
-    Row(
+    val items = listOf("Games" to "games", "History" to "history", "Profile" to "person")
+    BoxWithConstraints(
         modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
             .shadow(14.dp, shape)
             .clip(shape)
             .background(pal.bg)
             .border(1.dp, pal.line, shape)
             .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf("Games", "History", "Profile").forEachIndexed { i, label ->
-            val on = tab == i
-            Box(
-                Modifier
-                    .clip(shape)
-                    .background(if (on) Lavender else Color.Transparent)
-                    .clickable { onTab(i) }
-                    .padding(horizontal = 22.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    color = if (on) Color.Black else pal.dim,
-                    fontSize = 15.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                )
+        val itemW = maxWidth / 3
+        // The highlight slides to the selected tab.
+        val slide by animateDpAsState(itemW * tab, spring(dampingRatio = 0.78f, stiffness = 420f), label = "navSlide")
+        Box(
+            Modifier
+                .offset(x = slide)
+                .width(itemW)
+                .height(58.dp)
+                .clip(shape)
+                .background(Lavender.copy(alpha = 0.18f)),
+        )
+        Row {
+            items.forEachIndexed { i, (label, icon) ->
+                val on = tab == i
+                val c = if (on) Lavender else pal.dim
+                Column(
+                    Modifier.width(itemW).height(58.dp).noRipple { onTab(i) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    AkIcon(icon, c, 24.dp)
+                    Spacer(Modifier.height(2.dp))
+                    Text(label, color = c, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                }
             }
         }
     }
@@ -257,57 +270,5 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
                 }
             }
         }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Profile header: avatar, name and statistics (used at the top of the Profile tab)
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun StatBox(label: String, value: String, modifier: Modifier = Modifier) {
-    val pal = LocalPal.current
-    Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(pal.soft).padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(value, color = pal.fg, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Spacer(Modifier.height(2.dp))
-        Text(label, color = pal.dim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-    }
-}
-
-@Composable
-fun ProfileHeader(games: List<GameSummary>?) {
-    val pal = LocalPal.current
-    val done = games.orEmpty().filter { it.over && it.mode != "ava" }
-    val won = done.count { (it.result == "1-0" && it.human == "w") || (it.result == "0-1" && it.human == "b") }
-    val draws = done.count { it.result != "1-0" && it.result != "0-1" }
-    val lost = done.size - won - draws
-    val rate = if (done.isEmpty()) "\u2013" else "${won * 100 / done.size}%"
-    val moves = done.sumOf { it.n }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        HumanAvatar(Store.playerName, 72.dp)
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(Store.playerName.ifBlank { "You" }, color = pal.fg, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(
-                if (done.isEmpty()) "No finished games yet" else "${done.size} games played",
-                color = pal.dim,
-                fontSize = 14.sp,
-            )
-        }
-    }
-    Spacer(Modifier.height(18.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatBox("Played", "${done.size}", Modifier.weight(1f))
-        StatBox("Won", "$won", Modifier.weight(1f))
-        StatBox("Lost", "$lost", Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatBox("Draws", "$draws", Modifier.weight(1f))
-        StatBox("Win rate", rate, Modifier.weight(1f))
-        StatBox("Moves", "$moves", Modifier.weight(1f))
     }
 }
