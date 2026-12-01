@@ -9,14 +9,20 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +50,10 @@ fun Root() {
     var token by remember { mutableStateOf(Store.token) }
     var notice by remember { mutableStateOf("") }
     var openId by remember { mutableStateOf<String?>(null) }
-    var settings by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(0) }
+    var chessOpen by remember { mutableStateOf(false) }
+    var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
+    var feedError by remember { mutableStateOf<String?>(null) }
     var user by remember { mutableStateOf(AuthRepo.auth.currentUser) }
     DisposableEffect(Unit) {
         val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener {
@@ -53,7 +62,8 @@ fun Root() {
                 token = ""
                 Api.token = ""
                 openId = null
-                settings = false
+                chessOpen = false
+                tab = 0
             }
         }
         AuthRepo.auth.addAuthStateListener(l)
@@ -65,8 +75,32 @@ fun Root() {
         Api.token = ""
         notice = msg
         openId = null
-        settings = false
+        chessOpen = false
+        tab = 0
         token = ""
+    }
+
+    // One shared games feed for every tab (Games, History, Profile stats, the chess list).
+    val signedIn = user != null && token.isNotBlank()
+    LaunchedEffect(signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        while (true) {
+            try {
+                games = Api.list()
+                feedError = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                if (e.code == 401) {
+                    clearToken("")
+                    return@LaunchedEffect
+                }
+                feedError = e.message
+            } catch (e: Exception) {
+                feedError = "No connection"
+            }
+            delay(5000)
+        }
     }
 
     if (user == null) {
@@ -83,18 +117,27 @@ fun Root() {
                 notice = ""
                 token = t
             }
-            settings -> {
-                BackHandler { settings = false }
-                SettingsScreen(onBack = { settings = false }, onDisconnect = { AuthRepo.signOut() })
-            }
-            open == null -> HomeScreen(
-                onOpen = { openId = it },
-                onSettings = { settings = true },
-                onExpired = { clearToken("") },
-            )
-            else -> {
+            open != null -> {
                 BackHandler { openId = null }
                 GameScreen(open, onBack = { openId = null })
+            }
+            chessOpen -> {
+                BackHandler { chessOpen = false }
+                ChessGamesScreen(
+                    games = games,
+                    feedError = feedError,
+                    onBack = { chessOpen = false },
+                    onOpen = { openId = it },
+                )
+            }
+            else -> {
+                BackHandler(enabled = tab != 0) { tab = 0 }
+                when (tab) {
+                    0 -> GamesTab(games, onOpenChess = { chessOpen = true })
+                    1 -> HistoryScreen(games, onOpen = { openId = it })
+                    else -> ProfileScreen(games, onDisconnect = { AuthRepo.signOut() })
+                }
+                PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
             }
         }
     }
