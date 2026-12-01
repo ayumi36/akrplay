@@ -67,7 +67,7 @@ fun GamesTab(games: List<GameSummary>?, onOpenChess: () -> Unit) {
     val pal = LocalPal.current
     val waiting = games?.count { !it.over && it.mode != "ava" && it.turn == it.human } ?: 0
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
-        Text("AkrPlay", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        Text("AKR Play", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
         Text("Pick a game", color = pal.dim, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
         ChessHeroCard(onOpenChess)
         if (waiting > 0) {
