@@ -210,7 +210,19 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
             .height(60.dp)
             .shadow(12.dp, shape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
             .clip(shape)
-            .background(Lavender)
+            .background(pal.bg)
+            .border(
+                1.5.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0f to Color.White.copy(alpha = 0.95f),
+                        0.3f to Color.Transparent,
+                        0.7f to Color.Transparent,
+                        1f to Color.White.copy(alpha = 0.95f),
+                    ),
+                ),
+                shape,
+            )
             .padding(6.dp),
     ) {
         val itemW = maxWidth / 3
@@ -222,7 +234,7 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
                 .width(itemW)
                 .fillMaxHeight()
                 .clip(shape)
-                .background(Color.White.copy(alpha = 0.25f)),
+                .background(Lavender),
         )
         Row(Modifier.fillMaxHeight()) {
             icons.forEachIndexed { i, icon ->
@@ -230,7 +242,7 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
                     Modifier.width(itemW).fillMaxHeight().noRipple { onTab(i) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    AkIcon(icon, if (tab == i) Color.White else Color.White.copy(alpha = 0.65f), 22.dp)
+                    AkIcon(icon, if (tab == i) Color.White else pal.dim, 22.dp)
                 }
             }
         }
