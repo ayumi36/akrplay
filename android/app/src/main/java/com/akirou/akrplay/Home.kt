@@ -298,11 +298,18 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-fun ProfileScreen(games: List<GameSummary>?, onDisconnect: () -> Unit) {
+fun AppearanceScreen(onBack: () -> Unit) {
     val pal = LocalPal.current
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
-        Text("Profile", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 18.dp))
-        ProfileHeader(games)
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "\u2039",
+                color = pal.fg,
+                fontSize = 34.sp,
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 14.dp),
+            )
+            Text("Appearance", color = pal.fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
 
         SectionLabel("Theme")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,52 +335,5 @@ fun ProfileScreen(games: List<GameSummary>?, onDisconnect: () -> Unit) {
             }
         }
 
-        SectionLabel("Sound")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("On", Store.sound) { Store.changeSound(true) }
-            Chip("Off", !Store.sound) { Store.changeSound(false) }
-        }
-
-        SectionLabel("Your photo")
-        val ctx = LocalContext.current
-        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) Store.changeDp(ctx, uri)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            HumanAvatar(Store.playerName, 64.dp)
-            Spacer(Modifier.width(14.dp))
-            Chip("Change photo", false) {
-                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }
-            if (Store.hasDp()) {
-                Spacer(Modifier.width(8.dp))
-                Chip("Remove", false) { Store.removeDp() }
-            }
-        }
-
-        SectionLabel("Your name")
-        Field(Store.playerName, { Store.changeName(it.take(20)) }, "You", Modifier.fillMaxWidth())
-
-        SectionLabel("Your AI")
-        Text("Give this token to your AI (Claude) so it can play your games.", color = pal.dim, fontSize = 13.sp)
-        AppButton(
-            "Copy token for my AI",
-            onClick = {
-                val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("akrplay token", Store.token))
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            filled = false,
-        )
-
-        SectionLabel("Account")
-        AppButton("Sign out", onClick = onDisconnect, modifier = Modifier.fillMaxWidth(), filled = false)
-
-        Text(
-            "AkrPlay 1.1",
-            color = pal.dim,
-            fontSize = 13.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 28.dp, bottom = 130.dp),
-        )
     }
 }
