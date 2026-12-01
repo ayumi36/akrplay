@@ -28,16 +28,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.sin
 
 // ---------------------------------------------------------------------------------------------
-// App opening animation: the app icon fades + zooms in with a soft glow, a ring bursts out, sparks
-// drift up, then the name fades in and the whole thing dissolves into the app.
+// App opening animation: the app icon fades + zooms in with a soft glow, a ring bursts out, then
+// the name fades in and the whole thing dissolves into the app.
 // ---------------------------------------------------------------------------------------------
 
 private val SpCyan = Color(0xFF00E5FF)
@@ -45,24 +47,7 @@ private val SpBlue = Color(0xFF2D5BFF)
 private val SpViolet = Color(0xFF7A1FFF)
 private val SpMagenta = Color(0xFFFF1FC8)
 private val SpBg = Color(0xFF05040C)
-
-// Spark positions are in 0..1 of the icon size.
-private class Spark(val x: Float, val y: Float, val dx: Float, val rise: Float, val size: Float, val delay: Float, val c: Int)
-
-private val Sparks = run {
-    val r = kotlin.random.Random(11)
-    List(20) {
-        Spark(
-            x = 0.15f + r.nextFloat() * 0.7f,
-            y = 0.15f + r.nextFloat() * 0.55f,
-            dx = r.nextFloat() - 0.5f,
-            rise = 0.15f + r.nextFloat() * 0.35f,
-            size = r.nextFloat(),
-            delay = r.nextFloat() * 0.35f,
-            c = r.nextInt(4),
-        )
-    }
-}
+private val SpLavender = Color(0xFFC4A8FF)
 
 private fun seg(p: Float, a: Float, b: Float): Float = ((p - a) / (b - a)).coerceIn(0f, 1f)
 private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
@@ -107,7 +92,7 @@ fun AkSplash(onDone: () -> Unit) {
             },
         ) {
             Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
-                // Glow, ring and sparks behind / around the icon.
+                // Glow and ring behind / around the icon.
                 Canvas(Modifier.fillMaxSize()) {
                     val s = size.minDimension
                     val c = Offset(size.width / 2f, size.height / 2f)
@@ -135,19 +120,6 @@ fun AkSplash(onDone: () -> Unit) {
                             center = c,
                             alpha = (1f - rt) * 0.75f,
                             style = Stroke(width = 1.5f + 5f * (1f - rt)),
-                        )
-                    }
-
-                    // Sparks drifting up.
-                    val cols = listOf(SpCyan, SpMagenta, SpViolet, Color.White)
-                    for (sp in Sparks) {
-                        val pt = seg(p, 0.45f + sp.delay * 0.5f, 1f)
-                        if (pt <= 0f || pt >= 1f) continue
-                        val a = sin(PI * pt).toFloat() * 0.9f
-                        drawCircle(
-                            cols[sp.c].copy(alpha = a),
-                            radius = (s * 0.012f + sp.size * s * 0.022f) * (1f - pt * 0.4f),
-                            center = Offset(sp.x * s + sp.dx * 0.18f * s * pt, sp.y * s - sp.rise * s * pt),
                         )
                     }
                 }
@@ -183,7 +155,10 @@ fun AkSplash(onDone: () -> Unit) {
 
             Spacer(Modifier.height(34.dp))
             Text(
-                "AkrPlay",
+                buildAnnotatedString {
+                    append("Akr")
+                    withStyle(SpanStyle(color = SpLavender)) { append("Play") }
+                },
                 color = Color.White,
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
