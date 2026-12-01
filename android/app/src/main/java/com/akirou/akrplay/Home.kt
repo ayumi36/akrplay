@@ -211,43 +211,23 @@ fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String, Bool
 }
 
 @Composable
-fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onExpired: () -> Unit) {
+fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val pal = LocalPal.current
-    var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var createError by remember { mutableStateOf<String?>(null) }
+    val error = createError ?: feedError
     var showNew by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    suspend fun refresh() {
-        try {
-            games = Api.list()
-            error = null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiException) {
-            if (e.code == 401) onExpired() else error = e.message
-        } catch (e: Exception) {
-            error = "No connection"
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            refresh()
-            delay(5000)
-        }
-    }
-
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("AkrPlay", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(pal.soft).clickable(onClick = onSettings),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    GearIcon(pal.fg, 24.dp)
-                }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "\u2039",
+                    color = pal.fg,
+                    fontSize = 34.sp,
+                    modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 14.dp),
+                )
+                Text("Chess", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }
             val list = games
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -274,7 +254,10 @@ fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onExpired: () -
                 .shadow(10.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Lavender)
-                .clickable { showNew = true },
+                .clickable {
+                    createError = null
+                    showNew = true
+                },
             contentAlignment = Alignment.Center,
         ) {
             PlusIcon(Color.Black, 26.dp)
@@ -300,7 +283,7 @@ fun HomeScreen(onOpen: (String) -> Unit, onSettings: () -> Unit, onExpired: () -
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        error = e.message ?: "Could not create the game"
+                        createError = e.message ?: "Could not create the game"
                     }
                 }
             },
@@ -315,18 +298,11 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
+fun ProfileScreen(games: List<GameSummary>?, onDisconnect: () -> Unit) {
     val pal = LocalPal.current
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "\u2039",
-                color = pal.fg,
-                fontSize = 34.sp,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 14.dp),
-            )
-            Text("Settings", color = pal.fg, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
+        Text("Profile", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 18.dp))
+        ProfileHeader(games)
 
         SectionLabel("Theme")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -397,7 +373,7 @@ fun SettingsScreen(onBack: () -> Unit, onDisconnect: () -> Unit) {
             "AkrPlay 1.1",
             color = pal.dim,
             fontSize = 13.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 28.dp),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 28.dp, bottom = 130.dp),
         )
     }
 }
