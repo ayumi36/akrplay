@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,14 +32,19 @@ class MainActivity : ComponentActivity() {
         Api.token = Store.token
         setContent {
             val dark = isDarkTheme()
-            DisposableEffect(dark) {
+            var splash by rememberSaveable { mutableStateOf(true) }
+            DisposableEffect(dark, splash) {
                 val clear = android.graphics.Color.TRANSPARENT
-                val style = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
+                val d = dark || splash
+                val style = if (d) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 this@MainActivity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose { }
             }
             AppTheme {
-                Root()
+                Box(Modifier.fillMaxSize()) {
+                    Root()
+                    if (splash) AkSplash { splash = false }
+                }
             }
         }
     }
