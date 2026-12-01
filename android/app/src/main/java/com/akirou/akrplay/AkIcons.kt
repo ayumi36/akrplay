@@ -27,9 +27,9 @@ fun Modifier.noRipple(onClick: () -> Unit): Modifier =
 
 // Small line icons drawn in code (24x24 design grid), so no icon library is needed.
 @Composable
-fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier) {
+fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, stroke: Float = 1.9f) {
     Canvas(modifier.size(side)) {
-        val w = 1.9f
+        val w = stroke
         val st = Stroke(width = w, cap = StrokeCap.Round, join = StrokeJoin.Round)
         scale(this.size.width / 24f, Offset.Zero) {
             when (kind) {
@@ -224,6 +224,24 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier) {
                         lineTo(17.5f, 8.2f)
                     }
                     drawPath(p, tint, style = Stroke(width = 2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                "logout" -> {
+                    val p = Path().apply {
+                        moveTo(9.5f, 4.5f)
+                        lineTo(7f, 4.5f)
+                        cubicTo(5.6f, 4.5f, 4.5f, 5.6f, 4.5f, 7f)
+                        lineTo(4.5f, 17f)
+                        cubicTo(4.5f, 18.4f, 5.6f, 19.5f, 7f, 19.5f)
+                        lineTo(9.5f, 19.5f)
+                    }
+                    drawPath(p, tint, style = st)
+                    drawLine(tint, Offset(10.5f, 12f), Offset(20f, 12f), w, StrokeCap.Round)
+                    val head = Path().apply {
+                        moveTo(16.5f, 8.5f)
+                        lineTo(20f, 12f)
+                        lineTo(16.5f, 15.5f)
+                    }
+                    drawPath(head, tint, style = st)
                 }
                 "back" -> {
                     val p = Path().apply {
