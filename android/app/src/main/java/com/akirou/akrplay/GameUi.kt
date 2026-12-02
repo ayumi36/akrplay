@@ -112,6 +112,8 @@ fun PlayerCard(
     thinking: Boolean,
     pulse: Float,
     modifier: Modifier = Modifier,
+    other: Boolean = false,
+    photo: String = "",
 ) {
     val pal = LocalPal.current
     val ringAlpha = if (!active) 0f else if (thinking) 0.35f + 0.65f * pulse else 1f
@@ -123,7 +125,7 @@ fun PlayerCard(
                 .padding(4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            if (isAi) AiAvatar(ai, 64.dp) else HumanAvatar(name, 64.dp)
+            if (isAi) AiAvatar(ai, 64.dp) else if (other) PhotoAvatar(name, photo, 64.dp) else HumanAvatar(name, 64.dp)
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -255,6 +257,7 @@ fun GameBottomBar(
     onChat: () -> Unit,
     onResign: () -> Unit,
     onDelete: () -> Unit,
+    showChat: Boolean = true,
 ) {
     val pal = LocalPal.current
     var menu by remember { mutableStateOf(false) }
@@ -281,8 +284,10 @@ fun GameBottomBar(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        RoundBtn(onClick = onChat, badge = unread) { ChatIcon(pal.fg) }
+        if (showChat) {
+            Spacer(Modifier.width(10.dp))
+            RoundBtn(onClick = onChat, badge = unread) { ChatIcon(pal.fg) }
+        }
     }
 }
 
