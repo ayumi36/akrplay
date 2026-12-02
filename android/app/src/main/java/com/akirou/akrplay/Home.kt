@@ -87,12 +87,15 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         return
     }
     val pal = LocalPal.current
-    val ai = Store.aiFor(g.id)
-    val aiName = Ai.label(ai)
+    val pvp = g.mode == "pvp"
+    val ai = if (g.ai.isNotBlank()) aiKeyOf(g.ai) else Store.aiFor(g.id)
+    val oppP = if (g.human == "w") g.plB else g.plW
+    val aiName = if (pvp) (if (g.waiting) "Waiting\u2026" else oppP.name.ifBlank { "Opponent" }) else Ai.label(ai)
     val me = Store.playerName.ifBlank { "You" }
-    val mine = !g.over && g.turn == g.human
+    val mine = !g.over && !g.waiting && g.turn == g.human
     val humanWhite = g.human == "w"
     val status = when {
+        pvp && g.waiting -> "Waiting for opponent"
         g.over -> resultLabel(g.result, g.human, g.reason, aiName)
         mine -> "Your move"
         else -> "$aiName's move"
@@ -112,7 +115,7 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp)
             Text("vs", color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp))
-            PlayerRow(true, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp)
+            PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, photo = oppP.photo)
         }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,11 +214,11 @@ fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String, Bool
 }
 
 @Composable
-fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -> Unit, onOpen: (String) -> Unit, onCreate: () -> Unit) {
     val pal = LocalPal.current
     var createError by remember { mutableStateOf<String?>(null) }
     val error = createError ?: feedError
-    var showNew by remember { mutableStateOf(false) }
+    var showJoin by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize()) {
@@ -246,44 +249,28 @@ fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -
             if (list != null && error != null) Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
         }
 
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 22.dp)
-                .size(62.dp)
-                .shadow(10.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Lavender)
-                .clickable {
-                    createError = null
-                    showNew = true
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            PlusIcon(Color.Black, 26.dp)
-        }
+        SpeedDial(
+            onCreate = onCreate,
+            onJoin = {
+                createError = null
+                showJoin = true
+            },
+        )
     }
 
-    if (showNew) {
-        NewGameDialog(
-            onDismiss = { showNew = false },
-            onCreate = { side, name, ai, ava, wAi, bAi ->
-                showNew = false
+    if (showJoin) {
+        JoinDialog(
+            onDismiss = { showJoin = false },
+            onJoin = { code ->
+                showJoin = false
                 scope.launch {
                     try {
-                        val g = Api.create(
-                            side,
-                            name.ifBlank { if (ava) "${Ai.label(wAi)} vs ${Ai.label(bAi)}" else "Chess vs ${Ai.label(ai)}" },
-                            if (ava) "ava" else "",
-                            Ai.label(wAi),
-                            Ai.label(bAi),
-                        )
-                        Store.setAi(g.id, if (ava) wAi else ai)
+                        val g = Api.join(code)
                         onOpen(g.id)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        createError = e.message ?: "Could not create the game"
+                        createError = e.message ?: "Could not join the room"
                     }
                 }
             },
