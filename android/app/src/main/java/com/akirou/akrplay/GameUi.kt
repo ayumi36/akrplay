@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -266,9 +265,9 @@ fun GameBottomBar(
         Spacer(Modifier.weight(1f))
         Box {
             RoundBtn(onClick = { menu = true }) { MoreIcon(pal.fg) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = pal.bg) {
+            CardMenu(expanded = menu, onDismiss = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Resign", color = pal.fg) },
+                    text = { MenuLabel("Resign", dim = !canResign) },
                     enabled = canResign,
                     onClick = {
                         menu = false
@@ -276,7 +275,7 @@ fun GameBottomBar(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete game", color = pal.fg) },
+                    text = { MenuLabel("Delete game", danger = true) },
                     onClick = {
                         menu = false
                         onDelete()
