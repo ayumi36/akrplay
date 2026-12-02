@@ -29,7 +29,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(applicationContext)
-        Api.token = Store.token
         setContent {
             val dark = isDarkTheme()
             var splash by rememberSaveable { mutableStateOf(true) }
@@ -53,11 +52,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root() {
     val pal = LocalPal.current
-    var token by remember { mutableStateOf(Store.token) }
-    var notice by remember { mutableStateOf("") }
     var openId by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(0) }
     var chessOpen by remember { mutableStateOf(false) }
+    var createOpen by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
     var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
     var feedError by remember { mutableStateOf<String?>(null) }
@@ -66,31 +64,20 @@ fun Root() {
         val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener {
             user = it.currentUser
             if (it.currentUser == null) {
-                token = ""
-                Api.token = ""
                 openId = null
                 chessOpen = false
+                createOpen = false
                 appearance = false
                 tab = 0
+                games = null
             }
         }
         AuthRepo.auth.addAuthStateListener(l)
         onDispose { AuthRepo.auth.removeAuthStateListener(l) }
     }
 
-    fun clearToken(msg: String) {
-        Store.token = ""
-        Api.token = ""
-        notice = msg
-        openId = null
-        chessOpen = false
-        appearance = false
-        tab = 0
-        token = ""
-    }
-
     // One shared games feed for every tab (Games, History, Profile stats, the chess list).
-    val signedIn = user != null && token.isNotBlank()
+    val signedIn = user != null
     LaunchedEffect(signedIn) {
         if (!signedIn) return@LaunchedEffect
         while (true) {
@@ -101,7 +88,7 @@ fun Root() {
                 throw e
             } catch (e: ApiException) {
                 if (e.code == 401) {
-                    clearToken("")
+                    AuthRepo.signOut()
                     return@LaunchedEffect
                 }
                 feedError = e.message
@@ -120,12 +107,6 @@ fun Root() {
     Box(Modifier.fillMaxSize().background(pal.bg).systemBarsPadding()) {
         val open = openId
         when {
-            token.isBlank() -> LinkScreen(notice, { AuthRepo.signOut() }) { t ->
-                Store.token = t
-                Api.token = t
-                notice = ""
-                token = t
-            }
             open != null -> {
                 BackHandler { openId = null }
                 GameScreen(open, onBack = { openId = null })
@@ -134,6 +115,16 @@ fun Root() {
                 BackHandler { appearance = false }
                 AppearanceScreen(onBack = { appearance = false })
             }
+            createOpen -> {
+                BackHandler { createOpen = false }
+                CreateScreen(
+                    onBack = { createOpen = false },
+                    onOpen = {
+                        createOpen = false
+                        openId = it
+                    },
+                )
+            }
             chessOpen -> {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
@@ -141,6 +132,7 @@ fun Root() {
                     feedError = feedError,
                     onBack = { chessOpen = false },
                     onOpen = { openId = it },
+                    onCreate = { createOpen = true },
                 )
             }
             else -> {
