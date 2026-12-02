@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -14,10 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +21,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +55,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -89,36 +88,34 @@ private fun sideName(s: String) = if (s == "w") "White" else "Black"
 @Composable
 fun SpeedDial(onCreate: () -> Unit, onJoin: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val rot by animateFloatAsState(if (open) 45f else 0f, tween(220), label = "dialRot")
+    // One progress value (0 = closed, 1 = open) drives the scrim, the plus rotation and both pills.
+    // It is only read while drawing, so nothing re-lays out mid-animation and nothing can wobble.
+    val p by animateFloatAsState(if (open) 1f else 0f, tween(300, easing = FastOutSlowInEasing), label = "dial")
+    val shown by remember { derivedStateOf { p > 0.001f } }
     val none = remember { MutableInteractionSource() }
     Box(Modifier.fillMaxSize()) {
-        if (open) {
+        if (shown) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.35f))
+                    .graphicsLayer { alpha = p }
+                    .background(Color.Black.copy(alpha = 0.4f))
                     .clickable(interactionSource = none, indication = null) { open = false },
             )
         }
         Column(
             Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AnimatedVisibility(
-                visible = open,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
-            ) {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DialPill("Join game") {
-                        open = false
-                        onJoin()
-                    }
-                    DialPill("Create game") {
-                        open = false
-                        onCreate()
-                    }
-                    Spacer(Modifier.height(2.dp))
+            if (shown) {
+                DialPill("Join game", { p }, 0.25f) {
+                    open = false
+                    onJoin()
+                }
+                DialPill("Create game", { p }, 0f) {
+                    open = false
+                    onCreate()
                 }
             }
             Box(
@@ -130,21 +127,31 @@ fun SpeedDial(onCreate: () -> Unit, onJoin: () -> Unit) {
                     .clickable { open = !open },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.graphicsLayer { rotationZ = rot }) { PlusIcon(Color.Black, 26.dp) }
+                Box(Modifier.graphicsLayer { rotationZ = 45f * p }) { PlusIcon(Color.Black, 26.dp) }
             }
         }
     }
 }
 
+// A pill that fades, lifts and scales in from the + button. `delay` staggers it behind the first pill.
 @Composable
-private fun DialPill(text: String, onClick: () -> Unit) {
+private fun DialPill(text: String, progress: () -> Float, delay: Float, onClick: () -> Unit) {
     val pal = LocalPal.current
     val shape = RoundedCornerShape(28.dp)
     Box(
         Modifier
+            .graphicsLayer {
+                val t = ((progress() - delay) / (1f - delay)).coerceIn(0f, 1f)
+                alpha = t
+                translationY = (1f - t) * 24.dp.toPx()
+                val s = 0.9f + 0.1f * t
+                scaleX = s
+                scaleY = s
+                transformOrigin = TransformOrigin(1f, 1f)
+            }
             .shadow(8.dp, shape)
             .clip(shape)
-            .background(pal.bg)
+            .background(pal.soft)
             .border(1.dp, pal.line, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 14.dp),
@@ -174,6 +181,34 @@ fun JoinDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
 }
 
 // ---------- Shared pieces ----------
+
+// Popup menu drawn as a proper rounded card (used by the opponent + menu and the game menu).
+@Composable
+fun CardMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val pal = LocalPal.current
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = pal.soft,
+        tonalElevation = 0.dp,
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, pal.line),
+        content = content,
+    )
+}
+
+@Composable
+fun MenuLabel(text: String, danger: Boolean = false, dim: Boolean = false) {
+    val pal = LocalPal.current
+    Text(
+        text,
+        color = if (danger) Color(0xFFE5484D) else if (dim) pal.dim else pal.fg,
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(horizontal = 6.dp),
+    )
+}
 
 @Composable
 fun RoomCodeCard(code: String, modifier: Modifier = Modifier) {
@@ -453,9 +488,9 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     ) {
                         if (meAi.isNotBlank()) AiAvatar(meAi, 84.dp) else HumanAvatar(Store.playerName, 84.dp)
                     }
-                    DropdownMenu(expanded = meMenu, onDismissRequest = { meMenu = false }, containerColor = pal.bg) {
+                    CardMenu(expanded = meMenu, onDismiss = { meMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text("Token (AI plays for you)", color = pal.fg) },
+                            text = { MenuLabel("Token (AI plays for you)") },
                             onClick = {
                                 meMenu = false
                                 picker = "me"
@@ -498,16 +533,16 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             else -> AiAvatar(oppAi, 84.dp)
                         }
                     }
-                    DropdownMenu(expanded = oppMenu, onDismissRequest = { oppMenu = false }, containerColor = pal.bg) {
+                    CardMenu(expanded = oppMenu, onDismiss = { oppMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text("Code (Human)", color = pal.fg) },
+                            text = { MenuLabel("Code (Human)") },
                             onClick = {
                                 oppMenu = false
                                 chooseCode()
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("Token (AI)", color = pal.fg) },
+                            text = { MenuLabel("Token (AI)") },
                             onClick = {
                                 oppMenu = false
                                 picker = "opp"
@@ -557,8 +592,16 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                         fontSize = 12.sp,
                     )
                 }
-                Spacer(Modifier.height(18.dp))
-                AppButton("Open game", onClick = { onOpen(g.id) }, modifier = Modifier.fillMaxWidth(), filled = false)
+                if (!ready) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "The game opens by itself as soon as your opponent arrives.",
+                        color = pal.dim,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             if (busy) {
                 Spacer(Modifier.height(10.dp))
