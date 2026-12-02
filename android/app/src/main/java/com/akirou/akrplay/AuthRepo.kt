@@ -80,7 +80,6 @@ object AuthRepo {
     fun signOut() {
         auth.signOut()
         Store.gamesCache = ""
-        Store.clearLinkToken()
         Store.changeName("")
     }
 
