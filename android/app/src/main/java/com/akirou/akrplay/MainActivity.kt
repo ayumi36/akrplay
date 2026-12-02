@@ -87,6 +87,10 @@ fun Root() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
+                if (e.code == 401) {
+                    AuthRepo.signOut()
+                    return@LaunchedEffect
+                }
                 feedError = e.message
             } catch (e: Exception) {
                 feedError = "No connection"
