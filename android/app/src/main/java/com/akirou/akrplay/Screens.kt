@@ -108,70 +108,6 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun ConnectScreen(notice: String, onSignOut: () -> Unit, onConnected: (String) -> Unit) {
-    val pal = LocalPal.current
-    var text by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(notice) }
-    val scope = rememberCoroutineScope()
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(28.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            buildAnnotatedString {
-                append("Akr")
-                withStyle(SpanStyle(color = Lavender)) { append("Play") }
-            },
-            color = pal.fg,
-            fontSize = 44.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text("Play chess against Claude, Gemini or GPT.", color = pal.dim, fontSize = 17.sp)
-        Spacer(Modifier.height(40.dp))
-        Field(text, { text = it }, "akr_game_\u2026", Modifier.fillMaxWidth())
-        Spacer(Modifier.height(10.dp))
-        Text("Create a Game token in AKRM (Tokens tab), then give the same one to your AI.", color = pal.dim, fontSize = 13.sp)
-        if (error.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(error, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        }
-        Spacer(Modifier.height(18.dp))
-        AppButton(
-            if (busy) "Connecting\u2026" else "Connect",
-            onClick = {
-                scope.launch {
-                    busy = true
-                    error = ""
-                    val t = text.trim()
-                    Api.token = t
-                    try {
-                        Api.list()
-                        onConnected(t)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: ApiException) {
-                        Api.token = ""
-                        error = if (e.code == 401) "That token is invalid or expired." else (e.message ?: "Error")
-                    } catch (e: Exception) {
-                        Api.token = ""
-                        error = "Can't reach the server."
-                    }
-                    busy = false
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = text.isNotBlank() && !busy,
-        )
-        Spacer(Modifier.height(18.dp))
-        Text("Sign out", color = pal.dim, fontSize = 15.sp, modifier = Modifier.clickable { onSignOut() })
-    }
-}
-
-@Composable
 fun GameScreen(id: String, onBack: () -> Unit) {
     val pal = LocalPal.current
     var g by remember { mutableStateOf<GameView?>(null) }
@@ -260,8 +196,10 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     }
 
     val v = g
-    val ai = Store.aiFor(id)
-    val aiName = Ai.label(ai)
+    val pvp = v?.mode == "pvp"
+    val ai = if (v != null && v.ai.isNotBlank()) aiKeyOf(v.ai) else Store.aiFor(id)
+    val oppP = v?.opp() ?: Person()
+    val aiName = if (pvp) oppP.name.ifBlank { "Opponent" } else Ai.label(ai)
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 0.3f,
         targetValue = 1f,
@@ -331,13 +269,15 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 PlayerCard(
-                    isAi = true,
+                    isAi = !pvp,
                     ai = if (ava) aiKeyOf(v.nameB) else ai,
                     name = if (ava) v.nameB else aiName,
                     white = !humanWhite,
-                    active = if (ava) !v.over && v.turn == "b" else claudeTurn,
-                    thinking = if (ava) !v.over && v.turn == "b" else claudeTurn,
+                    active = if (ava) !v.over && v.turn == "b" else claudeTurn && !v.waiting,
+                    thinking = if (ava) !v.over && v.turn == "b" else claudeTurn && !pvp,
                     pulse = pulse,
+                    other = pvp,
+                    photo = oppP.photo,
                 )
             }
 
@@ -367,6 +307,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             }
 
             val status = when {
+                v.waiting -> "Waiting for opponent"
                 ava && v.over -> avaResult(v.result, v.reason, v.nameW, v.nameB)
                 ava && v.check -> "Check \u00B7 ${if (v.turn == "w") v.nameW else v.nameB}'s move"
                 ava -> "${if (v.turn == "w") v.nameW else v.nameB}'s move"
@@ -380,23 +321,12 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 StatusPill(status, active = myTurn)
             }
-            if (claudeTurn) {
+            if (v.waiting) {
+                Spacer(Modifier.height(10.dp))
+                RoomCodeCard(v.id)
+            } else if (!v.over && !pvp) {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "Tell $aiName to play game ${v.id} in your chat.",
-                    color = pal.dim,
-                    fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
-            if (ava && !v.over) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Tell your AIs to play game ${v.id}: ${v.nameW} as White, ${v.nameB} as Black.",
-                    color = pal.dim,
-                    fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
+                AiTokenHint(v, Modifier.align(Alignment.CenterHorizontally))
             }
             if (error != null) {
                 Spacer(Modifier.height(4.dp))
@@ -428,7 +358,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         }
 
         GameBottomBar(
-            canResign = v != null && !v.over,
+            canResign = v != null && !v.over && !v.waiting,
+            showChat = !pvp,
             unread = unread,
             onBack = onBack,
             onChat = {
@@ -502,6 +433,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                                 g = Api.resign(id)
                             } else {
                                 Api.delete(id)
+                                Store.clearGameTokens(id)
                                 onBack()
                             }
                         } catch (e: CancellationException) {
