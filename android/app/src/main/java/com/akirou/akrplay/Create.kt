@@ -56,6 +56,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +83,9 @@ private fun shareText(ctx: Context, text: String) {
 }
 
 private fun sideName(s: String) = if (s == "w") "White" else "Black"
+
+// pal.soft is see-through (6% of the text colour), so cards that float over content use it flattened onto the background.
+private fun Pal.card(): Color = fg.copy(alpha = 0.1f).compositeOver(bg)
 
 // ---------- Keep-style speed dial on the chess list ----------
 
@@ -151,7 +155,7 @@ private fun DialPill(text: String, progress: () -> Float, delay: Float, onClick:
             }
             .shadow(8.dp, shape)
             .clip(shape)
-            .background(pal.soft)
+            .background(pal.card())
             .border(1.dp, pal.line, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 14.dp),
@@ -190,7 +194,7 @@ fun CardMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable Colu
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(20.dp),
-        containerColor = pal.soft,
+        containerColor = pal.card(),
         tonalElevation = 0.dp,
         shadowElevation = 14.dp,
         border = BorderStroke(1.dp, pal.line),
