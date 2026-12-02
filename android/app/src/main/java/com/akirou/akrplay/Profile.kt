@@ -244,16 +244,6 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
         Spacer(Modifier.height(22.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton(
-                "Copy AI token",
-                onClick = {
-                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("akrplay token", Store.token))
-                    android.widget.Toast.makeText(ctx, "Token copied", android.widget.Toast.LENGTH_SHORT).show()
-                },
-                modifier = Modifier.weight(1f),
-                filled = false,
-            )
             val red = Color(0xFFFF5470)
             val outShape = RoundedCornerShape(16.dp)
             Row(
