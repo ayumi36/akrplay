@@ -18,6 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -180,6 +185,40 @@ fun HumanAvatar(name: String, side: Dp, modifier: Modifier = Modifier) {
         return
     }
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "Y"
+    val purl = AuthRepo.auth.currentUser?.photoUrl?.toString().orEmpty()
+    if (purl.isNotBlank()) {
+        PhotoAvatar(name, purl, side, modifier)
+        return
+    }
+    Box(
+        modifier.size(side).clip(RoundedCornerShape(side * 0.28f)).background(Lavender),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(initial, color = Color.Black, fontSize = (side.value * 0.44f).sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+private val photoCache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+// A player's photo loaded from a URL (their Google photo), with their initial as fallback.
+@Composable
+fun PhotoAvatar(name: String, url: String?, side: Dp, modifier: Modifier = Modifier) {
+    val u = url.orEmpty()
+    val img by produceState<ImageBitmap?>(photoCache[u], u) {
+        if (u.isBlank() || value != null) return@produceState
+        value = withContext(Dispatchers.IO) { Api.fetchImage(u) }?.also { photoCache[u] = it }
+    }
+    val bm = img
+    if (bm != null) {
+        Image(
+            bitmap = bm,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.size(side).clip(RoundedCornerShape(side * 0.28f)),
+        )
+        return
+    }
+    val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     Box(
         modifier.size(side).clip(RoundedCornerShape(side * 0.28f)).background(Lavender),
         contentAlignment = Alignment.Center,
@@ -201,10 +240,19 @@ fun SideDot(white: Boolean) {
 }
 
 @Composable
-fun PlayerRow(isAi: Boolean, ai: String, name: String, white: Boolean, modifier: Modifier = Modifier, avatar: Dp = 42.dp) {
+fun PlayerRow(
+    isAi: Boolean,
+    ai: String,
+    name: String,
+    white: Boolean,
+    modifier: Modifier = Modifier,
+    avatar: Dp = 42.dp,
+    other: Boolean = false,
+    photo: String = "",
+) {
     val pal = LocalPal.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (isAi) AiAvatar(ai, avatar) else HumanAvatar(name, avatar)
+        if (isAi) AiAvatar(ai, avatar) else if (other) PhotoAvatar(name, photo, avatar) else HumanAvatar(name, avatar)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f, fill = false)) {
             Text(name, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
