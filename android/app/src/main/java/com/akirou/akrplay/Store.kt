@@ -116,17 +116,4 @@ object Store {
         set(v) {
             sp.edit().putString("games_cache", v).apply()
         }
-
-    // The server's own akr_game_ token for the signed-in player (got from /game/link),
-    // kept with the uid it belongs to so a different account never reuses it.
-    fun linkTokenFor(uid: String): String =
-        if (sp.getString("link_uid", "") == uid) sp.getString("link_tok", "") ?: "" else ""
-
-    fun setLinkToken(uid: String, token: String) {
-        sp.edit().putString("link_uid", uid).putString("link_tok", token).apply()
-    }
-
-    fun clearLinkToken() {
-        sp.edit().remove("link_uid").remove("link_tok").apply()
-    }
 }
