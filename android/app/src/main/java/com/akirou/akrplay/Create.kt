@@ -84,8 +84,9 @@ private fun shareText(ctx: Context, text: String) {
 
 private fun sideName(s: String) = if (s == "w") "White" else "Black"
 
-// pal.soft is see-through (6% of the text colour), so cards that float over content use it flattened onto the background.
-private fun Pal.card(): Color = fg.copy(alpha = 0.1f).compositeOver(bg)
+// pal.soft is see-through (6% of the text colour), so cards that float over content are solid:
+// pure white in light mode, a lifted dark grey in dark mode.
+private fun Pal.card(): Color = if (bg == Color.White) Color.White else fg.copy(alpha = 0.1f).compositeOver(bg)
 
 // ---------- Keep-style speed dial on the chess list ----------
 
