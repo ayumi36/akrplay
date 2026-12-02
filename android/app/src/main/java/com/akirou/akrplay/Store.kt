@@ -99,12 +99,16 @@ object Store {
         sp.edit().putString("ai_$id", v).apply()
     }
 
-    var token: String
-        get() = sp.getString("token", "") ?: ""
-        set(v) {
-            sp.edit().putString("token", v).apply()
-            if (v.isBlank()) gamesCache = ""
-        }
+    // The token you give an AI for one match, kept so you can copy it again later.
+    fun gameToken(id: String, side: String): String = sp.getString("tk_${id}_$side", "") ?: ""
+
+    fun setGameToken(id: String, side: String, v: String) {
+        sp.edit().putString("tk_${id}_$side", v).apply()
+    }
+
+    fun clearGameTokens(id: String) {
+        sp.edit().remove("tk_${id}_w").remove("tk_${id}_b").apply()
+    }
 
     // Last game list from the server, so the home screen can show it instantly.
     var gamesCache: String
