@@ -4,6 +4,8 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import okhttp3.Call
 import okhttp3.Callback
@@ -144,22 +146,42 @@ object Api {
         .build()
     private val JSON_TYPE = "application/json".toMediaType()
 
-    // The signed-in player's Firebase ID token. The server verifies it and knows who you are,
-    // so no pasting and no shared token.
-    private suspend fun idToken(force: Boolean): String {
+    private val linkLock = Mutex()
+
+    // The server only accepts its own akr_game_ tokens, not a raw Firebase ID token. So the
+    // Firebase ID token is traded once at /game/link for one, which is kept on the phone and
+    // re-fetched only when the server rejects it (the link route allows 5 per hour).
+    private suspend fun gameToken(force: Boolean): String = linkLock.withLock {
         val u = AuthRepo.auth.currentUser ?: throw ApiException("You are signed out.", 401)
-        return u.getIdToken(force).await().token ?: throw ApiException("Sign-in expired.", 401)
+        if (!force) {
+            val saved = Store.linkTokenFor(u.uid)
+            if (saved.isNotEmpty()) return@withLock saved
+        }
+        val fb = u.getIdToken(force).await().token ?: throw ApiException("Sign-in expired.", 401)
+        val j = exec(
+            Request.Builder().url(BASE + "/game/link").header("Authorization", "Bearer $fb")
+                .post("{}".toRequestBody(JSON_TYPE)).build(),
+        )
+        val t = j.optString("token")
+        if (t.isBlank()) throw ApiException("Could not link your account.", 500)
+        Store.setLinkToken(u.uid, t)
+        t
     }
 
     private suspend fun call(method: String, path: String, body: JSONObject? = null): JSONObject =
         try {
             callOnce(method, path, body, false)
         } catch (e: ApiException) {
-            if (e.code == 401) callOnce(method, path, body, true) else throw e
+            if (e.code == 401) {
+                Store.clearLinkToken()
+                callOnce(method, path, body, true)
+            } else {
+                throw e
+            }
         }
 
     private suspend fun callOnce(method: String, path: String, body: JSONObject?, force: Boolean): JSONObject {
-        val b = Request.Builder().url(BASE + path).header("Authorization", "Bearer ${idToken(force)}")
+        val b = Request.Builder().url(BASE + path).header("Authorization", "Bearer ${gameToken(force)}")
         when (method) {
             "POST" -> b.post((body ?: JSONObject()).toString().toRequestBody(JSON_TYPE))
             "DELETE" -> b.delete()
