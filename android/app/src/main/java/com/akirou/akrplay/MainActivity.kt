@@ -96,9 +96,11 @@ fun Root() {
     LaunchedEffect(signedIn, resumed) {
         if (!signedIn || !resumed) return@LaunchedEffect
         var strikes = 0
+        var tag = ""
         while (true) {
             try {
-                val l = Api.list()
+                val (l, t) = Api.listLive(tag)
+                tag = t
                 games = l
                 feedError = null
                 strikes = 0
@@ -114,7 +116,9 @@ fun Root() {
             } catch (e: Exception) {
                 feedError = "No connection"
             }
-            delay(if (feedError != null) 15000L else 5000L)
+            // The server holds each request until something changes, so a short pause is enough.
+            // No tag means an older server: fall back to the 5s timer.
+            delay(if (feedError != null) 15000L else if (tag.isEmpty()) 5000L else 300L)
         }
     }
 
