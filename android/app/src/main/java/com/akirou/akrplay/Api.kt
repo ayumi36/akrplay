@@ -219,6 +219,15 @@ object Api {
         return parseList(j)
     }
 
+    // Push-style list: with a tag from the last answer the server holds the request until something
+    // changes (or about 20s), so the feed needs no timer polling. An empty tag means "answer now".
+    suspend fun listLive(tag: String): Pair<List<GameSummary>, String> {
+        val q = if (tag.isEmpty()) "" else "?since=" + java.net.URLEncoder.encode(tag, "UTF-8") + "&wait=20"
+        val j = call("GET", "/game/list$q")
+        Store.gamesCache = j.toString()
+        return parseList(j) to j.optString("tag")
+    }
+
     // mode: "" = you vs an AI (its token is minted separately), "ava" = AI vs AI, "pvp" = a room with a code.
     suspend fun create(
         side: String,
