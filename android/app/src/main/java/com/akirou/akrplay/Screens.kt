@@ -208,10 +208,18 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         label = "pulseValue",
     )
 
-    // Keep a log of what the AI says, for the chat panel.
+    // The chat panel shows what the AI said. The server keeps the recent history, so reopening a game
+    // brings it back; an older server only sends the latest line, which is appended as before.
     LaunchedEffect(v?.ver) {
-        val s = v?.say.orEmpty()
-        if (s.isNotBlank()) {
+        val vv = v ?: return@LaunchedEffect
+        val s = vv.say
+        if (vv.chat.isNotEmpty()) {
+            if (vv.chat != chat.toList()) {
+                chat.clear()
+                chat.addAll(vv.chat)
+                if (s.isNotBlank() && !chatOpen) unread = true
+            }
+        } else if (s.isNotBlank()) {
             chat.add(s)
             if (!chatOpen) unread = true
         }
