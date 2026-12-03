@@ -21,7 +21,7 @@ import kotlin.coroutines.resumeWithException
 
 const val BASE = "https://akrm.akirou.workers.dev"
 
-class ApiException(message: String, val code: Int) : Exception(message)
+class ApiException(message: String, val code: Int, val kind: String = "") : Exception(message)
 
 // A player seat in a game: display name, photo URL and whether someone has taken it.
 data class Person(val name: String = "", val photo: String = "", val joined: Boolean = false)
@@ -186,7 +186,7 @@ object Api {
                     }
                     if (!cont.isActive) return
                     if (r.isSuccessful) cont.resume(j)
-                    else cont.resumeWithException(ApiException(j.optString("error", "Error ${r.code}"), r.code))
+                    else cont.resumeWithException(ApiException(j.optString("error", "Error ${r.code}"), r.code, j.optString("code")))
                 }
             }
         })
