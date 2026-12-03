@@ -26,6 +26,10 @@ object Store {
         private set
     var sound by mutableStateOf(true)
         private set
+    var boardKey by mutableStateOf("glass")
+        private set
+    val boardTheme: BoardTheme
+        get() = BoardThemes.get(boardKey)
 
     // Bumped whenever the profile photo changes, so avatars reload.
     var dpVersion by mutableStateOf(0)
@@ -38,6 +42,7 @@ object Store {
         accent = sp.getString("accent", "lavender") ?: "lavender"
         playerName = sp.getString("name", "") ?: ""
         sound = sp.getBoolean("sound", true)
+        boardKey = sp.getString("board", "glass") ?: "glass"
         dpVersion = if (dpFile.exists()) 1 else 0
     }
 
@@ -54,6 +59,11 @@ object Store {
     fun changeSound(v: Boolean) {
         sound = v
         sp.edit().putBoolean("sound", v).apply()
+    }
+
+    fun changeBoard(v: String) {
+        boardKey = v
+        sp.edit().putString("board", v).apply()
     }
 
     fun changeName(v: String) {
