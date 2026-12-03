@@ -100,10 +100,15 @@ object Store {
     }
 
     // The token you give an AI for one match, kept so you can copy it again later.
-    fun gameToken(id: String, side: String): String = sp.getString("tk_${id}_$side", "") ?: ""
+    fun gameToken(id: String, side: String): String {
+        val raw = sp.getString("tk_${id}_$side", "") ?: ""
+        // A token saved as plain text by an older version gets sealed the first time it is read.
+        if (raw.isNotEmpty() && !raw.startsWith("v1:")) setGameToken(id, side, raw)
+        return Vault.open(raw)
+    }
 
     fun setGameToken(id: String, side: String, v: String) {
-        sp.edit().putString("tk_${id}_$side", v).apply()
+        sp.edit().putString("tk_${id}_$side", Vault.seal(v)).apply()
     }
 
     fun clearGameTokens(id: String) {
