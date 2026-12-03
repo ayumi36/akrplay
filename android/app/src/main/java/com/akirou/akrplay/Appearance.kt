@@ -138,6 +138,19 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
         }
 
+        Spacer(Modifier.height(24.dp))
+        Divider()
+        Spacer(Modifier.height(22.dp))
+        SectionHead("palette", "Chess Board", "Pick how your board looks")
+        Spacer(Modifier.height(16.dp))
+        BoardThemes.all().chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { BoardCard(it, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         Spacer(Modifier.height(40.dp))
     }
 }
