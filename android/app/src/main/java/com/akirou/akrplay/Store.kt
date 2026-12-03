@@ -114,6 +114,21 @@ object Store {
     var gamesCache: String
         get() = sp.getString("games_cache", "") ?: ""
         set(v) {
-            sp.edit().putString("games_cache", v).apply()
+            if (v != gamesCache) sp.edit().putString("games_cache", v).apply()
         }
+
+    // A finished game's tokens are dead (the server revokes them), so forget them.
+    fun dropTokensOfFinished(ids: List<String>) {
+        val e = sp.edit()
+        var any = false
+        for (id in ids) {
+            for (s in listOf("w", "b")) {
+                if (sp.contains("tk_${id}_$s")) {
+                    e.remove("tk_${id}_$s")
+                    any = true
+                }
+            }
+        }
+        if (any) e.apply()
+    }
 }
