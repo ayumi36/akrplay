@@ -367,7 +367,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                if (e.code == 400 && (e.message ?: "").startsWith("No game")) {
+                if (e.kind == "game_not_found") {
                     onBack()
                     return@LaunchedEffect
                 }
