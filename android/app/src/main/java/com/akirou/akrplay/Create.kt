@@ -126,7 +126,7 @@ fun SpeedDial(onCreate: () -> Unit, onJoin: () -> Unit) {
             Box(
                 Modifier
                     .size(62.dp)
-                    .shadow(10.dp, CircleShape)
+                    .softShadow(14.dp, CircleShape)
                     .clip(CircleShape)
                     .background(Lavender)
                     .clickable { open = !open },
@@ -154,7 +154,7 @@ private fun DialPill(text: String, progress: () -> Float, delay: Float, onClick:
                 scaleY = s
                 transformOrigin = TransformOrigin(1f, 1f)
             }
-            .shadow(8.dp, shape)
+            .softShadow(16.dp, shape)
             .clip(shape)
             .background(pal.card())
             .border(1.dp, pal.line, shape)
@@ -197,7 +197,7 @@ fun CardMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable Colu
         shape = RoundedCornerShape(20.dp),
         containerColor = pal.card(),
         tonalElevation = 0.dp,
-        shadowElevation = 14.dp,
+        shadowElevation = 6.dp,
         border = BorderStroke(1.dp, pal.line),
         content = content,
     )
