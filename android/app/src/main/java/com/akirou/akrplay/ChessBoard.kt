@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -142,6 +144,7 @@ private fun DrawScope.drawPiece(
     rot: Float,
 ) {
     if (alpha <= 0f) return
+    val th = Store.boardTheme
     val t = m.measure(AnnotatedString(glyph(p)), TextStyle(fontSize = (s * 0.78f).toSp()))
     val tl = Offset(cx - t.size.width / 2f, cy - t.size.height / 2f)
     val c = Offset(cx, cy)
@@ -149,16 +152,18 @@ private fun DrawScope.drawPiece(
         scale(sc, sc, c)
         rotate(rot, c)
     }) {
+        // soft drop shadow under every piece
+        drawText(t, color = Color.Black.copy(alpha = 0.22f * alpha), topLeft = tl + Offset(0f, s * 0.035f))
         if (p.isUpperCase()) {
-            // solid dark outline: draw the glyph shifted in 8 directions, then the white fill on top
+            // solid outline: draw the glyph shifted in 8 directions, then the fill on top
             val o = s * 0.032f
             for (k in 0 until 8) {
                 val ang = k * (PI / 4).toFloat()
-                drawText(t, color = ink.copy(alpha = alpha), topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
+                drawText(t, color = th.whiteEdge.copy(alpha = alpha), topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
             }
-            drawText(t, color = Color.White.copy(alpha = alpha), topLeft = tl)
+            drawText(t, color = th.whiteFill.copy(alpha = alpha), topLeft = tl)
         } else {
-            drawText(t, color = ink.copy(alpha = alpha), topLeft = tl)
+            drawText(t, color = th.blackInk.copy(alpha = alpha), topLeft = tl)
         }
     }
 }
@@ -250,6 +255,7 @@ fun ChessBoard(
     ) {
         val s = size.width / 8f
         val ink = Color.Black
+        val th = Store.boardTheme
         fun cxOf(sq: Int): Float = toCol(sq, humanWhite) * s + s / 2f
         fun cyOf(sq: Int): Float = toRow(sq, humanWhite) * s + s / 2f
 
@@ -257,12 +263,34 @@ fun ChessBoard(
             val x = toCol(sq, humanWhite) * s
             val y = toRow(sq, humanWhite) * s
             val light = ((sq and 7) + (sq shr 3)) % 2 == 1
-            drawRect(if (light) Color.White else Lavender, Offset(x, y), Size(s, s))
-            if (sq == lastFrom || sq == lastTo) drawRect(ink.copy(alpha = 0.14f), Offset(x, y), Size(s, s))
-            if (sq == selected) drawRect(ink.copy(alpha = 0.24f), Offset(x, y), Size(s, s))
+            drawRect(if (light) th.light else th.dark, Offset(x, y), Size(s + 0.5f, s + 0.5f))
+            if (sq == lastFrom || sq == lastTo) drawRect(th.hl.copy(alpha = 0.42f), Offset(x, y), Size(s + 0.5f, s + 0.5f))
+            if (sq == selected) drawRect(th.hl.copy(alpha = 0.65f), Offset(x, y), Size(s + 0.5f, s + 0.5f))
+            // board coordinates: ranks on the left edge, files on the bottom edge
+            val cc = if (light) th.dark else th.light
+            val cs = TextStyle(fontSize = (s * 0.17f).toSp(), color = cc, fontWeight = FontWeight.Bold)
+            if (toCol(sq, humanWhite) == 0) {
+                drawText(measurer, (1 + (sq shr 3)).toString(), Offset(x + s * 0.06f, y + s * 0.03f), cs)
+            }
+            if (toRow(sq, humanWhite) == 7) {
+                drawText(measurer, ('a' + (sq and 7)).toString(), Offset(x + s * 0.80f, y + s * 0.76f), cs)
+            }
         }
+        // soft sheen over the whole board
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.08f)),
+                start = Offset.Zero, end = Offset(size.width, size.height),
+            ),
+            size = size,
+        )
         if (checkSq != null) {
-            drawCircle(ink, radius = s * 0.46f, center = Offset(cxOf(checkSq), cyOf(checkSq)), style = Stroke(width = s * 0.07f))
+            val cc = Offset(cxOf(checkSq), cyOf(checkSq))
+            drawCircle(
+                Brush.radialGradient(listOf(th.check.copy(alpha = 0.85f), th.check.copy(alpha = 0f)), center = cc, radius = s * 0.78f),
+                radius = s * 0.78f, center = cc,
+            )
+            drawCircle(th.check, radius = s * 0.44f, center = cc, style = Stroke(width = s * 0.06f))
         }
 
         val ev = end.value
@@ -337,9 +365,9 @@ fun ChessBoard(
             val cx = cxOf(sq)
             val cy = cyOf(sq)
             if (board[sq] != ' ') {
-                drawCircle(ink.copy(alpha = 0.4f), radius = s * 0.45f, center = Offset(cx, cy), style = Stroke(width = s * 0.07f))
+                drawCircle(th.hint.copy(alpha = 0.45f), radius = s * 0.45f, center = Offset(cx, cy), style = Stroke(width = s * 0.07f))
             } else {
-                drawCircle(ink.copy(alpha = 0.3f), radius = s * 0.16f, center = Offset(cx, cy))
+                drawCircle(th.hint.copy(alpha = 0.32f), radius = s * 0.16f, center = Offset(cx, cy))
             }
         }
 
