@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -77,17 +80,33 @@ fun Root() {
     }
 
     // One shared games feed for every tab (Games, History, Profile stats, the chess list).
+    // It pauses while the app is in the background, and only signs you out after three 401s in a row
+    // (a single hiccup never does).
     val signedIn = user != null
-    LaunchedEffect(signedIn) {
-        if (!signedIn) return@LaunchedEffect
+    val owner = LocalLifecycleOwner.current
+    var resumed by remember { mutableStateOf(true) }
+    DisposableEffect(owner) {
+        val ob = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_START) resumed = true
+            else if (e == Lifecycle.Event.ON_STOP) resumed = false
+        }
+        owner.lifecycle.addObserver(ob)
+        onDispose { owner.lifecycle.removeObserver(ob) }
+    }
+    LaunchedEffect(signedIn, resumed) {
+        if (!signedIn || !resumed) return@LaunchedEffect
+        var strikes = 0
         while (true) {
             try {
-                games = Api.list()
+                val l = Api.list()
+                games = l
                 feedError = null
+                strikes = 0
+                Store.dropTokensOfFinished(l.filter { it.over }.map { it.id })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                if (e.code == 401) {
+                if (e.code == 401 && ++strikes >= 3) {
                     AuthRepo.signOut()
                     return@LaunchedEffect
                 }
@@ -95,7 +114,7 @@ fun Root() {
             } catch (e: Exception) {
                 feedError = "No connection"
             }
-            delay(5000)
+            delay(if (feedError != null) 15000L else 5000L)
         }
     }
 
