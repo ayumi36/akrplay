@@ -17,8 +17,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -48,6 +51,19 @@ class Pal(val bg: Color, val fg: Color) {
 val LightPal = Pal(Color.White, Color.Black)
 val DarkPal = Pal(Color.Black, Color.White)
 val LocalPal = staticCompositionLocalOf { LightPal }
+
+// A wide, faint shadow instead of the default hard one. Bigger elevation = more spread, strength = how dark.
+fun Modifier.softShadow(
+    elevation: Dp = 16.dp,
+    shape: Shape,
+    color: Color = Color.Black,
+    strength: Float = 0.10f,
+): Modifier = shadow(
+    elevation,
+    shape,
+    ambientColor = color.copy(alpha = strength * 0.5f),
+    spotColor = color.copy(alpha = strength),
+)
 
 @Composable
 fun isDarkTheme(): Boolean = when (Store.themeMode) {
