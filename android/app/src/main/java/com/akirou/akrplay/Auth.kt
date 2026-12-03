@@ -163,7 +163,7 @@ private fun ErrorBanner(text: String, onDismiss: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
+            .softShadow(14.dp, RoundedCornerShape(16.dp), strength = 0.12f)
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFFFFF4F4))
             .border(1.dp, ErrRed.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
@@ -239,7 +239,7 @@ fun AuthScreen() {
                     .fillMaxWidth()
                     .height(56.dp)
                     .alpha(if (active.isNotEmpty() && active != "google") 0.55f else 1f)
-                    .shadow(10.dp, CircleShape, ambientColor = Color(0x33305BFF), spotColor = Color(0x33305BFF))
+                    .softShadow(14.dp, CircleShape, Color(0xFF305BFF), 0.22f)
                     .clip(CircleShape)
                     .background(Color(0xFFF8FAFF))
                     .clickable { run("google") { AuthRepo.google(ctx) } },
