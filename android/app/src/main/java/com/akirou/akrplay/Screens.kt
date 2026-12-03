@@ -150,7 +150,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                if (e.code == 400 && (e.message ?: "").startsWith("No game")) {
+                if (e.kind == "game_not_found") {
                     onBack()
                     return@LaunchedEffect
                 }
@@ -174,6 +174,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 throw e
             } catch (e: Exception) {
                 error = e.message ?: "Move failed"
+                sel = null
             }
             busy = false
         }
@@ -210,7 +211,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     // Keep a log of what the AI says, for the chat panel.
     LaunchedEffect(v?.ver) {
         val s = v?.say.orEmpty()
-        if (s.isNotBlank() && chat.lastOrNull() != s) {
+        if (s.isNotBlank()) {
             chat.add(s)
             if (!chatOpen) unread = true
         }
