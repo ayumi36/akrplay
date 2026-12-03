@@ -50,6 +50,7 @@ data class GameView(
     val waiting: Boolean = false,
     val ajW: Boolean = false,
     val ajB: Boolean = false,
+    val chat: List<String> = emptyList(),
 )
 
 data class GameSummary(
@@ -112,6 +113,7 @@ private fun JSONObject.toView(): GameView {
         waiting = optBoolean("waiting"),
         ajW = (aj?.optInt("w") ?: 0) == 1,
         ajB = (aj?.optInt("b") ?: 0) == 1,
+        chat = strings(optJSONArray("chat")),
     )
 }
 
