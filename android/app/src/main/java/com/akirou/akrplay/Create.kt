@@ -276,7 +276,6 @@ private fun SeatFrame(
 ) {
     val pal = LocalPal.current
     val shape = RoundedCornerShape(30.dp)
-    val density = LocalDensity.current.density
     Column(Modifier.width(124.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
@@ -299,14 +298,14 @@ private fun SeatFrame(
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
+            // Until the player or AI arrives its picture sits dimmed and slightly small, fully visible
+            // and upright. When they join it fades and grows to full size.
             Box(
                 Modifier.graphicsLayer {
-                    cameraDistance = 12f * density
-                    rotationY = (1f - reveal) * 80f
-                    val s = 0.7f + 0.3f * reveal
+                    val s = 0.85f + 0.15f * reveal
                     scaleX = s
                     scaleY = s
-                    alpha = 0.4f + 0.6f * reveal
+                    alpha = 0.45f + 0.55f * reveal
                 },
             ) { content() }
         }
