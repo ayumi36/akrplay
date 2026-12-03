@@ -103,7 +103,10 @@ object Store {
     fun gameToken(id: String, side: String): String {
         val raw = sp.getString("tk_${id}_$side", "") ?: ""
         // A token saved as plain text by an older version gets sealed the first time it is read.
-        if (raw.isNotEmpty() && !raw.startsWith("v1:")) setGameToken(id, side, raw)
+        if (raw.isNotEmpty() && !raw.startsWith("v1:")) {
+            val sealed = Vault.seal(raw)
+            if (sealed != raw) sp.edit().putString("tk_${id}_$side", sealed).apply()
+        }
         return Vault.open(raw)
     }
 
