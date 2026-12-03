@@ -89,7 +89,7 @@ fun ChessHeroCard(onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .shadow(14.dp, shape)
+            .softShadow(18.dp, shape)
             .clip(shape)
             .clickable(onClick = onClick),
     ) {
@@ -165,7 +165,7 @@ private fun ChessArt() {
 private fun MiniBoard(modifier: Modifier) {
     val rows = listOf("rnbqkbnr", "pppppppp", "        ", "        ", "   P    ", "        ", "PPP PPPP", "RNBQKBNR")
     val frame = RoundedCornerShape(12.dp)
-    Box(modifier.shadow(10.dp, frame).clip(frame).background(ArtMid).padding(3.dp)) {
+    Box(modifier.softShadow(14.dp, frame).clip(frame).background(ArtMid).padding(3.dp)) {
         BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))) {
             val cell = maxWidth / 8
             val fs = (cell * 0.82f).fit()
@@ -209,7 +209,7 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
         modifier
             .width(270.dp)
             .height(60.dp)
-            .shadow(12.dp, shape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+            .softShadow(18.dp, shape, strength = 0.08f)
             .clip(shape)
             .background(pal.bg)
             .border(
@@ -234,7 +234,7 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
                 .offset(x = slide)
                 .width(itemW)
                 .fillMaxHeight()
-                .shadow(8.dp, shape, ambientColor = Lavender.copy(alpha = 0.5f), spotColor = Lavender.copy(alpha = 0.6f))
+                .softShadow(14.dp, shape, Lavender, 0.30f)
                 .clip(shape)
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
