@@ -177,7 +177,7 @@ fun JoinDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
             Column {
                 Text("Enter the room code your friend shared.", color = pal.dim, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
-                Field(code, { code = it.filter { c -> c.isLetterOrDigit() }.take(6).uppercase() }, "ROOM CODE", Modifier.fillMaxWidth())
+                Field(code, { code = it.filter { c -> c.isLetterOrDigit() }.take(8).uppercase() }, "ROOM CODE", Modifier.fillMaxWidth())
             }
         },
         confirmButton = { AppButton("Join", onClick = { onJoin(code) }, enabled = code.length >= 4) },
