@@ -1,0 +1,186 @@
+package com.akirou.akrplay
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+// Everything that decides how the chess board looks. Add a new board = add one entry in build() + keys.
+class BoardTheme(
+    val key: String,
+    val label: String,
+    val sub: String,
+    val light: Color,
+    val dark: Color,
+    val frameTop: Color,
+    val frameBottom: Color,
+    val frameEdge: Color,
+    val whiteFill: Color,
+    val whiteEdge: Color,
+    val blackInk: Color,
+    val hl: Color,
+    val hint: Color,
+    val check: Color = Color(0xFFFF3B4E),
+)
+
+object BoardThemes {
+    val keys = listOf("glass", "wood", "neon", "candy", "emerald")
+
+    fun all(): List<BoardTheme> = keys.map { build(it) }
+
+    fun get(key: String): BoardTheme = build(if (key in keys) key else "glass")
+
+    private fun build(key: String): BoardTheme = when (key) {
+        "wood" -> BoardTheme(
+            "wood", "Classic Wood", "Warm walnut and maple",
+            light = Color(0xFFF0D9B5), dark = Color(0xFFB58863),
+            frameTop = Color(0xFF7A4E2D), frameBottom = Color(0xFF4A2C17), frameEdge = Color(0x66000000),
+            whiteFill = Color(0xFFFFF8EA), whiteEdge = Color(0xFF3B2412), blackInk = Color(0xFF2B1A0E),
+            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412),
+        )
+        "neon" -> BoardTheme(
+            "neon", "Dark Neon", "Midnight with cyan glow",
+            light = Color(0xFF232750), dark = Color(0xFF12142B),
+            frameTop = Color(0xFF0E1030), frameBottom = Color(0xFF05061A), frameEdge = Color(0xFF00E5FF),
+            whiteFill = Color(0xFFE9FBFF), whiteEdge = Color(0xFF00E5FF), blackInk = Color(0xFFFF4FD8),
+            hl = Color(0xFF00E5FF), hint = Color(0xFF00E5FF),
+        )
+        "candy" -> BoardTheme(
+            "candy", "Pastel Candy", "Bubblegum pink and cream",
+            light = Color(0xFFFFF1F6), dark = Color(0xFFFFB8D1),
+            frameTop = Color(0xFFFFA3C4), frameBottom = Color(0xFFFF7FAD), frameEdge = Color(0x33FFFFFF),
+            whiteFill = Color.White, whiteEdge = Color(0xFFB03A6B), blackInk = Color(0xFF7A2A57),
+            hl = Color(0xFFFFE27A), hint = Color(0xFF7A2A57),
+        )
+        "emerald" -> BoardTheme(
+            "emerald", "Emerald Marble", "Cool marble with deep green",
+            light = Color(0xFFEDEFE6), dark = Color(0xFF4F7A5E),
+            frameTop = Color(0xFF2B5240), frameBottom = Color(0xFF16291F), frameEdge = Color(0x66000000),
+            whiteFill = Color(0xFFFFFFF0), whiteEdge = Color(0xFF14281E), blackInk = Color(0xFF0F1F17),
+            hl = Color(0xFFFFF176), hint = Color(0xFF14281E),
+        )
+        else -> {
+            val a = Lavender
+            BoardTheme(
+                "glass", "Purple Glass", "Soft, follows your accent",
+                light = lerp(a, Color.White, 0.9f), dark = lerp(a, Color.White, 0.08f),
+                frameTop = lerp(a, Color.Black, 0.2f), frameBottom = lerp(a, Color.Black, 0.45f), frameEdge = Color(0x40000000),
+                whiteFill = Color.White, whiteEdge = lerp(a, Color.Black, 0.75f), blackInk = lerp(a, Color.Black, 0.8f),
+                hl = Color(0xFFFFE27A), hint = lerp(a, Color.Black, 0.7f),
+            )
+        }
+    }
+}
+
+// Small board used in the Appearance picker.
+@OptIn(ExperimentalTextApi::class)
+@Composable
+fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
+    val m = rememberTextMeasurer()
+    Canvas(modifier.aspectRatio(1f)) {
+        val n = 5
+        val s = size.width / n
+        for (r in 0 until n) for (c in 0 until n) {
+            drawRect(if ((r + c) % 2 == 0) t.light else t.dark, Offset(c * s, r * s), Size(s + 0.6f, s + 0.6f))
+        }
+        drawRect(t.hl.copy(alpha = 0.42f), Offset(2 * s, 2 * s), Size(s + 0.6f, s + 0.6f))
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.08f)),
+                start = Offset.Zero, end = Offset(size.width, size.height),
+            ),
+            size = size,
+        )
+        fun pc(ch: Char, c: Int, r: Int) {
+            val tr = m.measure(AnnotatedString(glyph(ch)), TextStyle(fontSize = (s * 0.8f).toSp()))
+            val tl = Offset(c * s + s / 2f - tr.size.width / 2f, r * s + s / 2f - tr.size.height / 2f)
+            drawText(tr, color = Color.Black.copy(alpha = 0.22f), topLeft = tl + Offset(0f, s * 0.035f))
+            if (ch.isUpperCase()) {
+                val o = s * 0.032f
+                for (k in 0 until 8) {
+                    val ang = k * (PI / 4).toFloat()
+                    drawText(tr, color = t.whiteEdge, topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
+                }
+                drawText(tr, color = t.whiteFill, topLeft = tl)
+            } else {
+                drawText(tr, color = t.blackInk, topLeft = tl)
+            }
+        }
+        pc('k', 3, 0)
+        pc('p', 3, 2)
+        pc('q', 0, 1)
+        pc('P', 2, 3)
+        pc('N', 1, 3)
+        pc('K', 2, 4)
+    }
+}
+
+@Composable
+fun BoardCard(t: BoardTheme, modifier: Modifier = Modifier) {
+    val pal = LocalPal.current
+    val sel = Store.boardKey == t.key
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(pal.soft)
+            .border(if (sel) 2.5.dp else 1.dp, if (sel) Lavender else pal.line, shape)
+            .noRipple { Store.changeBoard(t.key) }
+            .padding(10.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Brush.verticalGradient(listOf(t.frameTop, t.frameBottom)))
+                .padding(5.dp),
+        ) {
+            BoardPreview(t, Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t.label, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(t.sub, color = pal.dim, fontSize = 11.5f.sp, maxLines = 2, lineHeight = 14.sp)
+            }
+            if (sel) {
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(22.dp).clip(CircleShape).background(Lavender), contentAlignment = Alignment.Center) {
+                    AkIcon("check", Color.White, 13.dp)
+                }
+            }
+        }
+    }
+}
