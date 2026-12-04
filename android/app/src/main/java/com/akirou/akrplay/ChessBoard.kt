@@ -223,6 +223,7 @@ fun ChessBoard(
             launch { burst.animateTo(1f, tween(560, easing = LinearOutSlowInEasing)) }
         }
         if (checkSq != null && !hasCheck) {
+            delay(130)
             Sfx.play("check")
         }
     }
