@@ -296,8 +296,6 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
-            MoveStrip(v.moves)
             Spacer(Modifier.weight(1f))
 
             val last = v.lastUci
@@ -350,6 +348,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
             Spacer(Modifier.weight(1f))
+            MoveStrip(v.moves)
+            Spacer(Modifier.height(12.dp))
         }
 
         GameBottomBar(
