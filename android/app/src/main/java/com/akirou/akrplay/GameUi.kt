@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,18 +69,22 @@ fun BoardFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ThemedFrame(modifier, content = content)
 }
 
-// Centre piece between the two player cards: the Chess artwork.
-// Dark mode uses res/drawable-nodpi/chess_logo.webp (light silver art). Light mode uses chess_logo_light.webp
-// (dark ink art) and falls back to chess_logo if that file is missing. Empty slot if neither exists.
+// Centre piece between the two player cards: the Chess artwork (res/drawable-nodpi/chess_logo.webp, silver art)
+// with a soft halo behind it. The game screen is always deep-coloured, so one artwork serves light and dark mode.
+// Empty slot if the file is missing.
 @Composable
 fun ChessEmblem(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val dark = isDarkTheme()
-    val res = remember(dark) {
-        val light = if (dark) 0 else ctx.resources.getIdentifier("chess_logo_light", "drawable", ctx.packageName)
-        if (light != 0) light else ctx.resources.getIdentifier("chess_logo", "drawable", ctx.packageName)
-    }
-    Box(modifier, contentAlignment = Alignment.TopCenter) {
+    val glow = LocalGlow.current ?: Color.White
+    val res = remember { ctx.resources.getIdentifier("chess_logo", "drawable", ctx.packageName) }
+    Box(
+        modifier.drawBehind {
+            val c = Offset(size.width / 2f, size.width * 0.5f)
+            val r = size.width * 0.8f
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.5f), Color.Transparent), center = c, radius = r), radius = r, center = c)
+        },
+        contentAlignment = Alignment.TopCenter,
+    ) {
         if (res != 0) {
             Image(
                 painterResource(res),
@@ -106,12 +111,13 @@ fun PlayerCard(
     photo: String = "",
 ) {
     val pal = LocalPal.current
+    val ringColor = LocalGlow.current ?: Lavender
     val ringAlpha = if (!active) 0f else if (thinking) 0.35f + 0.65f * pulse else 1f
     Column(modifier.width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .size(72.dp)
-                .border(2.dp, Lavender.copy(alpha = ringAlpha), RoundedCornerShape(22.dp))
+                .border(2.dp, ringColor.copy(alpha = ringAlpha), RoundedCornerShape(22.dp))
                 .padding(4.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -143,13 +149,15 @@ fun PlayerCard(
 @Composable
 fun StatusPill(text: String, active: Boolean) {
     val pal = LocalPal.current
-    val accent = Lavender
+    val glow = LocalGlow.current
+    val accent = glow ?: Lavender
     val shape = RoundedCornerShape(28.dp)
     Row(
         Modifier
+            .then(if (glow != null) Modifier.softGlow(glow, 28.dp, 16.dp, 0.05f) else Modifier)
             .clip(shape)
-            .background(pal.soft)
-            .border(1.5.dp, accent.copy(alpha = if (active) 0.9f else 0.35f), shape)
+            .background(if (glow != null) glow.copy(alpha = 0.10f) else pal.soft)
+            .border(1.5.dp, accent.copy(alpha = if (active) 0.95f else if (glow != null) 0.6f else 0.35f), shape)
             .padding(horizontal = 26.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -171,12 +179,14 @@ fun StatusPill(text: String, active: Boolean) {
 @Composable
 fun RoundBtn(onClick: () -> Unit, badge: Boolean = false, icon: @Composable () -> Unit) {
     val pal = LocalPal.current
+    val glow = LocalGlow.current
     Box(
         Modifier
             .size(54.dp)
+            .then(if (glow != null) Modifier.softGlow(glow, 27.dp, 12.dp, 0.04f) else Modifier)
             .clip(CircleShape)
-            .background(pal.soft)
-            .border(1.dp, pal.line, CircleShape)
+            .background(if (glow != null) glow.copy(alpha = 0.10f) else pal.soft)
+            .border(if (glow != null) 1.5.dp else 1.dp, if (glow != null) glow.copy(alpha = 0.6f) else pal.line, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
