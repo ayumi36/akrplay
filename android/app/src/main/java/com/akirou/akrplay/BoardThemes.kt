@@ -129,7 +129,7 @@ private fun DrawScope.royalTrim(corner: Float, pad: Float) {
     val o = pad * 0.2f
     drawRoundRect(gold, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
     val i = pad - sw * 2.2f
-    drawRoundRect(gold, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.4f), style = Stroke(sw))
+    drawRoundRect(gold, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius((corner - i).coerceAtLeast(0f)), style = Stroke(sw))
     val c = pad * 0.6f
     val r = pad * 0.2f
     for (p in listOf(Offset(c, c), Offset(w - c, c), Offset(c, h - c), Offset(w - c, h - c))) {
@@ -151,7 +151,7 @@ fun RoyalFrame(
     corner: Dp = 18.dp,
     content: @Composable () -> Unit,
 ) {
-    val inner = RoundedCornerShape(corner * 0.3f)
+    val inner = RoundedCornerShape((corner - pad).coerceAtLeast(0.dp))
     Box(
         modifier
             .clip(RoundedCornerShape(corner))
@@ -193,7 +193,7 @@ fun BevelFrame(
     content: @Composable () -> Unit,
 ) {
     val rimW = pad * 0.3f
-    val inner = RoundedCornerShape(corner * 0.3f)
+    val inner = RoundedCornerShape((corner - pad).coerceAtLeast(0.dp))
     val rim = if (t.rim == Color.Unspecified) t.frameTop else t.rim
     val rimLight = lerp(rim, Color.White, 0.5f)
     Box(
@@ -218,7 +218,7 @@ fun PlainFrame(
     corner: Dp = 18.dp,
     content: @Composable () -> Unit,
 ) {
-    val inner = RoundedCornerShape(corner * 0.5f)
+    val inner = RoundedCornerShape((corner - pad).coerceAtLeast(0.dp))
     Box(
         modifier
             .clip(RoundedCornerShape(corner))
@@ -254,7 +254,7 @@ private fun DrawScope.glassTrim(corner: Float, pad: Float) {
         Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw),
     )
     val i = pad - sw * 1.6f
-    drawRoundRect(Color.White.copy(alpha = 0.4f), Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.35f), style = Stroke(sw * 0.8f))
+    drawRoundRect(Color.White.copy(alpha = 0.4f), Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius((corner - i).coerceAtLeast(0f)), style = Stroke(sw * 0.8f))
     drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), startY = 0f, endY = h * 0.45f), size = Size(w, h * 0.45f))
     for (p in corners(pad)) sparkle(p, pad * 0.3f, Color.White.copy(alpha = 0.95f))
 }
@@ -302,7 +302,7 @@ private fun DrawScope.carbonTrim(corner: Float, pad: Float) {
     val o = pad * 0.22f
     drawRoundRect(GoldBrush, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
     val i = pad - sw * 2.4f
-    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.35f), style = Stroke(sw))
+    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius((corner - i).coerceAtLeast(0f)), style = Stroke(sw))
 }
 
 // Emerald Marble: pale veins across the frame, gold inlay lines and corner studs.
@@ -317,7 +317,7 @@ private fun DrawScope.marbleTrim(corner: Float, pad: Float) {
     val o = pad * 0.2f
     drawRoundRect(GoldBrush, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
     val i = pad - sw * 2.2f
-    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.35f), style = Stroke(sw))
+    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius((corner - i).coerceAtLeast(0f)), style = Stroke(sw))
     val r = pad * 0.18f
     for (p in corners(pad)) {
         drawCircle(GoldBrush, r, p)
@@ -334,7 +334,7 @@ private fun DecoFrame(
     trim: DrawScope.(Float, Float) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val inner = RoundedCornerShape(corner * 0.3f)
+    val inner = RoundedCornerShape((corner - pad).coerceAtLeast(0.dp))
     Box(
         modifier
             .clip(RoundedCornerShape(corner))
