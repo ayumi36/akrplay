@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -291,12 +292,23 @@ fun ChessBoard(
             size = size,
         )
         if (checkSq != null) {
-            val cc = Offset(cxOf(checkSq), cyOf(checkSq))
+            // check: the square is tinted, with a soft glow and four corner brackets (no circle)
+            val c = Offset(cxOf(checkSq), cyOf(checkSq))
+            val ck = th.check
+            drawRect(ck.copy(alpha = 0.30f), Offset(c.x - s / 2f, c.y - s / 2f), Size(s + 0.5f, s + 0.5f))
             drawCircle(
-                Brush.radialGradient(listOf(th.check.copy(alpha = 0.85f), th.check.copy(alpha = 0f)), center = cc, radius = s * 0.78f),
-                radius = s * 0.78f, center = cc,
+                Brush.radialGradient(listOf(ck.copy(alpha = 0.55f), ck.copy(alpha = 0f)), center = c, radius = s * 0.7f),
+                radius = s * 0.7f, center = c,
             )
-            drawCircle(th.check, radius = s * 0.44f, center = cc, style = Stroke(width = s * 0.06f))
+            val bl = s * 0.26f
+            val bw = s * 0.07f
+            val inset = s * 0.07f
+            for (sx in listOf(-1f, 1f)) for (sy in listOf(-1f, 1f)) {
+                val px = c.x + sx * (s / 2f - inset)
+                val py = c.y + sy * (s / 2f - inset)
+                drawLine(ck, Offset(px, py), Offset(px - sx * bl, py), bw, StrokeCap.Round)
+                drawLine(ck, Offset(px, py), Offset(px, py - sy * bl), bw, StrokeCap.Round)
+            }
         }
 
         val ev = end.value
@@ -304,9 +316,23 @@ fun ChessBoard(
         // winner's king glows
         if (winnerKing != null && ev > 0f) {
             val c = Offset(cxOf(winnerKing), cyOf(winnerKing))
-            drawCircle(Lavender.copy(alpha = (0.16f + 0.14f * gv) * ev), radius = s * (0.55f + 0.1f * gv), center = c)
-            drawCircle(Lavender.copy(alpha = 0.9f * ev), radius = s * 0.46f, center = c, style = Stroke(width = s * 0.06f))
-            drawCircle(Lavender.copy(alpha = 0.7f * (1f - ev)), radius = s * (0.46f + 0.9f * ev), center = c, style = Stroke(width = s * 0.05f))
+            val ac = th.accent
+            val gr = s * (0.8f + 0.1f * gv)
+            drawCircle(
+                Brush.radialGradient(listOf(ac.copy(alpha = (0.55f + 0.2f * gv) * ev), ac.copy(alpha = 0f)), center = c, radius = gr),
+                radius = gr, center = c,
+            )
+            // eight sparkles orbit the winning king
+            for (k in 0 until 8) {
+                val ang = k * (PI / 4).toFloat() + gv * 0.6f
+                val rr = s * 0.52f
+                drawCircle(
+                    ac.copy(alpha = 0.95f * ev),
+                    radius = s * (if (k % 2 == 0) 0.065f else 0.04f),
+                    center = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr),
+                )
+            }
+            drawCircle(ac.copy(alpha = 0.7f * (1f - ev)), radius = s * (0.46f + 0.9f * ev), center = c, style = Stroke(width = s * 0.05f))
         }
 
         val p = prog.value
@@ -357,7 +383,7 @@ fun ChessBoard(
             val c = Offset(cxOf(anim.capSq), cyOf(anim.capSq))
             seeds.forEachIndexed { i, pt ->
                 val d = s * pt[1] * 0.75f * b
-                val col = if (i % 2 == 0) Lavender else ink
+                val col = if (i % 2 == 0) th.accent else ink
                 drawCircle(
                     col.copy(alpha = 1f - b),
                     radius = s * pt[2] * (1f - b),
