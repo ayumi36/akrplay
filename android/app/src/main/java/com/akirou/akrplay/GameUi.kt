@@ -79,8 +79,8 @@ fun ChessEmblem(modifier: Modifier = Modifier) {
     val res = remember { ctx.resources.getIdentifier("chess_logo", "drawable", ctx.packageName) }
     Box(
         modifier.drawBehind {
-            val c = Offset(size.width / 2f, size.width * 0.5f)
-            val r = size.width * 0.6f
+            val c = Offset(size.width / 2f, size.width * 0.31f)
+            val r = size.width * 0.4f
             drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.18f), Color.Transparent), center = c, radius = r), radius = r, center = c)
         },
         contentAlignment = Alignment.TopCenter,
@@ -89,7 +89,7 @@ fun ChessEmblem(modifier: Modifier = Modifier) {
             Image(
                 painterResource(res),
                 contentDescription = "Chess",
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                modifier = Modifier.fillMaxWidth(0.62f).aspectRatio(1f),
                 contentScale = ContentScale.Fit,
             )
         }
