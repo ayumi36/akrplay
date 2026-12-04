@@ -9,6 +9,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,7 +82,7 @@ fun ChessEmblem(modifier: Modifier = Modifier) {
         modifier.drawBehind {
             val c = Offset(size.width / 2f, size.width * 0.31f)
             val r = size.width * 0.4f
-            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.18f), Color.Transparent), center = c, radius = r), radius = r, center = c)
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.07f), Color.Transparent), center = c, radius = r), radius = r, center = c)
         },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -246,7 +247,52 @@ fun MoreIcon(color: Color, side: Dp = 24.dp) {
     }
 }
 
+// Clean strip under the players: the total move count, then the move list scrolled to the latest move.
+@Composable
+fun MoveStrip(moves: List<String>, modifier: Modifier = Modifier) {
+    val pal = LocalPal.current
+    val shape = RoundedCornerShape(16.dp)
+    val scroll = rememberScrollState()
+    LaunchedEffect(moves.size) {
+        delay(30)
+        scroll.scrollTo(scroll.maxValue)
+    }
+    val text = remember(moves) {
+        val sb = StringBuilder()
+        moves.forEachIndexed { i, m ->
+            if (i % 2 == 0) sb.append(i / 2 + 1).append(". ")
+            sb.append(m).append(' ')
+        }
+        sb.toString().trim()
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(pal.soft)
+            .border(1.dp, pal.line, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Total moves", color = pal.dim, fontSize = 12.sp)
+        Spacer(Modifier.width(6.dp))
+        Text(moves.size.toString(), color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.width(1.dp).height(16.dp).background(pal.line))
+        Spacer(Modifier.width(12.dp))
+        Text(
+            if (text.isEmpty()) "No moves yet" else text,
+            color = pal.dim,
+            fontSize = 14.sp,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.weight(1f).horizontalScroll(scroll),
+        )
+    }
+}
+
 // Back (bottom left), then the game menu and Chat (bottom right).
+// copyActions (room code / AI tokens) show in the menu once the opponent has joined.
 @Composable
 fun GameBottomBar(
     canResign: Boolean,
@@ -256,6 +302,7 @@ fun GameBottomBar(
     onResign: () -> Unit,
     onDelete: () -> Unit,
     showChat: Boolean = true,
+    copyActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val pal = LocalPal.current
     var menu by remember { mutableStateOf(false) }
@@ -265,6 +312,15 @@ fun GameBottomBar(
         Box {
             RoundBtn(onClick = { menu = true }) { MoreIcon(pal.fg) }
             CardMenu(expanded = menu, onDismiss = { menu = false }) {
+                copyActions.forEach { (label, act) ->
+                    DropdownMenuItem(
+                        text = { MenuLabel(label) },
+                        onClick = {
+                            menu = false
+                            act()
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { MenuLabel("Resign", dim = !canResign) },
                     enabled = canResign,
