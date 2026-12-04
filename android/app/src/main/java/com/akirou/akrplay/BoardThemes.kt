@@ -91,21 +91,21 @@ object BoardThemes {
             light = Color(0xFF8A8F9E), dark = Color(0xFF5C6275),
             frameTop = Color(0xFF2A2D3A), frameBottom = Color(0xFF14151D), frameEdge = Color(0x66E8C468),
             whiteFill = Color(0xFFF6EDDA), whiteEdge = Color(0xFF15161C), blackInk = Color(0xFF0B0B10),
-            hl = Color(0xFFE8C468), hint = Color(0xFF15161C),
+            hl = Color(0xFFE8C468), hint = Color(0xFF15161C), frame = "carbon",
         )
         "slate" -> BoardTheme(
             "slate", "Slate Blue", "Clean tournament look",
             light = Color(0xFFDEE3E6), dark = Color(0xFF8CA2AD),
             frameTop = Color(0xFF55707E), frameBottom = Color(0xFF2F3E48), frameEdge = Color(0x4D000000),
             whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
-            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36),
+            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "steel",
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
             light = Color(0xFFEDEFE6), dark = Color(0xFF4F7A5E),
             frameTop = Color(0xFF2B5240), frameBottom = Color(0xFF16291F), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFFFF0), whiteEdge = Color(0xFF14281E), blackInk = Color(0xFF0F1F17),
-            hl = Color(0xFFFFF176), hint = Color(0xFF14281E),
+            hl = Color(0xFFFFF176), hint = Color(0xFF14281E), frame = "marble",
         )
         else -> {
             val a = Lavender
@@ -114,7 +114,7 @@ object BoardThemes {
                 light = lerp(a, Color.White, 0.9f), dark = lerp(a, Color.White, 0.08f),
                 frameTop = lerp(a, Color.Black, 0.2f), frameBottom = lerp(a, Color.Black, 0.45f), frameEdge = Color(0x40000000),
                 whiteFill = Color.White, whiteEdge = lerp(a, Color.Black, 0.75f), blackInk = lerp(a, Color.Black, 0.8f),
-                hl = Color(0xFFFFE27A), hint = lerp(a, Color.Black, 0.7f),
+                hl = Color(0xFFFFE27A), hint = lerp(a, Color.Black, 0.7f), frame = "glass",
             )
         }
     }
@@ -229,6 +229,123 @@ fun PlainFrame(
     }
 }
 
+private val GoldBrush = Brush.linearGradient(listOf(Color(0xFFF6E3A1), Color(0xFFC79B42), Color(0xFFF6E3A1), Color(0xFF9A7230)))
+
+private fun DrawScope.sparkle(c: Offset, r: Float, col: Color) {
+    val sw = (r * 0.18f).coerceAtLeast(1f)
+    drawLine(col, Offset(c.x - r, c.y), Offset(c.x + r, c.y), sw, StrokeCap.Round)
+    drawLine(col, Offset(c.x, c.y - r), Offset(c.x, c.y + r), sw, StrokeCap.Round)
+    drawCircle(col, r * 0.22f, c)
+}
+
+private fun DrawScope.corners(pad: Float): List<Offset> {
+    val c = pad * 0.55f
+    return listOf(Offset(c, c), Offset(size.width - c, c), Offset(c, size.height - c), Offset(size.width - c, size.height - c))
+}
+
+// Purple Glass: frosted gradient edge, top gloss, soft inner line, corner sparkles.
+private fun DrawScope.glassTrim(corner: Float, pad: Float) {
+    val w = size.width
+    val h = size.height
+    val sw = (pad * 0.12f).coerceAtLeast(1f)
+    val o = pad * 0.18f
+    drawRoundRect(
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Lavender.copy(alpha = 0.4f), Color.White.copy(alpha = 0.7f)), start = Offset.Zero, end = Offset(w, h)),
+        Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw),
+    )
+    val i = pad - sw * 1.6f
+    drawRoundRect(Color.White.copy(alpha = 0.4f), Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.35f), style = Stroke(sw * 0.8f))
+    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), startY = 0f, endY = h * 0.45f), size = Size(w, h * 0.45f))
+    for (p in corners(pad)) sparkle(p, pad * 0.3f, Color.White.copy(alpha = 0.95f))
+}
+
+// Slate Blue: brushed steel lines, light edge, rivets at corners and edge centres.
+private fun DrawScope.steelTrim(corner: Float, pad: Float) {
+    val w = size.width
+    val h = size.height
+    val gap = (pad * 0.3f).coerceAtLeast(2f)
+    var y = 0f
+    var n = 0
+    while (y < h) {
+        drawLine(Color.White.copy(alpha = if (n % 2 == 0) 0.07f else 0.02f), Offset(0f, y), Offset(w, y), 1f)
+        y += gap
+        n++
+    }
+    drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(0.5f, 0.5f), Size(w - 1f, h - 1f), CornerRadius(corner), style = Stroke(pad * 0.1f))
+    val c = pad * 0.5f
+    val r = pad * 0.2f
+    val pts = listOf(Offset(c, c), Offset(w - c, c), Offset(c, h - c), Offset(w - c, h - c), Offset(w / 2f, c), Offset(w / 2f, h - c), Offset(c, h / 2f), Offset(w - c, h / 2f))
+    for (p in pts) {
+        drawCircle(Color.Black.copy(alpha = 0.35f), r * 1.25f, p + Offset(0f, r * 0.15f))
+        drawCircle(
+            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9AA9B2), Color(0xFF55646D)), center = p - Offset(r * 0.3f, r * 0.3f), radius = r * 1.3f),
+            r, p,
+        )
+    }
+}
+
+// Graphite: carbon-fibre weave in the frame band with a thin gold pinstripe.
+private fun DrawScope.carbonTrim(corner: Float, pad: Float) {
+    val w = size.width
+    val h = size.height
+    val q = (pad * 0.45f).coerceAtLeast(2f)
+    val cols = (w / q).toInt() + 1
+    val rows = (h / q).toInt() + 1
+    for (ix in 0 until cols) for (iy in 0 until rows) {
+        val x = ix * q
+        val y = iy * q
+        if (x > pad - q && x < w - pad && y > pad - q && y < h - pad) continue
+        val col = if ((ix + iy) % 2 == 0) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.18f)
+        drawRect(col, Offset(x, y), Size(q, q))
+    }
+    val sw = (pad * 0.07f).coerceAtLeast(1f)
+    val o = pad * 0.22f
+    drawRoundRect(GoldBrush, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
+    val i = pad - sw * 2.4f
+    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.35f), style = Stroke(sw))
+}
+
+// Emerald Marble: pale veins across the frame, gold inlay lines and corner studs.
+private fun DrawScope.marbleTrim(corner: Float, pad: Float) {
+    val w = size.width
+    val h = size.height
+    val sw = (pad * 0.1f).coerceAtLeast(1f)
+    val veins = listOf(0.08f to 0.30f, 0.22f to 0.12f, 0.45f to 0.70f, 0.62f to 0.50f, 0.80f to 0.95f, 0.93f to 0.74f)
+    for ((k, v) in veins.withIndex()) {
+        drawLine(Color.White.copy(alpha = if (k % 2 == 0) 0.12f else 0.07f), Offset(w * v.first, 0f), Offset(w * v.second, h), sw * (if (k % 2 == 0) 1.1f else 0.6f))
+    }
+    val o = pad * 0.2f
+    drawRoundRect(GoldBrush, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
+    val i = pad - sw * 2.2f
+    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.35f), style = Stroke(sw))
+    val r = pad * 0.18f
+    for (p in corners(pad)) {
+        drawCircle(GoldBrush, r, p)
+        drawCircle(Color.Black.copy(alpha = 0.35f), r * 0.4f, p)
+    }
+}
+
+@Composable
+private fun DecoFrame(
+    modifier: Modifier,
+    t: BoardTheme,
+    pad: Dp,
+    corner: Dp,
+    trim: DrawScope.(Float, Float) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val inner = RoundedCornerShape(corner * 0.3f)
+    Box(
+        modifier
+            .clip(RoundedCornerShape(corner))
+            .background(Brush.verticalGradient(listOf(t.frameTop, t.frameBottom)))
+            .drawBehind { trim(corner.toPx(), pad.toPx()) }
+            .padding(pad),
+    ) {
+        Box(Modifier.clip(inner).border(1.dp, t.frameEdge, inner)) { content() }
+    }
+}
+
 // Picks the frame that belongs to the board: each board has its own personality.
 @Composable
 fun ThemedFrame(
@@ -241,6 +358,10 @@ fun ThemedFrame(
     when (t.frame) {
         "royal" -> RoyalFrame(modifier, t, if (small) 8.dp else 12.dp, corner, content)
         "bevel" -> BevelFrame(modifier, t, if (small) 9.dp else 13.dp, corner, content)
+        "glass" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> glassTrim(c, p) }, content)
+        "steel" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> steelTrim(c, p) }, content)
+        "carbon" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> carbonTrim(c, p) }, content)
+        "marble" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> marbleTrim(c, p) }, content)
         else -> PlainFrame(modifier, t, if (small) 5.dp else 9.dp, corner, content)
     }
 }
