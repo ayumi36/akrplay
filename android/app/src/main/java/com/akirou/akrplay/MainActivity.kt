@@ -128,7 +128,8 @@ fun Root() {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(pal.bg).systemBarsPadding()) {
+    // The game screen paints its own backdrop under the system bars and pads itself.
+    Box(Modifier.fillMaxSize().background(pal.bg).then(if (openId == null) Modifier.systemBarsPadding() else Modifier)) {
         val open = openId
         when {
             open != null -> {
