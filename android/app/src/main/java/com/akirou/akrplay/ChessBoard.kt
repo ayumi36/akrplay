@@ -329,15 +329,28 @@ fun ChessBoard(
                 Brush.radialGradient(listOf(ac.copy(alpha = (0.55f + 0.2f * gv) * ev), ac.copy(alpha = 0f)), center = c, radius = gr),
                 radius = gr, center = c,
             )
-            // eight sparkles orbit the winning king
-            for (k in 0 until 8) {
-                val ang = k * (PI / 4).toFloat() + gv * 0.6f
-                val rr = s * 0.52f
-                drawCircle(
-                    ac.copy(alpha = 0.95f * ev),
-                    radius = s * (if (k % 2 == 0) 0.065f else 0.04f),
-                    center = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr),
-                )
+            if (th.winStyle == "brackets") {
+                // four corner brackets hug the winning king's square and breathe
+                val bl = s * 0.28f
+                val bw = s * 0.07f
+                val half = s / 2f - s * 0.05f + s * 0.04f * gv
+                for (sx in listOf(-1f, 1f)) for (sy in listOf(-1f, 1f)) {
+                    val px = c.x + sx * half
+                    val py = c.y + sy * half
+                    drawLine(ac.copy(alpha = ev), Offset(px, py), Offset(px - sx * bl, py), bw, StrokeCap.Round)
+                    drawLine(ac.copy(alpha = ev), Offset(px, py), Offset(px, py - sy * bl), bw, StrokeCap.Round)
+                }
+            } else {
+                // eight sparkles orbit the winning king
+                for (k in 0 until 8) {
+                    val ang = k * (PI / 4).toFloat() + gv * 0.6f
+                    val rr = s * 0.52f
+                    drawCircle(
+                        ac.copy(alpha = 0.95f * ev),
+                        radius = s * (if (k % 2 == 0) 0.065f else 0.04f),
+                        center = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr),
+                    )
+                }
             }
             drawCircle(ac.copy(alpha = 0.7f * (1f - ev)), radius = s * (0.46f + 0.9f * ev), center = c, style = Stroke(width = s * 0.05f))
         }
