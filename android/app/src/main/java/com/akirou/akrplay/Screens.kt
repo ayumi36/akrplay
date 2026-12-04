@@ -304,7 +304,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 v.legal.filter { it.startsWith(pre) }.map { uciSq(it, 2) }.toSet()
             } ?: emptySet()
             val kingSq = if (v.check) parseFen(v.fen).indexOf(if (v.turn == "w") 'K' else 'k') else -1
-            BoardFrame(Modifier.fillMaxWidth().softGlow(look.glow)) {
+            BoardFrame(Modifier.widerBy(10.dp).fillMaxWidth().softGlow(look.glow, reach = 20.dp, layerAlpha = 0.028f)) {
             ChessBoard(
                 fen = v.fen,
                 humanWhite = humanWhite,
