@@ -68,12 +68,17 @@ fun BoardFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ThemedFrame(modifier, content = content)
 }
 
-// Centre piece between the two player cards: just the Chess artwork (res/drawable-nodpi/chess_logo.webp).
-// Until that file is added the slot stays empty, so the build never breaks.
+// Centre piece between the two player cards: the Chess artwork.
+// Dark mode uses res/drawable-nodpi/chess_logo.webp (light silver art). Light mode uses chess_logo_light.webp
+// (dark ink art) and falls back to chess_logo if that file is missing. Empty slot if neither exists.
 @Composable
 fun ChessEmblem(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val res = remember { ctx.resources.getIdentifier("chess_logo", "drawable", ctx.packageName) }
+    val dark = isDarkTheme()
+    val res = remember(dark) {
+        val light = if (dark) 0 else ctx.resources.getIdentifier("chess_logo_light", "drawable", ctx.packageName)
+        if (light != 0) light else ctx.resources.getIdentifier("chess_logo", "drawable", ctx.packageName)
+    }
     Box(modifier, contentAlignment = Alignment.TopCenter) {
         if (res != 0) {
             Image(
