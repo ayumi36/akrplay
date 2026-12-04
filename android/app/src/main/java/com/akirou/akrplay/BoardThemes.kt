@@ -5,6 +5,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -72,6 +77,7 @@ class BoardTheme(
     val frameCorner: Float = 0.03f,
     val blackEdge: Color = Color.Unspecified,
     val winStyle: String = "sparkle",
+    val frameScale: Float = 1f,
 )
 
 object BoardThemes {
@@ -113,7 +119,7 @@ object BoardThemes {
             whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
             hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "image", frameRes = R.drawable.board_frame_slate,
             insets = listOf(0.0618f, 0.0602f, 0.0919f, 0.0886f), frameCorner = 0.028f,
-            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), winStyle = "brackets",
+            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), winStyle = "brackets", frameScale = 0.7f,
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
@@ -329,11 +335,33 @@ private fun DecoFrame(
 fun ImageFrame(modifier: Modifier = Modifier, t: BoardTheme = Store.boardTheme, content: @Composable () -> Unit) {
     BoxWithConstraints(modifier) {
         val w = maxWidth
-        Image(painterResource(t.frameRes), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+        val k = t.frameScale
+        if (k == 1f) {
+            Image(painterResource(t.frameRes), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+        } else {
+            // thinner border: 9-slice the artwork, corners and edge bands are drawn k times as thick, the middle is skipped
+            val bmp = ImageBitmap.imageResource(t.frameRes)
+            Canvas(Modifier.matchParentSize()) {
+                val bw = bmp.width.toFloat()
+                val sx = intArrayOf(0, (t.insets[0] * bw).toInt(), bmp.width - (t.insets[1] * bw).toInt(), bmp.width)
+                val sy = intArrayOf(0, (t.insets[2] * bw).toInt(), bmp.height - (t.insets[3] * bw).toInt(), bmp.height)
+                val dx = intArrayOf(0, (t.insets[0] * k * size.width).toInt(), (size.width - t.insets[1] * k * size.width).toInt(), size.width.toInt())
+                val dy = intArrayOf(0, (t.insets[2] * k * size.width).toInt(), (size.height - t.insets[3] * k * size.width).toInt(), size.height.toInt())
+                for (i in 0..2) for (j in 0..2) {
+                    if (i == 1 && j == 1) continue
+                    drawImage(
+                        bmp,
+                        srcOffset = IntOffset(sx[i], sy[j]), srcSize = IntSize(sx[i + 1] - sx[i], sy[j + 1] - sy[j]),
+                        dstOffset = IntOffset(dx[i], dy[j]), dstSize = IntSize(dx[i + 1] - dx[i], dy[j + 1] - dy[j]),
+                        filterQuality = FilterQuality.Medium,
+                    )
+                }
+            }
+        }
         Box(
             Modifier
-                .padding(start = w * t.insets[0], end = w * t.insets[1], top = w * t.insets[2], bottom = w * t.insets[3])
-                .clip(RoundedCornerShape(w * t.frameCorner)),
+                .padding(start = w * t.insets[0] * k, end = w * t.insets[1] * k, top = w * t.insets[2] * k, bottom = w * t.insets[3] * k)
+                .clip(RoundedCornerShape(w * t.frameCorner * k)),
         ) { content() }
     }
 }
