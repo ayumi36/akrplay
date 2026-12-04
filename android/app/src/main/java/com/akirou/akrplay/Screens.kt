@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -251,8 +253,13 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    // Deep board-coloured look in light and dark mode: own palette, backdrop that also fills the system bars.
+    val look = rememberGameLook()
+    GameSystemBars()
+    CompositionLocalProvider(LocalPal provides look.pal, LocalGlow provides look.glow) {
+    val pal = LocalPal.current
+    Box(Modifier.fillMaxSize().gameBackdrop(look)) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp)) {
         if (v == null) {
             Spacer(Modifier.weight(1f))
             Text(error ?: "Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -297,7 +304,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 v.legal.filter { it.startsWith(pre) }.map { uciSq(it, 2) }.toSet()
             } ?: emptySet()
             val kingSq = if (v.check) parseFen(v.fen).indexOf(if (v.turn == "w") 'K' else 'k') else -1
-            BoardFrame(Modifier.fillMaxWidth()) {
+            BoardFrame(Modifier.fillMaxWidth().softGlow(look.glow)) {
             ChessBoard(
                 fen = v.fen,
                 humanWhite = humanWhite,
@@ -403,6 +410,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         )
     }
     if (party) Confetti()
+    }
     }
 
     val pr = promo
