@@ -209,7 +209,7 @@ fun ChessBoard(
     LaunchedEffect(anim) {
         val a = anim ?: return@LaunchedEffect
         launch { prog.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) }
-        delay(230)
+        delay(268)
         val cap = a.capSq >= 0
         Sfx.play(if (cap) "capture" else if (a.rookFrom >= 0) "castle" else "move")
         if (cap) {
