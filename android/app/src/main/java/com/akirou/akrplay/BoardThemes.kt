@@ -140,7 +140,7 @@ object BoardThemes {
         else -> {
             val a = Lavender
             BoardTheme(
-                "glass", "Purple Glass", "Soft, follows your accent",
+                "glass", "Default", "Changes color with your accent",
                 light = lerp(a, Color.White, 0.9f), dark = lerp(a, Color.White, 0.08f),
                 frameTop = lerp(a, Color.Black, 0.2f), frameBottom = lerp(a, Color.Black, 0.45f), frameEdge = Color(0x40000000),
                 whiteFill = Color.White, whiteEdge = lerp(a, Color.Black, 0.75f), blackInk = lerp(a, Color.Black, 0.8f),
