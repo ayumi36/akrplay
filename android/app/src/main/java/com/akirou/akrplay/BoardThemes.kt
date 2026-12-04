@@ -193,7 +193,7 @@ fun BevelFrame(
     content: @Composable () -> Unit,
 ) {
     val rimW = pad * 0.3f
-    val inner = RoundedCornerShape(corner * 0.25f)
+    val inner = RoundedCornerShape(corner * 0.3f)
     val rim = if (t.rim == Color.Unspecified) t.frameTop else t.rim
     val rimLight = lerp(rim, Color.White, 0.5f)
     Box(
