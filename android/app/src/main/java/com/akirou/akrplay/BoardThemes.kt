@@ -399,35 +399,3 @@ fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
         pc('K', 2, 4)
     }
 }
-
-@Composable
-fun BoardCard(t: BoardTheme, modifier: Modifier = Modifier) {
-    val pal = LocalPal.current
-    val sel = Store.boardKey == t.key
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier
-            .clip(shape)
-            .background(pal.soft)
-            .border(if (sel) 2.5.dp else 1.dp, if (sel) Lavender else pal.line, shape)
-            .noRipple { Store.changeBoard(t.key) }
-            .padding(10.dp),
-    ) {
-        ThemedFrame(Modifier.fillMaxWidth(), t = t, small = true) {
-            BoardPreview(t, Modifier.fillMaxWidth())
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(t.label, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(t.sub, color = pal.dim, fontSize = 11.5f.sp, maxLines = 2, lineHeight = 14.sp)
-            }
-            if (sel) {
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(22.dp).clip(CircleShape).background(Lavender), contentAlignment = Alignment.Center) {
-                    AkIcon("check", Color.White, 13.dp)
-                }
-            }
-        }
-    }
-}
