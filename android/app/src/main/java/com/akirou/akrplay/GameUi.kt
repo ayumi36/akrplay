@@ -1,6 +1,11 @@
 package com.akirou.akrplay
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,27 +68,21 @@ fun BoardFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ThemedFrame(modifier, content = content)
 }
 
-// Flat king badge + small "CHESS" label that lines up with the two player cards.
+// Centre piece between the two player cards: just the Chess artwork (res/drawable-nodpi/chess_logo.webp).
+// Until that file is added the slot stays empty, so the build never breaks.
 @Composable
-fun ChessEmblem(subtitle: String, modifier: Modifier = Modifier) {
-    val pal = LocalPal.current
-    val accent = Lavender
-    val tone = if (isDarkTheme()) accent else AccentDeep
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .size(62.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.14f))
-                    .border(1.5.dp, accent.copy(alpha = 0.6f), CircleShape),
+fun ChessEmblem(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val res = remember { ctx.resources.getIdentifier("chess_logo", "drawable", ctx.packageName) }
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
+        if (res != 0) {
+            Image(
+                painterResource(res),
+                contentDescription = "Chess",
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                contentScale = ContentScale.Fit,
             )
-            Text("\u265A\uFE0E", color = pal.fg, fontSize = 34.sp)
         }
-        Spacer(Modifier.height(6.dp))
-        Text("CHESS", color = tone, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Spacer(Modifier.height(2.dp))
-        Text(subtitle, color = pal.dim, fontSize = 12.sp)
     }
 }
 
