@@ -56,7 +56,7 @@ class BoardTheme(
 )
 
 object BoardThemes {
-    val keys = listOf("glass", "wood", "neon", "candy", "emerald")
+    val keys = listOf("glass", "wood", "slate", "graphite", "emerald")
 
     fun all(): List<BoardTheme> = keys.map { build(it) }
 
@@ -70,19 +70,19 @@ object BoardThemes {
             whiteFill = Color(0xFFFFF8EA), whiteEdge = Color(0xFF3B2412), blackInk = Color(0xFF2B1A0E),
             hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412),
         )
-        "neon" -> BoardTheme(
-            "neon", "Dark Neon", "Midnight with cyan glow",
-            light = Color(0xFF232750), dark = Color(0xFF12142B),
-            frameTop = Color(0xFF0E1030), frameBottom = Color(0xFF05061A), frameEdge = Color(0xFF00E5FF),
-            whiteFill = Color(0xFFE9FBFF), whiteEdge = Color(0xFF00E5FF), blackInk = Color(0xFFFF4FD8),
-            hl = Color(0xFF00E5FF), hint = Color(0xFF00E5FF),
+        "graphite" -> BoardTheme(
+            "graphite", "Graphite", "Charcoal with ivory pieces",
+            light = Color(0xFF8A8F9E), dark = Color(0xFF5C6275),
+            frameTop = Color(0xFF2A2D3A), frameBottom = Color(0xFF14151D), frameEdge = Color(0x66E8C468),
+            whiteFill = Color(0xFFF6EDDA), whiteEdge = Color(0xFF15161C), blackInk = Color(0xFF0B0B10),
+            hl = Color(0xFFE8C468), hint = Color(0xFF15161C),
         )
-        "candy" -> BoardTheme(
-            "candy", "Pastel Candy", "Bubblegum pink and cream",
-            light = Color(0xFFFFF1F6), dark = Color(0xFFFFB8D1),
-            frameTop = Color(0xFFFFA3C4), frameBottom = Color(0xFFFF7FAD), frameEdge = Color(0x33FFFFFF),
-            whiteFill = Color.White, whiteEdge = Color(0xFFB03A6B), blackInk = Color(0xFF7A2A57),
-            hl = Color(0xFFFFE27A), hint = Color(0xFF7A2A57),
+        "slate" -> BoardTheme(
+            "slate", "Slate Blue", "Clean tournament look",
+            light = Color(0xFFDEE3E6), dark = Color(0xFF8CA2AD),
+            frameTop = Color(0xFF55707E), frameBottom = Color(0xFF2F3E48), frameEdge = Color(0x4D000000),
+            whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
+            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36),
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
