@@ -240,17 +240,46 @@ fun RoomCodeCard(code: String, modifier: Modifier = Modifier) {
     }
 }
 
-// Copy buttons for the tokens of this match (kept on this phone).
-@Composable
-fun AiTokenHint(v: GameView, modifier: Modifier = Modifier) {
-    val pal = LocalPal.current
-    val ctx = LocalContext.current
+// (side, label) of the AI seats in this match whose token is stored on this phone.
+private fun tokenSeats(v: GameView): List<Pair<String, String>> {
     val seats: List<Pair<String, String>> = when (v.mode) {
         "ava" -> listOf("w" to v.nameW, "b" to v.nameB)
         "" -> listOf((if (v.human == "w") "b" else "w") to v.ai.ifBlank { "Claude" })
         else -> emptyList()
     }
-    val have = seats.filter { Store.gameToken(v.id, it.first).isNotBlank() }
+    return seats.filter { Store.gameToken(v.id, it.first).isNotBlank() }
+}
+
+// True once the AI that plays this match has opened it with its token.
+fun aiJoined(v: GameView): Boolean = when (v.mode) {
+    "pvp" -> false
+    "ava" -> v.ajW && v.ajB
+    else -> if (v.human == "w") v.ajB else v.ajW
+}
+
+// Copy actions for the game's 3-dot menu. Until the opponent has joined they stay on the screen
+// (room code card / token buttons); once they have joined they live in the menu instead.
+@Composable
+fun gameCopyActions(v: GameView): List<Pair<String, () -> Unit>> {
+    val ctx = LocalContext.current
+    if (v.over) return emptyList()
+    if (v.mode == "pvp") {
+        if (v.waiting) return emptyList()
+        return listOf("Copy room code" to { copyText(ctx, "room code", v.id.uppercase()) })
+    }
+    if (!aiJoined(v)) return emptyList()
+    return tokenSeats(v).map { (side, label) ->
+        val t = if (v.mode == "ava") "Copy ${sideName(side)} token" else "Copy $label token"
+        t to { copyText(ctx, "akrplay token", Store.gameToken(v.id, side)) }
+    }
+}
+
+// Copy buttons for the tokens of this match (kept on this phone).
+@Composable
+fun AiTokenHint(v: GameView, modifier: Modifier = Modifier) {
+    val pal = LocalPal.current
+    val ctx = LocalContext.current
+    val have = tokenSeats(v)
     if (have.isEmpty()) return
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
