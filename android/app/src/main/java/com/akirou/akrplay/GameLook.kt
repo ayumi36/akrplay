@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,8 +52,16 @@ fun Modifier.gameBackdrop(look: GameLook): Modifier = drawBehind {
     val w = size.width
     val h = size.height
     val r = w * 1.2f
-    drawRect(Brush.radialGradient(listOf(look.glow.copy(alpha = 0.5f), Color.Transparent), center = Offset(w / 2f, 0f), radius = r))
-    drawRect(Brush.radialGradient(listOf(look.glow.copy(alpha = 0.45f), Color.Transparent), center = Offset(w / 2f, h), radius = r))
+    drawRect(Brush.radialGradient(listOf(look.glow.copy(alpha = 0.36f), Color.Transparent), center = Offset(w / 2f, 0f), radius = r))
+    drawRect(Brush.radialGradient(listOf(look.glow.copy(alpha = 0.32f), Color.Transparent), center = Offset(w / 2f, h), radius = r))
+}
+
+// Makes a full-width child extend `extra` past the parent's horizontal padding on both sides (board edge-to-edge-ish).
+fun Modifier.widerBy(extra: Dp): Modifier = layout { m, c ->
+    val e = extra.roundToPx()
+    val w = c.maxWidth + 2 * e
+    val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+    layout(c.maxWidth, p.height) { p.place(-e, 0) }
 }
 
 // Soft halo behind a rounded shape (the board, the status pill): stacked translucent layers, no blur needed.
