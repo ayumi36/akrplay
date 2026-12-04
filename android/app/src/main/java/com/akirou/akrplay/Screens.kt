@@ -274,7 +274,6 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     pulse = pulse,
                 )
                 ChessEmblem(
-                    subtitle = if (v.over) "Game over" else "Move ${v.moves.size / 2 + 1}",
                     modifier = Modifier.weight(1f),
                 )
                 PlayerCard(
