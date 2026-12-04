@@ -65,9 +65,12 @@ class BoardTheme(
     val check: Color = Color(0xFFFF3B4E),
     val frame: String = "plain",
     val rim: Color = Color.Unspecified,
-    val coords: Boolean = true,
+    val coords: Boolean = false,
     val frameRes: Int = 0,
     val accent: Color = Lavender,
+    val insets: List<Float> = listOf(0.0517f, 0.05f, 0.0883f, 0.0817f),
+    val frameCorner: Float = 0.03f,
+    val blackEdge: Color = Color.Unspecified,
 )
 
 object BoardThemes {
@@ -95,10 +98,12 @@ object BoardThemes {
         )
         "graphite" -> BoardTheme(
             "graphite", "Graphite", "Charcoal with ivory pieces",
-            light = Color(0xFF8A8F9E), dark = Color(0xFF5C6275),
+            light = Color(0xFF8895B2), dark = Color(0xFF303B52),
             frameTop = Color(0xFF2A2D3A), frameBottom = Color(0xFF14151D), frameEdge = Color(0x66E8C468),
-            whiteFill = Color(0xFFF6EDDA), whiteEdge = Color(0xFF15161C), blackInk = Color(0xFF0B0B10),
-            hl = Color(0xFFE8C468), hint = Color(0xFF15161C), frame = "carbon", check = Color(0xFFFF6B4A), accent = Color(0xFFE8C468),
+            whiteFill = Color(0xFFF6EDDA), whiteEdge = Color(0xFF15161C), blackInk = Color(0xFF0A0E1A), blackEdge = Color(0xFF8FA3CC),
+            hl = Color(0xFFE8C468), hint = Color(0xFF6C8CF0), frame = "image", frameRes = R.drawable.board_frame_graphite,
+            insets = listOf(0.0486f, 0.0486f, 0.0720f, 0.0507f), frameCorner = 0.032f,
+            check = Color(0xFFFF5A6E), accent = Color(0xFF7C9BFF),
         )
         "slate" -> BoardTheme(
             "slate", "Slate Blue", "Clean tournament look",
@@ -370,8 +375,8 @@ fun ImageFrame(modifier: Modifier = Modifier, t: BoardTheme = Store.boardTheme, 
         Image(painterResource(t.frameRes), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
         Box(
             Modifier
-                .padding(start = w * 0.0517f, end = w * 0.05f, top = w * 0.0883f, bottom = w * 0.0817f)
-                .clip(RoundedCornerShape(w * 0.03f)),
+                .padding(start = w * t.insets[0], end = w * t.insets[1], top = w * t.insets[2], bottom = w * t.insets[3])
+                .clip(RoundedCornerShape(w * t.frameCorner)),
         ) { content() }
     }
 }
