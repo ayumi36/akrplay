@@ -80,8 +80,8 @@ fun ChessEmblem(modifier: Modifier = Modifier) {
     Box(
         modifier.drawBehind {
             val c = Offset(size.width / 2f, size.width * 0.5f)
-            val r = size.width * 0.8f
-            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.5f), Color.Transparent), center = c, radius = r), radius = r, center = c)
+            val r = size.width * 0.6f
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.18f), Color.Transparent), center = c, radius = r), radius = r, center = c)
         },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -154,7 +154,6 @@ fun StatusPill(text: String, active: Boolean) {
     val shape = RoundedCornerShape(28.dp)
     Row(
         Modifier
-            .then(if (glow != null) Modifier.softGlow(glow, 28.dp, 16.dp, 0.05f) else Modifier)
             .clip(shape)
             .background(if (glow != null) glow.copy(alpha = 0.10f) else pal.soft)
             .border(1.5.dp, accent.copy(alpha = if (active) 0.95f else if (glow != null) 0.6f else 0.35f), shape)
@@ -183,7 +182,6 @@ fun RoundBtn(onClick: () -> Unit, badge: Boolean = false, icon: @Composable () -
     Box(
         Modifier
             .size(54.dp)
-            .then(if (glow != null) Modifier.softGlow(glow, 27.dp, 12.dp, 0.04f) else Modifier)
             .clip(CircleShape)
             .background(if (glow != null) glow.copy(alpha = 0.10f) else pal.soft)
             .border(if (glow != null) 1.5.dp else 1.dp, if (glow != null) glow.copy(alpha = 0.6f) else pal.line, CircleShape)
