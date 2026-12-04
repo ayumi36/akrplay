@@ -20,17 +20,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -104,6 +109,49 @@ object BoardThemes {
     }
 }
 
+// Gold trim for the royal frame: an outer line, an inner line hugging the board, corner studs and edge studs.
+private fun DrawScope.royalTrim(corner: Float, pad: Float) {
+    val gold = Brush.linearGradient(listOf(Color(0xFFF6E3A1), Color(0xFFC79B42), Color(0xFFF6E3A1), Color(0xFF9A7230)))
+    val w = size.width
+    val h = size.height
+    val sw = (pad * 0.11f).coerceAtLeast(1f)
+    val o = pad * 0.2f
+    drawRoundRect(gold, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
+    val i = pad - sw * 2.2f
+    drawRoundRect(gold, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius(corner * 0.4f), style = Stroke(sw))
+    val c = pad * 0.6f
+    val r = pad * 0.2f
+    for (p in listOf(Offset(c, c), Offset(w - c, c), Offset(c, h - c), Offset(w - c, h - c))) {
+        drawCircle(gold, r, p)
+        drawCircle(Color.Black.copy(alpha = 0.35f), r * 0.4f, p)
+    }
+    val mr = pad * 0.13f
+    for (p in listOf(Offset(w / 2f, c), Offset(w / 2f, h - c), Offset(c, h / 2f), Offset(w - c, h / 2f))) {
+        drawCircle(gold, mr, p)
+    }
+}
+
+// Royal board frame: themed wood/stone body with a gold inlay. Used by the game board and the picker previews.
+@Composable
+fun RoyalFrame(
+    modifier: Modifier = Modifier,
+    t: BoardTheme = Store.boardTheme,
+    pad: Dp = 12.dp,
+    corner: Dp = 18.dp,
+    content: @Composable () -> Unit,
+) {
+    val inner = RoundedCornerShape(corner * 0.3f)
+    Box(
+        modifier
+            .clip(RoundedCornerShape(corner))
+            .background(Brush.verticalGradient(listOf(t.frameTop, t.frameBottom)))
+            .drawBehind { royalTrim(corner.toPx(), pad.toPx()) }
+            .padding(pad),
+    ) {
+        Box(Modifier.clip(inner).border(1.dp, t.frameEdge, inner)) { content() }
+    }
+}
+
 // Small board used in the Appearance picker.
 @OptIn(ExperimentalTextApi::class)
 @Composable
@@ -160,14 +208,8 @@ fun BoardCard(t: BoardTheme, modifier: Modifier = Modifier) {
             .noRipple { Store.changeBoard(t.key) }
             .padding(10.dp),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.verticalGradient(listOf(t.frameTop, t.frameBottom)))
-                .padding(5.dp),
-        ) {
-            BoardPreview(t, Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)))
+        RoyalFrame(Modifier.fillMaxWidth(), t = t, pad = 8.dp, corner = 12.dp) {
+            BoardPreview(t, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
