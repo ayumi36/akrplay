@@ -275,10 +275,10 @@ fun ChessBoard(
             // board coordinates: ranks on the left edge, files on the bottom edge
             val cc = if (light) th.dark else th.light
             val cs = TextStyle(fontSize = (s * 0.17f).toSp(), color = cc, fontWeight = FontWeight.Bold)
-            if (toCol(sq, humanWhite) == 0) {
+            if (th.coords && toCol(sq, humanWhite) == 0) {
                 drawText(measurer, (1 + (sq shr 3)).toString(), Offset(x + s * 0.06f, y + s * 0.03f), cs)
             }
-            if (toRow(sq, humanWhite) == 7) {
+            if (th.coords && toRow(sq, humanWhite) == 7) {
                 drawText(measurer, ('a' + (sq and 7)).toString(), Offset(x + s * 0.80f, y + s * 0.76f), cs)
             }
         }
