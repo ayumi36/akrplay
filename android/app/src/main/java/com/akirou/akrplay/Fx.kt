@@ -3,6 +3,7 @@ package com.akirou.akrplay
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.animation.core.Animatable
@@ -154,11 +155,59 @@ object Sfx {
         ))
     }
 
+    private var sp: SoundPool? = null
+    private val ids = HashMap<String, Int>()
+    private val files = mapOf(
+        "move" to "move-self", "move_opp" to "move-opponent", "capture" to "capture",
+        "castle" to "castle", "check" to "move-check", "start" to "game-start", "promote" to "promote",
+    )
+
+    // Optional real sound files in android/app/src/main/assets/sounds/<name>.mp3.
+    // Any file that is missing falls back to the synthesized sound, so the app never breaks.
+    fun init(c: android.content.Context) {
+        try {
+            val s = SoundPool.Builder()
+                .setMaxStreams(4)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                .build()
+            for ((kind, name) in files) {
+                try {
+                    c.assets.openFd("sounds/$name.mp3").use { ids[kind] = s.load(it, 1) }
+                } catch (e: Exception) {
+                    // file not there, synth fallback
+                }
+            }
+            sp = s
+        } catch (e: Exception) {
+            // sound is optional
+        }
+    }
+
+    fun has(kind: String): Boolean = ids.containsKey(kind)
+
     fun play(kind: String) {
         if (!Store.sound) return
+        val id = ids[kind]
+        val s = sp
+        if (id != null && s != null) {
+            s.play(id, 1f, 1f, 1, 0, 1f)
+            return
+        }
+        val fb = when (kind) {
+            "move_opp" -> "move"
+            "promote" -> "capture"
+            "start" -> ""
+            else -> kind
+        }
+        if (fb.isEmpty()) return
         pool.execute {
             try {
-                val data = synchronized(cache) { cache.getOrPut(kind) { build(kind) } }
+                val data = synchronized(cache) { cache.getOrPut(fb) { build(fb) } }
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
