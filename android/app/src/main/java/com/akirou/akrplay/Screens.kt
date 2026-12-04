@@ -296,6 +296,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 )
             }
 
+            Spacer(Modifier.height(10.dp))
+            MoveStrip(v.moves)
             Spacer(Modifier.weight(1f))
 
             val last = v.lastUci
@@ -339,7 +341,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             if (v.waiting) {
                 Spacer(Modifier.height(10.dp))
                 RoomCodeCard(v.id)
-            } else if (!v.over && !pvp) {
+            } else if (!v.over && !pvp && !aiJoined(v)) {
                 Spacer(Modifier.height(8.dp))
                 AiTokenHint(v, Modifier.align(Alignment.CenterHorizontally))
             }
@@ -348,33 +350,12 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
             Spacer(Modifier.weight(1f))
-
-            if (v.moves.isNotEmpty()) {
-                val sb = StringBuilder()
-                v.moves.forEachIndexed { i, m ->
-                    if (i % 2 == 0) sb.append(i / 2 + 1).append(". ")
-                    sb.append(m).append(' ')
-                }
-                val scroll = rememberScrollState()
-                LaunchedEffect(v.moves.size) {
-                    delay(30)
-                    scroll.scrollTo(scroll.maxValue)
-                }
-                Text(
-                    sb.toString().trim(),
-                    color = pal.dim,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(scroll),
-                )
-                Spacer(Modifier.height(12.dp))
-            }
         }
 
         GameBottomBar(
             canResign = v != null && !v.over && !v.waiting,
             showChat = !pvp,
+            copyActions = if (v != null) gameCopyActions(v) else emptyList(),
             unread = unread,
             onBack = onBack,
             onChat = {
