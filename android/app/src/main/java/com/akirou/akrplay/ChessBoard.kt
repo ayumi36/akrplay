@@ -164,6 +164,13 @@ private fun DrawScope.drawPiece(
             }
             drawText(t, color = th.whiteFill.copy(alpha = alpha), topLeft = tl)
         } else {
+            if (th.blackEdge != Color.Unspecified) {
+                val o = s * 0.026f
+                for (k in 0 until 8) {
+                    val ang = k * (PI / 4).toFloat()
+                    drawText(t, color = th.blackEdge.copy(alpha = alpha), topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
+                }
+            }
             drawText(t, color = th.blackInk.copy(alpha = alpha), topLeft = tl)
         }
     }
