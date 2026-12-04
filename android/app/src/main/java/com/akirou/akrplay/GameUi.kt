@@ -247,7 +247,7 @@ fun MoreIcon(color: Color, side: Dp = 24.dp) {
     }
 }
 
-// Clean strip under the players: the total move count, then the move list scrolled to the latest move.
+// Strip above the bottom bar: "Total moves - N" on top, the move list below it scrolled to the latest move.
 @Composable
 fun MoveStrip(moves: List<String>, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
@@ -265,28 +265,23 @@ fun MoveStrip(moves: List<String>, modifier: Modifier = Modifier) {
         }
         sb.toString().trim()
     }
-    Row(
+    Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
             .background(pal.soft)
             .border(1.dp, pal.line, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Total moves", color = pal.dim, fontSize = 12.sp)
-        Spacer(Modifier.width(6.dp))
-        Text(moves.size.toString(), color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.width(1.dp).height(16.dp).background(pal.line))
-        Spacer(Modifier.width(12.dp))
+        Text("Total moves - ${moves.size}", color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
         Text(
             if (text.isEmpty()) "No moves yet" else text,
             color = pal.dim,
             fontSize = 14.sp,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.weight(1f).horizontalScroll(scroll),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(scroll),
         )
     }
 }
