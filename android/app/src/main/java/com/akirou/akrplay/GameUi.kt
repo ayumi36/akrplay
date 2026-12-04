@@ -60,21 +60,7 @@ val AccentDeep: Color
 // Rounded accent frame around the board.
 @Composable
 fun BoardFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val th = Store.boardTheme
-    Box(
-        modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(th.frameTop, th.frameBottom)))
-            .padding(9.dp),
-    ) {
-        Box(
-            Modifier
-                .clip(RoundedCornerShape(9.dp))
-                .border(1.5.dp, th.frameEdge, RoundedCornerShape(9.dp)),
-        ) {
-            content()
-        }
-    }
+    RoyalFrame(modifier, content = content)
 }
 
 // Flat king badge + small "CHESS" label that lines up with the two player cards.
