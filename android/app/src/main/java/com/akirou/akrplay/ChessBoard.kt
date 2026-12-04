@@ -211,13 +211,18 @@ fun ChessBoard(
         launch { prog.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) }
         delay(268)
         val cap = a.capSq >= 0
-        Sfx.play(if (cap) "capture" else if (a.rookFrom >= 0) "castle" else "move")
+        val promo = a.piece.uppercaseChar() == 'P' && board[a.to].uppercaseChar() != 'P'
+        val mine = a.piece.isUpperCase() == humanWhite
+        val hasCheck = checkSq != null && Sfx.has("check")
+        Sfx.play(
+            if (hasCheck) "check" else if (promo) "promote" else if (cap) "capture"
+            else if (a.rookFrom >= 0) "castle" else if (mine) "move" else "move_opp",
+        )
         if (cap) {
             launch { shake.animateTo(1f, tween(340, easing = LinearEasing)) }
             launch { burst.animateTo(1f, tween(560, easing = LinearOutSlowInEasing)) }
         }
-        if (checkSq != null) {
-            delay(130)
+        if (checkSq != null && !hasCheck) {
             Sfx.play("check")
         }
     }
