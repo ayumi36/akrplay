@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 // The game screen looks the same in light and dark mode: a deep version of the board's colour as the
-// background, with a soft glow of the board colour at the top edge only.
+// background. No glow at the top or bottom edge.
 
 @Immutable
 class GameLook(val deep: Color, val glow: Color, val pal: Pal)
@@ -49,9 +49,6 @@ fun rememberGameLook(): GameLook {
 
 fun Modifier.gameBackdrop(look: GameLook): Modifier = drawBehind {
     drawRect(look.deep)
-    val w = size.width
-    val r = w * 1.2f
-    drawRect(Brush.radialGradient(listOf(look.glow.copy(alpha = 0.36f), Color.Transparent), center = Offset(w / 2f, 0f), radius = r))
 }
 
 // Makes a full-width child extend `extra` past the parent's horizontal padding on both sides (board edge-to-edge-ish).
