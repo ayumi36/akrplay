@@ -67,6 +67,7 @@ class BoardTheme(
     val rim: Color = Color.Unspecified,
     val coords: Boolean = true,
     val frameRes: Int = 0,
+    val accent: Color = Lavender,
 )
 
 object BoardThemes {
@@ -82,7 +83,7 @@ object BoardThemes {
             light = Color(0xFFF0D9B5), dark = Color(0xFFB58863),
             frameTop = Color(0xFF7A4E2D), frameBottom = Color(0xFF4A2C17), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFF8EA), whiteEdge = Color(0xFF3B2412), blackInk = Color(0xFF2B1A0E),
-            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412), frame = "royal",
+            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412), frame = "royal", check = Color(0xFFD7263D), accent = Color(0xFFF2B93B),
         )
         "lagoon" -> BoardTheme(
             "lagoon", "Lagoon", "Glossy teal and deep blue",
@@ -90,28 +91,28 @@ object BoardThemes {
             frameTop = Color(0xFF2F63A8), frameBottom = Color(0xFF1E4783), frameEdge = Color(0x66000000),
             whiteFill = Color.White, whiteEdge = Color(0xFF0F2F52), blackInk = Color(0xFF0B1F38),
             hl = Color(0xFFFFE27A), hint = Color(0xFF0F2F52),
-            frame = "bevel", rim = Color(0xFF3FD0C0),
+            frame = "bevel", rim = Color(0xFF3FD0C0), check = Color(0xFFFF5A5F), accent = Color(0xFF3FD0C0),
         )
         "graphite" -> BoardTheme(
             "graphite", "Graphite", "Charcoal with ivory pieces",
             light = Color(0xFF8A8F9E), dark = Color(0xFF5C6275),
             frameTop = Color(0xFF2A2D3A), frameBottom = Color(0xFF14151D), frameEdge = Color(0x66E8C468),
             whiteFill = Color(0xFFF6EDDA), whiteEdge = Color(0xFF15161C), blackInk = Color(0xFF0B0B10),
-            hl = Color(0xFFE8C468), hint = Color(0xFF15161C), frame = "carbon",
+            hl = Color(0xFFE8C468), hint = Color(0xFF15161C), frame = "carbon", check = Color(0xFFFF6B4A), accent = Color(0xFFE8C468),
         )
         "slate" -> BoardTheme(
             "slate", "Slate Blue", "Clean tournament look",
             light = Color(0xFFDEE3E6), dark = Color(0xFF8CA2AD),
             frameTop = Color(0xFF55707E), frameBottom = Color(0xFF2F3E48), frameEdge = Color(0x4D000000),
             whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
-            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "steel",
+            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "steel", check = Color(0xFFE5484D), accent = Color(0xFF5FA8D3),
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
             light = Color(0xFFEDEFE6), dark = Color(0xFF4F7A5E),
             frameTop = Color(0xFF2B5240), frameBottom = Color(0xFF16291F), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFFFF0), whiteEdge = Color(0xFF14281E), blackInk = Color(0xFF0F1F17),
-            hl = Color(0xFFFFF176), hint = Color(0xFF14281E), frame = "marble",
+            hl = Color(0xFFFFF176), hint = Color(0xFF14281E), frame = "marble", check = Color(0xFFE8505B), accent = Color(0xFFD4AF37),
         )
         "blossom" -> BoardTheme(
             "blossom", "Blossom Pink", "Soft rose with ornate trim",
@@ -120,6 +121,7 @@ object BoardThemes {
             whiteFill = Color(0xFFFFF8FB), whiteEdge = Color(0xFF5A1D3A), blackInk = Color(0xFF2E0F1F),
             hl = Color(0xFFFFE27A), hint = Color(0xFF5A1D3A),
             frame = "image", coords = false, frameRes = R.drawable.board_frame_blossom,
+            check = Color(0xFFB0123F), accent = Color(0xFFFFB84D),
         )
         else -> {
             val a = Lavender
@@ -128,7 +130,7 @@ object BoardThemes {
                 light = lerp(a, Color.White, 0.9f), dark = lerp(a, Color.White, 0.08f),
                 frameTop = lerp(a, Color.Black, 0.2f), frameBottom = lerp(a, Color.Black, 0.45f), frameEdge = Color(0x40000000),
                 whiteFill = Color.White, whiteEdge = lerp(a, Color.Black, 0.75f), blackInk = lerp(a, Color.Black, 0.8f),
-                hl = Color(0xFFFFE27A), hint = lerp(a, Color.Black, 0.7f), frame = "glass",
+                hl = Color(0xFFFFE27A), hint = lerp(a, Color.Black, 0.7f), frame = "glass", check = Color(0xFFFF4D8D), accent = Lavender,
             )
         }
     }
