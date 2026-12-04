@@ -34,7 +34,7 @@ fun deepTone(c: Color): Color {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(c.toArgb(), hsv)
     hsv[1] = (hsv[1] * 1.2f).coerceAtMost(1f)
-    hsv[2] = hsv[2].coerceAtLeast(0.55f) * 0.42f
+    hsv[2] = hsv[2].coerceAtLeast(0.55f) * 0.26f
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
