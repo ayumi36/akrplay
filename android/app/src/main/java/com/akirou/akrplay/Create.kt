@@ -380,6 +380,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     // Everyone is in: 3-2-1, then the board.
     LaunchedEffect(ready, gid) {
         if (!ready || gid == null) return@LaunchedEffect
+        Sfx.play("start")
         for (i in 3 downTo 1) {
             countdown = i
             delay(900)
