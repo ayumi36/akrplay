@@ -71,6 +71,7 @@ class BoardTheme(
     val insets: List<Float> = listOf(0.0517f, 0.05f, 0.0883f, 0.0817f),
     val frameCorner: Float = 0.03f,
     val blackEdge: Color = Color.Unspecified,
+    val winStyle: String = "sparkle",
 )
 
 object BoardThemes {
@@ -107,10 +108,12 @@ object BoardThemes {
         )
         "slate" -> BoardTheme(
             "slate", "Slate Blue", "Clean tournament look",
-            light = Color(0xFFDEE3E6), dark = Color(0xFF8CA2AD),
+            light = Color(0xFFE2EAEE), dark = Color(0xFF84A0AD),
             frameTop = Color(0xFF55707E), frameBottom = Color(0xFF2F3E48), frameEdge = Color(0x4D000000),
             whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
-            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "steel", check = Color(0xFFE5484D), accent = Color(0xFF5FA8D3),
+            hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "image", frameRes = R.drawable.board_frame_slate,
+            insets = listOf(0.0618f, 0.0602f, 0.0919f, 0.0886f), frameCorner = 0.028f,
+            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), winStyle = "brackets",
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
