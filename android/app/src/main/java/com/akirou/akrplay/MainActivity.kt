@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(applicationContext)
+        Sfx.init(applicationContext)
         setContent {
             val dark = isDarkTheme()
             var splash by rememberSaveable { mutableStateOf(true) }
