@@ -1,6 +1,10 @@
 package com.akirou.akrplay
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -61,10 +65,12 @@ class BoardTheme(
     val check: Color = Color(0xFFFF3B4E),
     val frame: String = "plain",
     val rim: Color = Color.Unspecified,
+    val coords: Boolean = true,
+    val frameRes: Int = 0,
 )
 
 object BoardThemes {
-    val keys = listOf("glass", "wood", "lagoon", "slate", "graphite", "emerald")
+    val keys = listOf("glass", "wood", "lagoon", "slate", "graphite", "emerald", "blossom")
 
     fun all(): List<BoardTheme> = keys.map { build(it) }
 
@@ -106,6 +112,14 @@ object BoardThemes {
             frameTop = Color(0xFF2B5240), frameBottom = Color(0xFF16291F), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFFFF0), whiteEdge = Color(0xFF14281E), blackInk = Color(0xFF0F1F17),
             hl = Color(0xFFFFF176), hint = Color(0xFF14281E), frame = "marble",
+        )
+        "blossom" -> BoardTheme(
+            "blossom", "Blossom Pink", "Soft rose with ornate trim",
+            light = Color(0xFFFDDAE9), dark = Color(0xFFCB658A),
+            frameTop = Color(0xFF9E4365), frameBottom = Color(0xFF7A2E4D), frameEdge = Color(0x40000000),
+            whiteFill = Color(0xFFFFF8FB), whiteEdge = Color(0xFF5A1D3A), blackInk = Color(0xFF2E0F1F),
+            hl = Color(0xFFFFE27A), hint = Color(0xFF5A1D3A),
+            frame = "image", coords = false, frameRes = R.drawable.board_frame_blossom,
         )
         else -> {
             val a = Lavender
@@ -346,6 +360,20 @@ private fun DecoFrame(
     }
 }
 
+// Artwork frame: the PNG/WebP border is stretched around a square board (insets measured from the art).
+@Composable
+fun ImageFrame(modifier: Modifier = Modifier, t: BoardTheme = Store.boardTheme, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier) {
+        val w = maxWidth
+        Image(painterResource(t.frameRes), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+        Box(
+            Modifier
+                .padding(start = w * 0.0517f, end = w * 0.05f, top = w * 0.0883f, bottom = w * 0.0817f)
+                .clip(RoundedCornerShape(w * 0.03f)),
+        ) { content() }
+    }
+}
+
 // Picks the frame that belongs to the board: each board has its own personality.
 @Composable
 fun ThemedFrame(
@@ -362,6 +390,7 @@ fun ThemedFrame(
         "steel" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> steelTrim(c, p) }, content)
         "carbon" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> carbonTrim(c, p) }, content)
         "marble" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> marbleTrim(c, p) }, content)
+        "image" -> ImageFrame(modifier, t, content)
         else -> PlainFrame(modifier, t, if (small) 5.dp else 9.dp, corner, content)
     }
 }
