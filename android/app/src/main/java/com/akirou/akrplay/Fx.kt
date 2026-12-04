@@ -53,7 +53,7 @@ import kotlin.random.Random
 
 // ---------- Sound: everything is synthesized in code, no audio files ----------
 object Sfx {
-    private const val RATE = 22050
+    private const val RATE = 44100
     private val pool = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val cache = HashMap<String, ShortArray>()
@@ -88,14 +88,51 @@ object Sfx {
         Note(at, 0f, 14, vol * 0.45f, 300f, true),
     )
 
+    private class Hit(val at: Int, val hz: Float, val vol: Float)
+
+    // Wooden piece on a wooden board: a soft slide, then a short bright click on top of a hollow wood body.
+    private fun wood(totalMs: Int, hits: List<Hit>, scrapeMs: Int, gain: Float): ShortArray {
+        val n = RATE * totalMs / 1000
+        val buf = FloatArray(n)
+        val rnd = Random(11)
+        val twoPi = 2.0 * PI
+        if (scrapeMs > 0) {
+            val len = minOf(n, RATE * scrapeMs / 1000)
+            var lp = 0f
+            for (i in 0 until len) {
+                lp += 0.16f * ((rnd.nextFloat() * 2f - 1f) - lp)
+                val r = i / len.toFloat()
+                buf[i] += lp * r * r * 1.3f
+            }
+        }
+        for (h in hits) {
+            val st = RATE * h.at / 1000
+            var lp = 0f
+            var k = 0
+            while (st + k < n) {
+                val t = k / RATE.toFloat()
+                if (t > 0.3f) break
+                lp += 0.42f * ((rnd.nextFloat() * 2f - 1f) - lp)
+                val atk = minOf(1f, k / (RATE * 0.0010f))
+                var s = lp * exp(-300f * t) * 0.9f
+                s += sin(twoPi * h.hz * t).toFloat() * exp(-42f * t) * 0.9f
+                s += sin(twoPi * h.hz * 2.17 * t).toFloat() * exp(-70f * t) * 0.45f
+                s += sin(twoPi * h.hz * 3.9 * t).toFloat() * exp(-125f * t) * 0.25f
+                s += sin(twoPi * h.hz * 0.5 * t).toFloat() * exp(-55f * t) * 0.5f
+                buf[st + k] += s * atk * h.vol
+                k++
+            }
+        }
+        var peak = 0.0001f
+        for (v in buf) if (kotlin.math.abs(v) > peak) peak = kotlin.math.abs(v)
+        val sc = 0.9f * gain / peak
+        return ShortArray(n) { (buf[it] * sc * 30000f).toInt().coerceIn(-32000, 32000).toShort() }
+    }
+
     private fun build(kind: String): ShortArray = when (kind) {
-        "move" -> synth(150, tock(0, 200f, 0.8f))
-        "capture" -> synth(300, listOf(
-            Note(0, 115f, 260, 0.9f, 18f),
-            Note(0, 185f, 140, 0.5f, 34f),
-            Note(0, 0f, 45, 0.6f, 110f, true),
-        ))
-        "castle" -> synth(320, tock(0, 200f, 0.8f) + tock(140, 165f, 0.8f))
+        "move" -> wood(230, listOf(Hit(32, 150f, 1f)), 34, 0.8f)
+        "capture" -> wood(320, listOf(Hit(30, 125f, 1f), Hit(82, 185f, 0.6f)), 30, 1f)
+        "castle" -> wood(430, listOf(Hit(32, 150f, 1f), Hit(215, 130f, 0.9f)), 34, 0.85f)
         "check" -> synth(420, listOf(
             Note(0, 880f, 160, 0.4f, 14f),
             Note(130, 1175f, 280, 0.4f, 9f),
