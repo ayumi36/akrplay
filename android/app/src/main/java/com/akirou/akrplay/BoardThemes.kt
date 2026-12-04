@@ -283,52 +283,6 @@ private fun DrawScope.glassTrim(corner: Float, pad: Float) {
     for (p in corners(pad)) sparkle(p, pad * 0.3f, Color.White.copy(alpha = 0.95f))
 }
 
-// Slate Blue: brushed steel lines, light edge, rivets at corners and edge centres.
-private fun DrawScope.steelTrim(corner: Float, pad: Float) {
-    val w = size.width
-    val h = size.height
-    val gap = (pad * 0.3f).coerceAtLeast(2f)
-    var y = 0f
-    var n = 0
-    while (y < h) {
-        drawLine(Color.White.copy(alpha = if (n % 2 == 0) 0.07f else 0.02f), Offset(0f, y), Offset(w, y), 1f)
-        y += gap
-        n++
-    }
-    drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(0.5f, 0.5f), Size(w - 1f, h - 1f), CornerRadius(corner), style = Stroke(pad * 0.1f))
-    val c = pad * 0.5f
-    val r = pad * 0.2f
-    val pts = listOf(Offset(c, c), Offset(w - c, c), Offset(c, h - c), Offset(w - c, h - c), Offset(w / 2f, c), Offset(w / 2f, h - c), Offset(c, h / 2f), Offset(w - c, h / 2f))
-    for (p in pts) {
-        drawCircle(Color.Black.copy(alpha = 0.35f), r * 1.25f, p + Offset(0f, r * 0.15f))
-        drawCircle(
-            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFF9AA9B2), Color(0xFF55646D)), center = p - Offset(r * 0.3f, r * 0.3f), radius = r * 1.3f),
-            r, p,
-        )
-    }
-}
-
-// Graphite: carbon-fibre weave in the frame band with a thin gold pinstripe.
-private fun DrawScope.carbonTrim(corner: Float, pad: Float) {
-    val w = size.width
-    val h = size.height
-    val q = (pad * 0.45f).coerceAtLeast(2f)
-    val cols = (w / q).toInt() + 1
-    val rows = (h / q).toInt() + 1
-    for (ix in 0 until cols) for (iy in 0 until rows) {
-        val x = ix * q
-        val y = iy * q
-        if (x > pad - q && x < w - pad && y > pad - q && y < h - pad) continue
-        val col = if ((ix + iy) % 2 == 0) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.18f)
-        drawRect(col, Offset(x, y), Size(q, q))
-    }
-    val sw = (pad * 0.07f).coerceAtLeast(1f)
-    val o = pad * 0.22f
-    drawRoundRect(GoldBrush, Offset(o, o), Size(w - 2 * o, h - 2 * o), CornerRadius(corner - o), style = Stroke(sw))
-    val i = pad - sw * 2.4f
-    drawRoundRect(GoldBrush, Offset(i, i), Size(w - 2 * i, h - 2 * i), CornerRadius((corner - i).coerceAtLeast(0f)), style = Stroke(sw))
-}
-
 // Emerald Marble: pale veins across the frame, gold inlay lines and corner studs.
 private fun DrawScope.marbleTrim(corner: Float, pad: Float) {
     val w = size.width
@@ -397,8 +351,6 @@ fun ThemedFrame(
         "royal" -> RoyalFrame(modifier, t, if (small) 8.dp else 12.dp, corner, content)
         "bevel" -> BevelFrame(modifier, t, if (small) 9.dp else 13.dp, corner, content)
         "glass" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> glassTrim(c, p) }, content)
-        "steel" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> steelTrim(c, p) }, content)
-        "carbon" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> carbonTrim(c, p) }, content)
         "marble" -> DecoFrame(modifier, t, if (small) 8.dp else 12.dp, corner, { c, p -> marbleTrim(c, p) }, content)
         "image" -> ImageFrame(modifier, t, content)
         else -> PlainFrame(modifier, t, if (small) 5.dp else 9.dp, corner, content)
