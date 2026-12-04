@@ -38,7 +38,8 @@ import kotlin.math.abs
 @Composable
 fun BoardCarousel() {
     val pal = LocalPal.current
-    val themes = remember { BoardThemes.all() }
+    // not remembered on purpose: the Default board reads the accent, so it must rebuild when the accent changes
+    val themes = BoardThemes.all()
     val start = themes.indexOfFirst { it.key == Store.boardKey }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { themes.size }
     val scope = rememberCoroutineScope()
