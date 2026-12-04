@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -58,10 +59,12 @@ class BoardTheme(
     val hl: Color,
     val hint: Color,
     val check: Color = Color(0xFFFF3B4E),
+    val frame: String = "plain",
+    val rim: Color = Color.Unspecified,
 )
 
 object BoardThemes {
-    val keys = listOf("glass", "wood", "slate", "graphite", "emerald")
+    val keys = listOf("glass", "wood", "lagoon", "slate", "graphite", "emerald")
 
     fun all(): List<BoardTheme> = keys.map { build(it) }
 
@@ -73,7 +76,15 @@ object BoardThemes {
             light = Color(0xFFF0D9B5), dark = Color(0xFFB58863),
             frameTop = Color(0xFF7A4E2D), frameBottom = Color(0xFF4A2C17), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFF8EA), whiteEdge = Color(0xFF3B2412), blackInk = Color(0xFF2B1A0E),
-            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412),
+            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412), frame = "royal",
+        )
+        "lagoon" -> BoardTheme(
+            "lagoon", "Lagoon", "Glossy teal and deep blue",
+            light = Color(0xFFC5DDEB), dark = Color(0xFF3F7FAE),
+            frameTop = Color(0xFF2F63A8), frameBottom = Color(0xFF1E4783), frameEdge = Color(0x66000000),
+            whiteFill = Color.White, whiteEdge = Color(0xFF0F2F52), blackInk = Color(0xFF0B1F38),
+            hl = Color(0xFFFFE27A), hint = Color(0xFF0F2F52),
+            frame = "bevel", rim = Color(0xFF3FD0C0),
         )
         "graphite" -> BoardTheme(
             "graphite", "Graphite", "Charcoal with ivory pieces",
@@ -152,6 +163,88 @@ fun RoyalFrame(
     }
 }
 
+// Glossy bevel frame: light rim, deep band, diagonal slashes in every corner, dark inset around the board.
+private fun DrawScope.bevelTrim(b: Float, light: Color) {
+    val w = size.width
+    val h = size.height
+    val sw = (b * 0.14f).coerceAtLeast(1f)
+    fun corner(x0: Float, y0: Float, sx: Float, sy: Float) {
+        for (k in listOf(0f, 0.55f)) {
+            drawLine(
+                light.copy(alpha = 0.85f),
+                Offset(x0 + sx * b * 0.25f, y0 + sy * b * (1.5f - k)),
+                Offset(x0 + sx * b * (1.5f - k), y0 + sy * b * 0.25f),
+                sw, StrokeCap.Round,
+            )
+        }
+    }
+    corner(0f, 0f, 1f, 1f)
+    corner(w, 0f, -1f, 1f)
+    corner(0f, h, 1f, -1f)
+    corner(w, h, -1f, -1f)
+}
+
+@Composable
+fun BevelFrame(
+    modifier: Modifier = Modifier,
+    t: BoardTheme = Store.boardTheme,
+    pad: Dp = 13.dp,
+    corner: Dp = 18.dp,
+    content: @Composable () -> Unit,
+) {
+    val rimW = pad * 0.3f
+    val inner = RoundedCornerShape(corner * 0.25f)
+    val rim = if (t.rim == Color.Unspecified) t.frameTop else t.rim
+    val rimLight = lerp(rim, Color.White, 0.5f)
+    Box(
+        modifier
+            .clip(RoundedCornerShape(corner))
+            .background(Brush.verticalGradient(listOf(lerp(rim, Color.White, 0.45f), rim, lerp(rim, Color.Black, 0.25f))))
+            .padding(rimW)
+            .clip(RoundedCornerShape(corner - rimW))
+            .background(Brush.verticalGradient(listOf(t.frameTop, t.frameBottom)))
+            .drawBehind { bevelTrim((pad - rimW).toPx(), rimLight) }
+            .padding(pad - rimW),
+    ) {
+        Box(Modifier.clip(inner).border(1.5.dp, Color.Black.copy(alpha = 0.4f), inner)) { content() }
+    }
+}
+
+@Composable
+fun PlainFrame(
+    modifier: Modifier = Modifier,
+    t: BoardTheme = Store.boardTheme,
+    pad: Dp = 9.dp,
+    corner: Dp = 18.dp,
+    content: @Composable () -> Unit,
+) {
+    val inner = RoundedCornerShape(corner * 0.5f)
+    Box(
+        modifier
+            .clip(RoundedCornerShape(corner))
+            .background(Brush.verticalGradient(listOf(t.frameTop, t.frameBottom)))
+            .padding(pad),
+    ) {
+        Box(Modifier.clip(inner).border(1.5.dp, t.frameEdge, inner)) { content() }
+    }
+}
+
+// Picks the frame that belongs to the board: each board has its own personality.
+@Composable
+fun ThemedFrame(
+    modifier: Modifier = Modifier,
+    t: BoardTheme = Store.boardTheme,
+    small: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val corner = if (small) 12.dp else 18.dp
+    when (t.frame) {
+        "royal" -> RoyalFrame(modifier, t, if (small) 8.dp else 12.dp, corner, content)
+        "bevel" -> BevelFrame(modifier, t, if (small) 9.dp else 13.dp, corner, content)
+        else -> PlainFrame(modifier, t, if (small) 5.dp else 9.dp, corner, content)
+    }
+}
+
 // Small board used in the Appearance picker.
 @OptIn(ExperimentalTextApi::class)
 @Composable
@@ -208,7 +301,7 @@ fun BoardCard(t: BoardTheme, modifier: Modifier = Modifier) {
             .noRipple { Store.changeBoard(t.key) }
             .padding(10.dp),
     ) {
-        RoyalFrame(Modifier.fillMaxWidth(), t = t, pad = 8.dp, corner = 12.dp) {
+        ThemedFrame(Modifier.fillMaxWidth(), t = t, small = true) {
             BoardPreview(t, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(8.dp))
