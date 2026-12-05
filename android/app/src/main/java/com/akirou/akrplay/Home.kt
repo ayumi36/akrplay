@@ -98,16 +98,7 @@ private fun outcomeTone(g: GameSummary): Color? {
 @Composable
 fun VsBadge() {
     val pal = LocalPal.current
-    Box(
-        Modifier
-            .padding(horizontal = 8.dp)
-            .size(30.dp)
-            .clip(CircleShape)
-            .background(Lavender.copy(alpha = 0.16f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("vs", color = pal.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
+    Text("vs", color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
 }
 
 @Composable
@@ -171,11 +162,7 @@ fun MatchCardFrame(
         }
         Spacer(Modifier.height(12.dp))
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Lavender.copy(alpha = if (dark) 0.12f else 0.09f))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             content = players,
         )
@@ -219,7 +206,7 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
     ) {
         PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null, pieceFirst = if (g.kind == "checkers") humanWhite else null)
         VsBadge()
-        PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null, pieceFirst = if (g.kind == "checkers") !humanWhite else null)
+        PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, mirror = true, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null, pieceFirst = if (g.kind == "checkers") !humanWhite else null)
     }
 }
 
