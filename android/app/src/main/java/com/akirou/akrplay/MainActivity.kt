@@ -165,6 +165,8 @@ fun Root() {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
                     games = games?.filter { it.kind != "ttt" },
+                    feedError = feedError,
+                    onBack = { chessOpen = false },
                     onOpen = { openId = it },
                     onCreate = { createOpen = true },
                 )
