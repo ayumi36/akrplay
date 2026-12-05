@@ -24,10 +24,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -191,9 +194,24 @@ private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto:
     val ctx = LocalContext.current
     val shape = RoundedCornerShape(28.dp)
     val res = assetRes(if (dark) "profile_card_dark" else "profile_card_light", "profile_card")
-    Box(Modifier.fillMaxWidth().aspectRatio(2.95f)) {
+    // The card pictures are 1774x887 with a transparent margin around the card. These are the measured
+    // bounds (left, top, right, bottom) of the visible card, so it fills the full width and the avatar fits inside.
+    val b = if (dark) intArrayOf(38, 105, 1737, 771) else intArrayOf(32, 103, 1736, 773)
+    val visW = (b[2] - b[0] + 1).toFloat()
+    val visH = (b[3] - b[1] + 1).toFloat()
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(visW / visH)) {
         if (res != 0) {
-            Image(painterResource(res), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            val imgW = maxWidth * (1774f / visW)
+            val imgH = imgW * (887f / 1774f)
+            Image(
+                painterResource(res),
+                contentDescription = null,
+                modifier = Modifier
+                    .wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .requiredSize(imgW, imgH)
+                    .offset(x = -(imgW * (b[0] / 1774f)), y = -(imgH * (b[1] / 887f))),
+                contentScale = ContentScale.FillBounds,
+            )
         } else {
             Box(
                 Modifier
