@@ -67,8 +67,10 @@ import kotlinx.coroutines.launch
  * Drop them in android/app/src/main/res/drawable-nodpi/ (png or webp):
  *   profile_top_dark / profile_top_light     hero with the "Profile" title baked in (4:3)
  *   profile_card_dark / profile_card_light   user card background (about 3:1, trimmed, no empty margin)
- *   profile_trophy                           win-rate trophy (transparent background)
- * profile_top and profile_card (no suffix) work as a single image for both themes.
+ *   profile_trophy_1 / _2 / _3 / _crown      win-rate trophy by tier (transparent background):
+ *                                            <50% one star, 50-79.99% two, 80-94.99% three, 95-100% crown
+ * profile_top and profile_card (no suffix) work as a single image for both themes,
+ * profile_trophy (no suffix) as a single trophy for every tier.
  */
 
 private class Stats(
@@ -79,6 +81,7 @@ private class Stats(
     val rate: String,
     val rateF: Float,
     val moves: Int,
+    val tier: Int, // 1 = one star, 2 = two stars, 3 = three stars, 4 = crown
 )
 
 private val GameFilters = listOf(
@@ -95,7 +98,15 @@ private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
     // Win rate = wins out of every game played (draws count as not won).
     val rate = if (done.isEmpty()) "\u2013" else "${won * 100 / done.size}%"
     val rateF = if (done.isEmpty()) 0f else won.toFloat() / done.size
-    return Stats(done.size, won, done.size - won - draws, draws, rate, rateF, done.sumOf { it.n })
+    // Whole numbers (hundredths of a percent, rounded down) so 79.99% never counts as 80%.
+    val bp = if (done.isEmpty()) 0 else won * 10000 / done.size
+    val tier = when {
+        bp < 5000 -> 1
+        bp < 8000 -> 2
+        bp < 9500 -> 3
+        else -> 4
+    }
+    return Stats(done.size, won, done.size - won - draws, draws, rate, rateF, done.sumOf { it.n }, tier)
 }
 
 private fun copyId(ctx: Context, text: String) {
@@ -258,9 +269,17 @@ private fun StatTile(icon: String, label: String, value: String, modifier: Modif
 }
 
 @Composable
-private fun WinRateCard(rate: String, frac: Float, modifier: Modifier = Modifier) {
+private fun WinRateCard(rate: String, frac: Float, tier: Int, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
-    val trophy = assetRes("profile_trophy")
+    val trophy = assetRes(
+        when (tier) {
+            1 -> "profile_trophy_1"
+            2 -> "profile_trophy_2"
+            3 -> "profile_trophy_3"
+            else -> "profile_trophy_crown"
+        },
+        "profile_trophy",
+    )
     val shown by animateFloatAsState(frac.coerceIn(0f, 1f), label = "winRate")
     Column(
         modifier.glass(RoundedCornerShape(24.dp)).padding(bottom = 14.dp),
@@ -378,7 +397,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                 Spacer(Modifier.height(12.dp))
 
                 Row(Modifier.fillMaxWidth().height(206.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WinRateCard(st.rate, st.rateF, Modifier.weight(0.44f).fillMaxHeight())
+                    WinRateCard(st.rate, st.rateF, st.tier, Modifier.weight(0.44f).fillMaxHeight())
                     Column(Modifier.weight(0.56f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth().weight(70f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             StatTile("games", "Played", "${st.played}", Modifier.weight(1f).fillMaxHeight())
