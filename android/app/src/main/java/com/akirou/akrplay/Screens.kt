@@ -357,6 +357,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             canResign = v != null && !v.over && !v.waiting,
             showChat = !pvp,
             copyActions = if (v != null) gameCopyActions(v) else emptyList(),
+            onReplay = if (v != null && v.moves.isNotEmpty()) ({ replay = true }) else null,
             unread = unread,
             onBack = onBack,
             onChat = {
@@ -401,7 +402,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             humanWhite = v.human == "w" || ava0,
             onClose = {
                 replay = false
-                showStats = true
+                if (v.over) showStats = true
             },
         )
     }
