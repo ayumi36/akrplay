@@ -158,6 +158,22 @@ fun CheckersBoard(
     }
 }
 
+// A single piece in the board theme's colours: first = the white side, otherwise the coloured side.
+// Used instead of the "White"/"Color" text next to the player names.
+@Composable
+fun CheckerSidePiece(first: Boolean, size: Dp = 16.dp) {
+    val th = Store.boardTheme
+    val second = if (th.pieceB != Color.Unspecified) th.pieceB else th.accent
+    val base = if (first) th.whiteFill else second
+    val rim = if (first) th.whiteEdge else androidx.compose.ui.graphics.lerp(second, Color.White, 0.4f)
+    Canvas(Modifier.size(size)) {
+        val r = this.size.minDimension / 2f
+        drawCircle(base, r * 0.92f, center)
+        drawCircle(rim, r * 0.92f, center, style = Stroke(this.size.minDimension * 0.09f))
+        drawCircle(rim.copy(alpha = 0.7f), r * 0.55f, center, style = Stroke(this.size.minDimension * 0.06f))
+    }
+}
+
 // Centre piece between the two player cards on the Checkers game screen.
 @Composable
 fun CheckersEmblem(modifier: Modifier = Modifier) {
