@@ -233,6 +233,7 @@ fun ChessBoard(
     dim: Boolean = false,
     undoFrom: Int? = null,
     undoTo: Int? = null,
+    loserStyle: String = "stamp",
 ) {
     val measurer = rememberTextMeasurer()
     val board = remember(fen) { parseFen(fen) }
@@ -260,9 +261,10 @@ fun ChessBoard(
     val end = remember { Animatable(if (endOn) 1f else 0f) }
     val glow = remember { Animatable(0f) }
     val bloom = remember { Animatable(0f) }
-    // the winner's king keeps blooming stars: 0 -> 1 over and over
-    LaunchedEffect(winnerKing != null) {
-        if (winnerKing == null) return@LaunchedEffect
+    // the winner's king blooms stars, a resigned king waves a flag; both need a steady 0 -> 1 clock
+    val flagOn = loserKing != null && loserStyle == "flag"
+    LaunchedEffect(winnerKing != null, flagOn) {
+        if (winnerKing == null && !flagOn) return@LaunchedEffect
         delay(900)
         while (true) {
             bloom.snapTo(0f)
@@ -429,8 +431,8 @@ fun ChessBoard(
             var al = 1f
             var sc = 1f
             if (sq == loserKing) {
-                // captured: the king stays where it is, but dims under the stamp
-                al = 1f - 0.5f * ev
+                // the king stays where it is, but dims (a little less when it resigned next to its flag)
+                al = if (loserStyle == "flag") 1f - 0.35f * ev else 1f - 0.5f * ev
             }
             drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, sc, rot)
         }
@@ -456,8 +458,35 @@ fun ChessBoard(
             )
         }
 
-        // the losing king gets a red "CAPTURED" stamp slammed across its square
-        if (loserKing != null && ev > 0f) {
+        // resigned: a white flag waves next to the king
+        if (loserKing != null && ev > 0f && loserStyle == "flag") {
+            val c = Offset(cxOf(loserKing), cyOf(loserKing))
+            val bv = bloom.value
+            val baseY = c.y + s * 0.38f
+            val px = c.x - s * 0.30f
+            val topY = baseY - s * 0.78f * ev
+            drawLine(Color(0xFFD9DEE3).copy(alpha = ev), Offset(px, baseY), Offset(px, topY), s * 0.04f, StrokeCap.Round)
+            val fw = s * 0.42f
+            val fh = s * 0.22f
+            val n = 8
+            val flag = Path()
+            for (i in 0..n) {
+                val u = i / n.toFloat()
+                val y = topY + sin((u - bv * 2f) * 2f * PI.toFloat()) * s * 0.03f * u
+                if (i == 0) flag.moveTo(px + u * fw, y) else flag.lineTo(px + u * fw, y)
+            }
+            for (i in n downTo 0) {
+                val u = i / n.toFloat()
+                val y = topY + fh + sin((u - bv * 2f) * 2f * PI.toFloat()) * s * 0.03f * u
+                flag.lineTo(px + u * fw, y)
+            }
+            flag.close()
+            drawPath(flag, Color.White.copy(alpha = 0.95f * ev))
+            drawPath(flag, Color(0xFF9AA3AB).copy(alpha = ev), style = Stroke(width = s * 0.015f))
+        }
+
+        // any other loss: a red "CAPTURED" stamp slammed across the king's square
+        if (loserKing != null && ev > 0f && loserStyle != "flag") {
             val red = th.check
             val t = measurer.measure(
                 AnnotatedString("CAPTURED"),
