@@ -52,9 +52,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,6 +129,27 @@ private fun assetRes(vararg names: String): Int {
     }
 }
 
+// Average color of the hero picture's bottom row, so the page background continues the hero without a seam.
+@Composable
+private fun heroEdgeColor(res: Int, fallback: Color): Color {
+    if (res == 0) return fallback
+    val bmp = ImageBitmap.imageResource(res)
+    return remember(res) {
+        val w = bmp.width
+        val px = IntArray(w)
+        bmp.readPixels(px, startX = 0, startY = bmp.height - 1, width = w, height = 1)
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        for (p in px) {
+            r += (p shr 16) and 0xFF
+            g += (p shr 8) and 0xFF
+            b += p and 0xFF
+        }
+        Color((r / w).toInt(), (g / w).toInt(), (b / w).toInt())
+    }
+}
+
 // Frosted card: white glass with a soft lavender shadow in light, faint white glass in dark.
 @Composable
 private fun Modifier.glass(shape: Shape): Modifier {
@@ -140,10 +163,9 @@ private fun Modifier.glass(shape: Shape): Modifier {
 }
 
 @Composable
-private fun ProfileHero(modifier: Modifier) {
+private fun ProfileHero(res: Int, modifier: Modifier) {
     val pal = LocalPal.current
     val dark = isDarkTheme()
-    val res = assetRes(if (dark) "profile_top_dark" else "profile_top_light", "profile_top")
     Box(modifier) {
         if (res != 0) {
             // The picture already carries the "Profile" title and subtitle.
@@ -350,11 +372,14 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
         if (uri != null) Store.changeDp(ctx, uri)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val heroRes = assetRes(if (isDarkTheme()) "profile_top_dark" else "profile_top_light", "profile_top")
+    val pageBg = heroEdgeColor(heroRes, pal.bg)
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(pageBg)) {
         val heroH = maxWidth * 0.75f // hero art is 4:3
         val cardTop = maxWidth * 0.38f // the user card overlaps the lower part of the hero
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            ProfileHero(Modifier.fillMaxWidth().height(heroH))
+            ProfileHero(heroRes, Modifier.fillMaxWidth().height(heroH))
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                 Spacer(Modifier.height(cardTop))
                 UserCard(
