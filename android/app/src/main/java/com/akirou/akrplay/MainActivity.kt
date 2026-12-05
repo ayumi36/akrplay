@@ -134,11 +134,10 @@ fun Root() {
     }
 
     // The game screen paints its own backdrop under the system bars and pads itself.
-    // The Profile tab paints its hero under the status bar, so it only pads for the navigation bar.
+    // The Profile tab paints its own backdrop edge to edge (hero under the status bar), so the root adds no padding for it.
     val profileTab = openId == null && !appearance && !createOpen && !tttOpen && !checkersOpen && !chessOpen && tab >= 2
     val barsPad = when {
-        openId != null -> Modifier
-        profileTab -> Modifier.navigationBarsPadding()
+        openId != null || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
     }
     Box(Modifier.fillMaxSize().background(pal.bg).then(barsPad)) {
@@ -197,7 +196,7 @@ fun Root() {
                     1 -> HistoryScreen(games, onOpen = { openId = it })
                     else -> ProfileScreen(games, onAppearance = { appearance = true }, onDisconnect = { AuthRepo.signOut() })
                 }
-                PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp))
+                PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).then(if (profileTab) Modifier.navigationBarsPadding() else Modifier).padding(bottom = 20.dp))
             }
         }
     }
