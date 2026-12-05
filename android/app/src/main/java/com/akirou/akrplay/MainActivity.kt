@@ -60,6 +60,7 @@ fun Root() {
     var tab by remember { mutableStateOf(0) }
     var chessOpen by remember { mutableStateOf(false) }
     var tttOpen by remember { mutableStateOf(false) }
+    var checkersOpen by remember { mutableStateOf(false) }
     var createOpen by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
     var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
@@ -72,7 +73,7 @@ fun Root() {
                 openId = null
                 chessOpen = false
                 tttOpen = false
-                createOpen = false
+                checkersOpen = false
                 appearance = false
                 tab = 0
                 games = null
@@ -161,10 +162,19 @@ fun Root() {
                     onOpen = { openId = it },
                 )
             }
+            checkersOpen -> {
+                BackHandler { checkersOpen = false }
+                CheckersGamesScreen(
+                    games = games,
+                    feedError = feedError,
+                    onBack = { checkersOpen = false },
+                    onOpen = { openId = it },
+                )
+            }
             chessOpen -> {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
-                    games = games?.filter { it.kind != "ttt" },
+                    games = games?.filter { it.kind != "ttt" && it.kind != "checkers" },
                     feedError = feedError,
                     onBack = { chessOpen = false },
                     onOpen = { openId = it },
@@ -174,7 +184,7 @@ fun Root() {
             else -> {
                 BackHandler(enabled = tab != 0) { tab = 0 }
                 when (tab) {
-                    0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true })
+                    0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true }, onOpenCheckers = { checkersOpen = true })
                     1 -> HistoryScreen(games, onOpen = { openId = it })
                     else -> ProfileScreen(games, onAppearance = { appearance = true }, onDisconnect = { AuthRepo.signOut() })
                 }
