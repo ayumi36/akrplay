@@ -49,6 +49,6 @@ fun AvaCard(g: GameSummary, onClick: () -> Unit) {
     ) {
         PlayerRow(true, aiKeyOf(g.nameW), g.nameW, true, Modifier.weight(1f), avatar = 44.dp)
         VsBadge()
-        PlayerRow(true, aiKeyOf(g.nameB), g.nameB, false, Modifier.weight(1f), avatar = 44.dp)
+        PlayerRow(true, aiKeyOf(g.nameB), g.nameB, false, Modifier.weight(1f), avatar = 44.dp, mirror = true)
     }
 }
