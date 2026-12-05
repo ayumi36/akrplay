@@ -110,6 +110,7 @@ fun PlayerCard(
     modifier: Modifier = Modifier,
     other: Boolean = false,
     photo: String = "",
+    label: String? = null,
 ) {
     val pal = LocalPal.current
     val ringColor = LocalGlow.current ?: Lavender
@@ -141,7 +142,7 @@ fun PlayerCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SideDot(white)
                 Spacer(Modifier.width(5.dp))
-                Text(if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
+                Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
             }
         }
     }
