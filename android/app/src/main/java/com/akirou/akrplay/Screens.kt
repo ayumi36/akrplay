@@ -318,6 +318,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 loserKing = loserKingSq,
                 winnerKing = winnerKingSq,
                 dim = humanLost,
+                loserStyle = if (v.reason.contains("resign", ignoreCase = true)) "flag" else "stamp",
                 modifier = Modifier.fillMaxWidth(),
             )
             }
