@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // ---------- Rebuilds every position of a finished game from its SAN move list ----------
 
@@ -209,6 +212,7 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
     var idx by remember { mutableStateOf(0) }
     var playing by remember { mutableStateOf(true) }
     var fast by remember { mutableStateOf(false) }
+    var resume by remember { mutableStateOf(false) }
 
     LaunchedEffect(playing, fast) {
         if (!playing) return@LaunchedEffect
@@ -266,11 +270,31 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     fontWeight = FontWeight.Bold,
                 )
             }
-            Spacer(Modifier.height(10.dp))
-            val frac = if (steps.isEmpty()) 0f else idx.toFloat() / steps.size
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(pal.line)) {
-                Box(Modifier.fillMaxWidth(frac).height(4.dp).background(Lavender))
-            }
+            Spacer(Modifier.height(4.dp))
+            // Drag to scrub forward and backward like a video; playback pauses while dragging and resumes on release.
+            Slider(
+                value = idx.toFloat(),
+                onValueChange = {
+                    if (playing) {
+                        resume = true
+                        playing = false
+                    }
+                    idx = it.roundToInt().coerceIn(0, steps.size)
+                },
+                onValueChangeFinished = {
+                    if (resume) {
+                        resume = false
+                        if (idx < steps.size) playing = true
+                    }
+                },
+                valueRange = 0f..steps.size.toFloat().coerceAtLeast(1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = Lavender,
+                    activeTrackColor = Lavender,
+                    inactiveTrackColor = pal.line,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Spacer(Modifier.weight(1f))
 
