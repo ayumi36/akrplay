@@ -23,6 +23,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -230,6 +231,11 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
     }
     BackHandler(enabled = true) { onClose() }
 
+    // Stepping back by exactly one move slides that move back (with its sound); bigger jumps just snap.
+    val prevIdx = remember { intArrayOf(0) }
+    val undoStep = if (prevIdx[0] == idx + 1) steps.getOrNull(idx) else null
+    SideEffect { prevIdx[0] = idx }
+
     val src = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -251,7 +257,7 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
 
             Spacer(Modifier.weight(1f))
 
-            val step = if (idx == 0) null else steps[idx - 1]
+            val step = if (idx == 0) null else steps.getOrNull(idx - 1)
             BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth()) {
                 ChessBoard(
                     fen = step?.fen ?: START_FEN,
@@ -263,13 +269,17 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     checkSq = step?.checkSq?.takeIf { it >= 0 },
                     onTap = {},
                     modifier = Modifier.fillMaxWidth(),
+                    undoFrom = undoStep?.from,
+                    undoTo = undoStep?.to,
                 )
             }
 
             Spacer(Modifier.height(18.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    if (step == null) "Start" else "Move $idx / ${steps.size} \u00B7 ${step.san}",
+                    if (steps.isEmpty()) "No moves to replay"
+                    else if (step == null) "Start"
+                    else "Move $idx / ${steps.size} \u00B7 ${step.san}",
                     color = pal.fg,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -313,8 +323,45 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = steps.isNotEmpty(),
             )
 
+            // One move at a time
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppButton(
+                    "\u2039  Prev",
+                    onClick = {
+                        playing = false
+                        if (idx > 0) idx--
+                    },
+                    modifier = Modifier.weight(1f),
+                    filled = false,
+                    enabled = idx > 0,
+                )
+                AppButton(
+                    "Next  \u203A",
+                    onClick = {
+                        playing = false
+                        if (idx < steps.size) idx++
+                    },
+                    modifier = Modifier.weight(1f),
+                    filled = false,
+                    enabled = idx < steps.size,
+                )
+            }
+
+            // Some move could not be read: say so instead of silently stopping short
+            if (steps.size < moves.size) {
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        "Couldn't read move ${steps.size + 1} (${moves[steps.size]}), replay ends at move ${steps.size}",
+                        color = pal.dim,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
             Spacer(Modifier.weight(1f))
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
