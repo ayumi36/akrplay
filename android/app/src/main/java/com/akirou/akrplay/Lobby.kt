@@ -268,7 +268,17 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
     val pal = LocalPal.current
     val done = remember(games) { games?.filter { it.over }?.sortedByDescending { it.u } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Text("History", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 14.dp))
+        Text("History", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+        Text(
+            when (done?.size) {
+                null -> "Your finished matches"
+                1 -> "1 finished match"
+                else -> "${done.size} finished matches"
+            },
+            color = pal.dim,
+            fontSize = 15.sp,
+            modifier = Modifier.padding(top = 2.dp, bottom = 16.dp),
+        )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (done == null) {
                 Text("Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.Center))
