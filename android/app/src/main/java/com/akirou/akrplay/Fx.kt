@@ -329,6 +329,7 @@ fun StatsCard(
     st: GameStats,
     onClose: () -> Unit,
     onBack: () -> Unit,
+    onReplay: (() -> Unit)? = null,
 ) {
     val pal = LocalPal.current
     val appear = remember { Animatable(0f) }
@@ -385,6 +386,10 @@ fun StatsCard(
             }
             Spacer(Modifier.height(20.dp))
             AppButton("Back to games", onBack, Modifier.fillMaxWidth())
+            if (onReplay != null && st.moves > 0) {
+                Spacer(Modifier.height(8.dp))
+                AppButton("Match replay", onReplay, Modifier.fillMaxWidth(), filled = false)
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 "Review board",
