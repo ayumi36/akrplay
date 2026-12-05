@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -132,6 +133,21 @@ private fun diffMove(old: CharArray?, nw: CharArray, from: Int?, to: Int?): Move
     return MoveAnim(from, to, q, capSq, capP, rf, rt, r)
 }
 
+// A four-point sparkle star.
+private fun DrawScope.drawStar(c: Offset, r: Float, color: Color) {
+    val path = Path()
+    val inner = r * 0.38f
+    for (i in 0 until 8) {
+        val a = (i * PI / 4 - PI / 2).toFloat()
+        val rad = if (i % 2 == 0) r else inner
+        val x = c.x + cos(a) * rad
+        val y = c.y + sin(a) * rad
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    drawPath(path, color)
+}
+
 // Undo of the move from -> to: the moved piece slides back, and a captured piece simply reappears under it.
 private fun diffUndo(old: CharArray?, nw: CharArray, from: Int?, to: Int?): MoveAnim? {
     if (old == null || from == null || to == null) return null
@@ -242,6 +258,16 @@ fun ChessBoard(
     val endOn = loserKing != null || winnerKing != null
     val end = remember { Animatable(if (endOn) 1f else 0f) }
     val glow = remember { Animatable(0f) }
+    val bloom = remember { Animatable(0f) }
+    // the winner's king keeps blooming stars: 0 -> 1 over and over
+    LaunchedEffect(winnerKing != null) {
+        if (winnerKing == null) return@LaunchedEffect
+        delay(900)
+        while (true) {
+            bloom.snapTo(0f)
+            bloom.animateTo(1f, tween(2000, easing = LinearEasing))
+        }
+    }
 
     LaunchedEffect(anim) {
         val a = anim ?: return@LaunchedEffect
@@ -370,14 +396,18 @@ fun ChessBoard(
                     drawLine(ac.copy(alpha = ev), Offset(px, py), Offset(px, py - sy * bl), bw, StrokeCap.Round)
                 }
             } else {
-                // eight sparkles orbit the winning king
-                for (k in 0 until 8) {
-                    val ang = k * (PI / 4).toFloat() + gv * 0.6f
-                    val rr = s * 0.52f
-                    drawCircle(
-                        ac.copy(alpha = 0.95f * ev),
-                        radius = s * (if (k % 2 == 0) 0.065f else 0.04f),
-                        center = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr),
+                // stars bloom out of the winning king: each ray keeps sending stars outward, growing then fading
+                val bv = bloom.value
+                for (k in 0 until 10) {
+                    val t = (bv + k / 10f) % 1f
+                    val ang = k * 2.399f
+                    val rr = s * (0.3f + 1.0f * t)
+                    val fade = if (t < 0.15f) t / 0.15f else (1f - t) / 0.85f
+                    val sz = s * (0.07f + 0.05f * (k % 3)) * (1.1f - 0.5f * t)
+                    drawStar(
+                        Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr),
+                        sz,
+                        ac.copy(alpha = (0.95f * ev * fade).coerceIn(0f, 1f)),
                     )
                 }
             }
