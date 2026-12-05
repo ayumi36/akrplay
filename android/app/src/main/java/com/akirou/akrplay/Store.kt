@@ -73,10 +73,22 @@ object Store {
 
     fun hasDp(): Boolean = dpVersion > 0 && dpFile.exists()
 
-    fun loadDp(): ImageBitmap? = try {
-        if (dpFile.exists()) BitmapFactory.decodeFile(dpFile.path)?.asImageBitmap() else null
-    } catch (e: Exception) {
-        null
+    // Decoded once per dpVersion: list cards call this every time they scroll into view,
+    // and decoding the file each time made scrolling lag.
+    private var dpCache: ImageBitmap? = null
+    private var dpCacheVer = -1
+
+    fun loadDp(): ImageBitmap? {
+        val v = dpVersion
+        if (v == dpCacheVer) return dpCache
+        val bmp = try {
+            if (dpFile.exists()) BitmapFactory.decodeFile(dpFile.path)?.asImageBitmap() else null
+        } catch (e: Exception) {
+            null
+        }
+        dpCache = bmp
+        dpCacheVer = v
+        return bmp
     }
 
     // Copies the picked image into app storage as a centered square, max about 512px.
