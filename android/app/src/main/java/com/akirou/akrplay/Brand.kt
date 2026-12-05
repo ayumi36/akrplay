@@ -253,12 +253,22 @@ fun PlayerRow(
     photo: String = "",
     label: String? = null,
     pieceFirst: Boolean? = null,
+    mirror: Boolean = false, // true = avatar on the right, name and side on the left (right-hand player)
 ) {
     val pal = LocalPal.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val avatarView: @Composable () -> Unit = {
         if (isAi) AiAvatar(ai, avatar) else if (other) PhotoAvatar(name, photo, avatar) else HumanAvatar(name, avatar)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f, fill = false)) {
+    }
+    Row(
+        modifier,
+        horizontalArrangement = if (mirror) androidx.compose.foundation.layout.Arrangement.End else androidx.compose.foundation.layout.Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!mirror) {
+            avatarView()
+            Spacer(Modifier.width(10.dp))
+        }
+        Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (mirror) Alignment.End else Alignment.Start) {
             Text(name, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -270,6 +280,10 @@ fun PlayerRow(
                     Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
                 }
             }
+        }
+        if (mirror) {
+            Spacer(Modifier.width(10.dp))
+            avatarView()
         }
     }
 }
