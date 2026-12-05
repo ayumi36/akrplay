@@ -2,6 +2,7 @@ package com.akirou.akrplay
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -293,6 +297,15 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     activeTrackColor = Lavender,
                     inactiveTrackColor = pal.line,
                 ),
+                thumb = {
+                    // purple filled circle with a bold white outline
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .background(Lavender, CircleShape)
+                            .border(3.dp, Color.White, CircleShape),
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
