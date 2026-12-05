@@ -276,7 +276,11 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 )
             }
             Spacer(Modifier.height(4.dp))
-            // Drag to scrub forward and backward like a video; playback pauses while dragging and resumes on release.
+            val trackColors = SliderDefaults.colors(
+                thumbColor = Lavender,
+                activeTrackColor = Lavender,
+                inactiveTrackColor = pal.line,
+            ) forward and backward like a video; playback pauses while dragging and resumes on release.
             Slider(
                 value = idx.toFloat(),
                 onValueChange = {
@@ -293,11 +297,11 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     }
                 },
                 valueRange = 0f..steps.size.toFloat().coerceAtLeast(1f),
-                colors = SliderDefaults.colors(
-                    thumbColor = Lavender,
-                    activeTrackColor = Lavender,
-                    inactiveTrackColor = pal.line,
-                ),
+                colors = trackColors,
+                track = { st ->
+                    // no gap around the thumb (that was the dark box)
+                    SliderDefaults.Track(sliderState = st, colors = trackColors, thumbTrackGapSize = 0.dp)
+                },
                 thumb = {
                     // purple filled circle with a bold white outline
                     Box(
