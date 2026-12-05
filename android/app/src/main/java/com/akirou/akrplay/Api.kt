@@ -51,6 +51,7 @@ data class GameView(
     val ajW: Boolean = false,
     val ajB: Boolean = false,
     val chat: List<String> = emptyList(),
+    val kind: String = "chess",
 )
 
 data class GameSummary(
@@ -70,6 +71,7 @@ data class GameSummary(
     val plW: Person = Person(),
     val plB: Person = Person(),
     val waiting: Boolean = false,
+    val kind: String = "chess",
 )
 
 data class GameToken(val token: String, val side: String, val game: GameView)
@@ -114,6 +116,7 @@ private fun JSONObject.toView(): GameView {
         ajW = (aj?.optInt("w") ?: 0) == 1,
         ajB = (aj?.optInt("b") ?: 0) == 1,
         chat = strings(optJSONArray("chat")),
+        kind = optString("kind").ifBlank { "chess" },
     )
 }
 
@@ -136,6 +139,7 @@ private fun JSONObject.toSummary(): GameSummary {
         plW = pl?.optJSONObject("w").toPerson(),
         plB = pl?.optJSONObject("b").toPerson(),
         waiting = optBoolean("waiting"),
+        kind = optString("kind").ifBlank { "chess" },
     )
 }
 
@@ -238,8 +242,9 @@ object Api {
         whiteAi: String = "",
         blackAi: String = "",
         ai: String = "",
+        kind: String = "chess",
     ): GameView {
-        val b = JSONObject().put("kind", "chess").put("side", side).put("name", name).put("pname", Store.playerName)
+        val b = JSONObject().put("kind", kind).put("side", side).put("name", name).put("pname", Store.playerName)
         when (mode) {
             "ava" -> b.put("mode", "ava").put("names", JSONObject().put("w", whiteAi).put("b", blackAi))
             "pvp" -> b.put("mode", "pvp")
