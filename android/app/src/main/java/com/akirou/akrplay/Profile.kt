@@ -107,9 +107,9 @@ private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
     val done = games.orEmpty().filter { it.over && it.mode != "ava" && (kind == "all" || it.kind == kind) }
     val won = done.count { (it.result == "1-0" && it.human == "w") || (it.result == "0-1" && it.human == "b") }
     val draws = done.count { it.result != "1-0" && it.result != "0-1" }
-    // Win rate = wins out of every game played, minus 1% for every draw.
-    // Whole numbers (hundredths of a percent, rounded down) so 79.99% never counts as 80%.
-    val bp = if (done.isEmpty()) 0 else (won * 10000 / done.size - draws * 100).coerceAtLeast(0)
+    // Win rate: a draw counts as a win but costs 1%, so 8 wins + 2 draws in 10 games = 100% - 2% = 98%.
+    // Losses are the only games that pull it down. Whole numbers (hundredths of a percent, rounded down).
+    val bp = if (done.isEmpty()) 0 else ((won + draws) * 10000 / done.size - draws * 100).coerceIn(0, 10000)
     val rate = if (done.isEmpty()) "\u2013" else "${bp / 100}%"
     val rateF = bp / 10000f
     val tier = when {
