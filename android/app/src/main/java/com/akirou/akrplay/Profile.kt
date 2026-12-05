@@ -31,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,11 +59,19 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
@@ -97,11 +107,11 @@ private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
     val done = games.orEmpty().filter { it.over && it.mode != "ava" && (kind == "all" || it.kind == kind) }
     val won = done.count { (it.result == "1-0" && it.human == "w") || (it.result == "0-1" && it.human == "b") }
     val draws = done.count { it.result != "1-0" && it.result != "0-1" }
-    // Win rate = wins out of every game played (draws count as not won).
-    val rate = if (done.isEmpty()) "\u2013" else "${won * 100 / done.size}%"
-    val rateF = if (done.isEmpty()) 0f else won.toFloat() / done.size
+    // Win rate = wins out of every game played, minus 1% for every draw.
     // Whole numbers (hundredths of a percent, rounded down) so 79.99% never counts as 80%.
-    val bp = if (done.isEmpty()) 0 else won * 10000 / done.size
+    val bp = if (done.isEmpty()) 0 else (won * 10000 / done.size - draws * 100).coerceAtLeast(0)
+    val rate = if (done.isEmpty()) "\u2013" else "${bp / 100}%"
+    val rateF = bp / 10000f
     val tier = when {
         bp < 5000 -> 1
         bp < 8000 -> 2
@@ -204,7 +214,7 @@ private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto:
                     Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .border(3.dp, Brush.linearGradient(listOf(Lavender, Lavender.copy(alpha = 0.35f), Lavender)), CircleShape)
+                        .border(3.dp, Lavender, CircleShape)
                         .padding(5.dp)
                         .clip(CircleShape),
                     contentAlignment = Alignment.Center,
@@ -267,6 +277,60 @@ private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto:
                     Text("ID: $playerId", color = pal.fg.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1)
                     Spacer(Modifier.width(5.dp))
                     AkIcon("copy", pal.dim, 14.dp)
+                }
+            }
+        }
+    }
+}
+
+// Game filter popup: a rounded card under the pill, selected game highlighted with a check.
+@Composable
+private fun FilterPopup(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val pal = LocalPal.current
+    val dark = isDarkTheme()
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val pos = remember(gap) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset = IntOffset(anchorBounds.right - popupContentSize.width, anchorBounds.bottom + gap)
+        }
+    }
+    val shape = RoundedCornerShape(22.dp)
+    Popup(popupPositionProvider = pos, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        Column(
+            Modifier
+                .width(210.dp)
+                .clip(shape)
+                .background(pal.bg)
+                .background(Lavender.copy(alpha = if (dark) 0.14f else 0.07f))
+                .border(1.dp, Lavender.copy(alpha = 0.4f), shape)
+                .padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            GameFilters.forEach { (key, label) ->
+                val on = key == selected
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (on) Lavender.copy(alpha = 0.18f) else Color.Transparent)
+                        .noRipple { onPick(key) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        label,
+                        color = if (on) Lavender else pal.fg,
+                        fontSize = 15.sp,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (on) AkIcon("check", Lavender, 18.dp, stroke = 2.4f)
                 }
             }
         }
@@ -392,6 +456,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
     val ctx = LocalContext.current
     var filter by remember { mutableStateOf("all") }
     var menu by remember { mutableStateOf(false) }
+    var confirmOut by remember { mutableStateOf(false) }
     val total = remember(games) { statsOf(games, "all") }
     val st = remember(games, filter) { statsOf(games, filter) }
     val uid = AuthRepo.auth.currentUser?.uid.orEmpty()
@@ -435,16 +500,15 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                             Spacer(Modifier.width(6.dp))
                             AkIcon("chevron", pal.dim, 16.dp, Modifier.rotate(90f))
                         }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(pal.bg)) {
-                            GameFilters.forEach { (key, label) ->
-                                DropdownMenuItem(
-                                    text = { Text(label, color = if (key == filter) Lavender else pal.fg) },
-                                    onClick = {
-                                        filter = key
-                                        menu = false
-                                    },
-                                )
-                            }
+                        if (menu) {
+                            FilterPopup(
+                                selected = filter,
+                                onPick = {
+                                    filter = it
+                                    menu = false
+                                },
+                                onDismiss = { menu = false },
+                            )
                         }
                     }
                 }
@@ -515,7 +579,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                         .clip(outShape)
                         .background(red.copy(alpha = 0.12f))
                         .border(1.dp, red.copy(alpha = 0.4f), outShape)
-                        .noRipple(onDisconnect)
+                        .noRipple { confirmOut = true }
                         .padding(horizontal = 20.dp, vertical = 15.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
@@ -535,6 +599,22 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
     }
 
     if (nameSheet) NameSheet(onDismiss = { nameSheet = false })
+
+    if (confirmOut) {
+        AlertDialog(
+            onDismissRequest = { confirmOut = false },
+            containerColor = pal.bg,
+            title = { Text("Sign out?", color = pal.fg, fontWeight = FontWeight.Bold) },
+            text = { Text("You will need to sign in again to play.", color = pal.dim) },
+            confirmButton = {
+                AppButton("Sign out", onClick = {
+                    confirmOut = false
+                    onDisconnect()
+                })
+            },
+            dismissButton = { TextButton(onClick = { confirmOut = false }) { Text("Cancel", color = pal.dim) } },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
