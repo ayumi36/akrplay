@@ -279,7 +279,6 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, s
                     drawLine(tint, Offset(4f, 6f), Offset(20f, 6f), w, StrokeCap.Round)
                     drawLine(tint, Offset(4f, 12f), Offset(20f, 12f), w, StrokeCap.Round)
                     drawLine(tint, Offset(4f, 18f), Offset(20f, 18f), w, StrokeCap.Round)
-                    drawCircle(Color.Transparent, 2.6f, Offset(15f, 6f))
                     drawCircle(tint, 2.6f, Offset(15f, 6f))
                     drawCircle(tint, 2.6f, Offset(8.5f, 12f))
                     drawCircle(tint, 2.6f, Offset(14f, 18f))
