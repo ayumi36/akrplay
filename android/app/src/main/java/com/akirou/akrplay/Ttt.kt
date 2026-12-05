@@ -1,6 +1,10 @@
 package com.akirou.akrplay
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -270,6 +274,23 @@ private fun Dp.fitSp(): TextUnit = with(LocalDensity.current) { this@fitSp.toSp(
 @Composable
 fun TttHeroCard(onClick: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
+    // If res/drawable-nodpi/ttt_card.webp exists it is used as the card image (same as chess_card);
+    // otherwise the card art below is drawn in code.
+    val ctx = LocalContext.current
+    val res = remember { ctx.resources.getIdentifier("ttt_card", "drawable", ctx.packageName) }
+    if (res != 0) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .softShadow(18.dp, shape)
+                .clip(shape)
+                .clickable(onClick = onClick),
+        ) {
+            Image(painterResource(res), contentDescription = "Tic-Tac-Toe", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        return
+    }
     val ink = Color(0xFF0F3D3A)
     val mid = Color(0xFF1FA39A)
     BoxWithConstraints(
@@ -284,7 +305,7 @@ fun TttHeroCard(onClick: () -> Unit) {
         val w = maxWidth
         val h = maxHeight
         Column(Modifier.align(Alignment.CenterStart).padding(start = w * 0.055f).fillMaxWidth(0.52f)) {
-            Text("Tic-Tac-Toe", fontSize = (h * 0.20f).fitSp(), fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
+            Text("Tic-Tac-Toe", fontSize = (h * 0.15f).fitSp(), fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1, softWrap = false)
             Text("Quick 3\u00D73 duel", fontSize = (h * 0.062f).fitSp(), color = Color(0xFF1B6F69), fontWeight = FontWeight.Medium, maxLines = 1)
             Spacer(Modifier.height(h * 0.06f))
             Row(horizontalArrangement = Arrangement.spacedBy(w * 0.012f)) {
