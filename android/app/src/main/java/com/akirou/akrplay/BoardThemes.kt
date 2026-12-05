@@ -119,7 +119,7 @@ object BoardThemes {
             whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
             hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "image", frameRes = R.drawable.board_frame_slate,
             insets = listOf(0.0618f, 0.0602f, 0.0919f, 0.0886f), frameCorner = 0.028f,
-            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), winStyle = "brackets", frameScale = 0.7f,
+            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), frameScale = 0.7f,
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
