@@ -1,0 +1,299 @@
+package com.akirou.akrplay
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+// ---------- Rebuilds every position of a finished game from its SAN move list ----------
+
+const val START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+class ReplayStep(val fen: String, val from: Int, val to: Int, val san: String, val checkSq: Int)
+
+private class Mv(val from: Int, val to: Int, val promo: Char?, val castle: Boolean)
+
+private fun placement(b: CharArray): String {
+    val sb = StringBuilder()
+    for (r in 7 downTo 0) {
+        var e = 0
+        for (c in 0 until 8) {
+            val p = b[r * 8 + c]
+            if (p == ' ') {
+                e++
+            } else {
+                if (e > 0) {
+                    sb.append(e)
+                    e = 0
+                }
+                sb.append(p)
+            }
+        }
+        if (e > 0) sb.append(e)
+        if (r > 0) sb.append('/')
+    }
+    return sb.toString()
+}
+
+private fun clearPath(b: CharArray, from: Int, to: Int): Boolean {
+    val sc = Integer.signum((to and 7) - (from and 7))
+    val sr = Integer.signum((to shr 3) - (from shr 3))
+    var c = (from and 7) + sc
+    var r = (from shr 3) + sr
+    while (c != (to and 7) || r != (to shr 3)) {
+        if (b[r * 8 + c] != ' ') return false
+        c += sc
+        r += sr
+    }
+    return true
+}
+
+// Can the piece on `from` attack the square `to` (pawns: diagonal only)?
+private fun reaches(b: CharArray, from: Int, to: Int): Boolean {
+    val p = b[from]
+    if (p == ' ' || from == to) return false
+    val dc = (to and 7) - (from and 7)
+    val dr = (to shr 3) - (from shr 3)
+    return when (p.uppercaseChar()) {
+        'N' -> (abs(dc) == 1 && abs(dr) == 2) || (abs(dc) == 2 && abs(dr) == 1)
+        'K' -> abs(dc) <= 1 && abs(dr) <= 1
+        'P' -> abs(dc) == 1 && dr == (if (p.isUpperCase()) 1 else -1)
+        'B' -> abs(dc) == abs(dr) && clearPath(b, from, to)
+        'R' -> (dc == 0 || dr == 0) && clearPath(b, from, to)
+        'Q' -> (abs(dc) == abs(dr) || dc == 0 || dr == 0) && clearPath(b, from, to)
+        else -> false
+    }
+}
+
+private fun inCheck(b: CharArray, white: Boolean): Boolean {
+    val k = b.indexOf(if (white) 'K' else 'k')
+    if (k < 0) return false
+    for (i in 0 until 64) {
+        val p = b[i]
+        if (p != ' ' && p.isUpperCase() != white && reaches(b, i, k)) return true
+    }
+    return false
+}
+
+private fun resolve(b: CharArray, white: Boolean, raw: String): Mv? {
+    val s = raw.trim().trimEnd('+', '#', '!', '?')
+    if (s.isEmpty()) return null
+    val rank = if (white) 0 else 56
+    if (s.startsWith("O-O-O") || s.startsWith("0-0-0")) return Mv(rank + 4, rank + 2, null, true)
+    if (s.startsWith("O-O") || s.startsWith("0-0")) return Mv(rank + 4, rank + 6, null, true)
+
+    val piece = if (s[0] in "KQRBN") s[0] else 'P'
+    var body = if (piece != 'P') s.substring(1) else s
+    var promo: Char? = null
+    val eq = body.indexOf('=')
+    if (eq >= 0) {
+        promo = body.getOrNull(eq + 1)
+        body = body.substring(0, eq)
+    } else if (piece == 'P' && body.length >= 3 && body.last() in "QRBN") {
+        promo = body.last()
+        body = body.dropLast(1)
+    }
+    body = body.replace("x", "").replace("-", "").replace(":", "")
+    if (body.length < 2) return null
+    if (body[body.length - 2] !in 'a'..'h' || body.last() !in '1'..'8') return null
+    val to = uciSq(body, body.length - 2)
+    val dis = body.dropLast(2)
+
+    if (piece == 'P') {
+        val me = if (white) 'P' else 'p'
+        val dir = if (white) 8 else -8
+        if (dis.isNotEmpty()) {
+            if (dis[0] !in 'a'..'h') return null
+            val fr = (to shr 3) - (if (white) 1 else -1)
+            if (fr !in 0..7) return null
+            val from = fr * 8 + (dis[0] - 'a')
+            return if (b[from] == me) Mv(from, to, promo, false) else null
+        }
+        val f1 = to - dir
+        if (f1 in 0..63 && b[f1] == me) return Mv(f1, to, promo, false)
+        val f2 = to - 2 * dir
+        if (f2 in 0..63 && b[f2] == me) return Mv(f2, to, promo, false)
+        return null
+    }
+
+    val me = if (white) piece else piece.lowercaseChar()
+    val tp = b[to]
+    if (tp != ' ' && tp.isUpperCase() == white) return null
+    for (i in 0 until 64) {
+        if (b[i] != me) continue
+        val okFile = dis.none { it in 'a'..'h' && (i and 7) != it - 'a' }
+        val okRank = dis.none { it in '1'..'8' && (i shr 3) != it - '1' }
+        if (!okFile || !okRank) continue
+        if (!reaches(b, i, to)) continue
+        val t = b.copyOf()
+        t[to] = me
+        t[i] = ' '
+        if (inCheck(t, white)) continue
+        return Mv(i, to, null, false)
+    }
+    return null
+}
+
+private fun applyMv(b: CharArray, white: Boolean, m: Mv) {
+    if (m.castle) {
+        val rank = m.from and 56
+        val king = b[m.from]
+        b[m.from] = ' '
+        b[m.to] = king
+        if ((m.to and 7) == 6) {
+            b[rank + 5] = b[rank + 7]
+            b[rank + 7] = ' '
+        } else {
+            b[rank + 3] = b[rank]
+            b[rank] = ' '
+        }
+        return
+    }
+    val p = b[m.from]
+    val emptyTarget = b[m.to] == ' '
+    if (p.uppercaseChar() == 'P' && emptyTarget && (m.from and 7) != (m.to and 7)) {
+        b[(m.from and 56) or (m.to and 7)] = ' ' // en passant
+    }
+    b[m.from] = ' '
+    val pr = m.promo
+    b[m.to] = if (pr != null) (if (white) pr.uppercaseChar() else pr.lowercaseChar()) else p
+}
+
+// One step per half-move. Stops early (returns what it has) if a move can't be understood.
+fun buildReplay(moves: List<String>): List<ReplayStep> {
+    val out = ArrayList<ReplayStep>()
+    val b = parseFen(START_FEN)
+    var white = true
+    for (san in moves) {
+        val m = resolve(b, white, san) ?: break
+        applyMv(b, white, m)
+        white = !white
+        val chk = if (san.endsWith("+") || san.endsWith("#")) b.indexOf(if (white) 'K' else 'k') else -1
+        out.add(ReplayStep(placement(b) + (if (white) " w" else " b"), m.from, m.to, san, chk))
+    }
+    return out
+}
+
+// ---------- Full-screen fast replay ----------
+
+@Composable
+fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) {
+    val pal = LocalPal.current
+    val steps = remember(moves) { buildReplay(moves) }
+    var idx by remember { mutableStateOf(0) }
+    var playing by remember { mutableStateOf(true) }
+    var fast by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playing, fast) {
+        if (!playing) return@LaunchedEffect
+        while (idx < steps.size) {
+            delay(if (fast) 220L else 450L)
+            idx++
+        }
+        playing = false
+    }
+    BackHandler(enabled = true) { onClose() }
+
+    val src = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(pal.bg)
+            .clickable(interactionSource = src, indication = null, onClick = {}),
+    ) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Match replay",
+                    color = pal.fg,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Chip(if (fast) "2x" else "1x", fast) { fast = !fast }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            val step = if (idx == 0) null else steps[idx - 1]
+            BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth()) {
+                ChessBoard(
+                    fen = step?.fen ?: START_FEN,
+                    humanWhite = humanWhite,
+                    targets = emptySet(),
+                    selected = null,
+                    lastFrom = step?.from,
+                    lastTo = step?.to,
+                    checkSq = step?.checkSq?.takeIf { it >= 0 },
+                    onTap = {},
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    if (step == null) "Start" else "Move $idx / ${steps.size} \u00B7 ${step.san}",
+                    color = pal.fg,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            val frac = if (steps.isEmpty()) 0f else idx.toFloat() / steps.size
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(pal.line)) {
+                Box(Modifier.fillMaxWidth(frac).height(4.dp).background(Lavender))
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppButton(
+                    if (playing) "Pause" else if (idx >= steps.size) "Replay" else "Play",
+                    onClick = {
+                        if (!playing && idx >= steps.size) idx = 0
+                        playing = !playing
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                AppButton(
+                    "Restart",
+                    onClick = {
+                        idx = 0
+                        playing = true
+                    },
+                    modifier = Modifier.weight(1f),
+                    filled = false,
+                )
+                AppButton("Close", onClick = onClose, modifier = Modifier.weight(1f), filled = false)
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
