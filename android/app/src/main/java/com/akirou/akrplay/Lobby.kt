@@ -36,6 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -277,9 +281,23 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
             },
             color = pal.dim,
             fontSize = 15.sp,
-            modifier = Modifier.padding(top = 2.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = 2.dp, bottom = 0.dp),
         )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // Cards fade out under the header instead of being cut off by a hard edge.
+        val fadeH = 24.dp
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fadeH.toPx()),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+        ) {
             if (done == null) {
                 Text("Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.Center))
             } else if (done.isEmpty()) {
@@ -291,7 +309,7 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 120.dp),
+                    contentPadding = PaddingValues(top = fadeH, bottom = 120.dp),
                 ) {
                     items(done, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
                 }
