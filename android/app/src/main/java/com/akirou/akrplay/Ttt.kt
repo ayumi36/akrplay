@@ -1,6 +1,10 @@
 package com.akirou.akrplay
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -75,18 +79,37 @@ private fun tttWinLine(b: String): List<Int>? {
     return null
 }
 
-private fun DrawScope.drawX(c: Offset, r: Float, th: BoardTheme) {
+// p is the draw-on progress 0..1: the X is pen-stroked as two lines, the O sweeps around like a pen circle.
+private fun DrawScope.drawX(c: Offset, r: Float, th: BoardTheme, p: Float = 1f) {
     val w = r * 0.5f
+    val p1 = (p * 2f).coerceIn(0f, 1f)
+    val p2 = (p * 2f - 1f).coerceIn(0f, 1f)
     for ((col, sw) in listOf(th.whiteEdge to w * 1.55f, th.whiteFill to w)) {
-        drawLine(col, Offset(c.x - r, c.y - r), Offset(c.x + r, c.y + r), sw, StrokeCap.Round)
-        drawLine(col, Offset(c.x + r, c.y - r), Offset(c.x - r, c.y + r), sw, StrokeCap.Round)
+        if (p1 > 0f) {
+            val a = Offset(c.x - r, c.y - r)
+            val b = Offset(c.x + r, c.y + r)
+            drawLine(col, a, Offset(a.x + (b.x - a.x) * p1, a.y + (b.y - a.y) * p1), sw, StrokeCap.Round)
+        }
+        if (p2 > 0f) {
+            val a = Offset(c.x + r, c.y - r)
+            val b = Offset(c.x - r, c.y + r)
+            drawLine(col, a, Offset(a.x + (b.x - a.x) * p2, a.y + (b.y - a.y) * p2), sw, StrokeCap.Round)
+        }
     }
 }
 
-private fun DrawScope.drawO(c: Offset, r: Float, th: BoardTheme) {
+private fun DrawScope.drawO(c: Offset, r: Float, th: BoardTheme, p: Float = 1f) {
     val w = r * 0.5f
-    drawCircle(th.whiteEdge, r, c, style = Stroke(w * 1.55f))
-    drawCircle(th.accent, r, c, style = Stroke(w))
+    if (p >= 1f) {
+        drawCircle(th.whiteEdge, r, c, style = Stroke(w * 1.55f))
+        drawCircle(th.accent, r, c, style = Stroke(w))
+        return
+    }
+    if (p <= 0f) return
+    val tl = Offset(c.x - r, c.y - r)
+    val sz = Size(r * 2f, r * 2f)
+    drawArc(th.whiteEdge, -90f, 360f * p, false, tl, sz, style = Stroke(w * 1.55f, cap = StrokeCap.Round))
+    drawArc(th.accent, -90f, 360f * p, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
 }
 
 // The 3x3 board, painted with the player's chosen board theme. onTap gets the cell index 0..8.
@@ -97,6 +120,21 @@ fun TttBoard(fen: String, legal: List<String>, lastCell: Int?, onTap: (Int) -> U
     val win = tttWinLine(board)
     val hints = legal.mapNotNull { it.toIntOrNull()?.minus(1) }.toSet()
     val tap by rememberUpdatedState(onTap)
+    // Draw-on animation: only marks that newly appear get animated (not ones already on the board).
+    val prog = remember { List(9) { Animatable(1f) } }
+    var prevBoard by remember { mutableStateOf(board) }
+    LaunchedEffect(board) {
+        val fresh = (0..8).filter { prevBoard[it] == '.' && board[it] != '.' }
+        prevBoard = board
+        if (fresh.size in 1..2) {
+            for (i in fresh) {
+                launch {
+                    prog[i].snapTo(0f)
+                    prog[i].animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+                }
+            }
+        }
+    }
     Canvas(
         modifier
             .aspectRatio(1f)
@@ -124,8 +162,8 @@ fun TttBoard(fen: String, legal: List<String>, lastCell: Int?, onTap: (Int) -> U
         for (i in 0..8) {
             val ctr = Offset((i % 3) * s + s / 2f, (i / 3) * s + s / 2f)
             when (board[i]) {
-                'x' -> drawX(ctr, s * 0.24f, th)
-                'o' -> drawO(ctr, s * 0.24f, th)
+                'x' -> drawX(ctr, s * 0.24f, th, prog[i].value)
+                'o' -> drawO(ctr, s * 0.24f, th, prog[i].value)
                 else -> if (i in hints) drawCircle(th.hint.copy(alpha = 0.28f), s * 0.07f, ctr)
             }
         }
