@@ -72,7 +72,7 @@ fun Root() {
                 openId = null
                 chessOpen = false
                 tttOpen = false
-                appearance = false
+                createOpen = false
                 tab = 0
                 games = null
             }
