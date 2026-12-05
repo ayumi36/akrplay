@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -232,6 +233,7 @@ fun ChessBoard(
     dim: Boolean = false,
     undoFrom: Int? = null,
     undoTo: Int? = null,
+    loserStyle: String = "grave",
 ) {
     val measurer = rememberTextMeasurer()
     val board = remember(fen) { parseFen(fen) }
@@ -259,9 +261,9 @@ fun ChessBoard(
     val end = remember { Animatable(if (endOn) 1f else 0f) }
     val glow = remember { Animatable(0f) }
     val bloom = remember { Animatable(0f) }
-    // the winner's king keeps blooming stars: 0 -> 1 over and over
-    LaunchedEffect(winnerKing != null) {
-        if (winnerKing == null) return@LaunchedEffect
+    // the winner's king blooms stars, the loser's square waves a flag; both need a steady 0 -> 1 clock
+    LaunchedEffect(winnerKing != null, loserKing != null) {
+        if (winnerKing == null && loserKing == null) return@LaunchedEffect
         delay(900)
         while (true) {
             bloom.snapTo(0f)
@@ -428,10 +430,15 @@ fun ChessBoard(
             var al = 1f
             var sc = 1f
             if (sq == loserKing) {
-                // the losing king stays upright, but sinks a little, shrinks and fades
-                cy += s * 0.06f * ev
-                sc = 1f - 0.12f * ev
-                al = 1f - 0.5f * ev
+                if (loserStyle == "flag") {
+                    // resigned: the king stays put, a little dimmer, next to a white flag
+                    al = 1f - 0.35f * ev
+                } else {
+                    // checkmated: the king sinks into the ground as a gravestone rises
+                    cy += s * 0.2f * ev
+                    sc = 1f - 0.2f * ev
+                    al = 1f - ev
+                }
             }
             drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, sc, rot)
         }
@@ -457,14 +464,54 @@ fun ChessBoard(
             )
         }
 
-        // the losing king's square: a soft red tint and a red cross drawn over the faded king
+        // the losing king's square: a white flag (resign) or a gravestone (checkmate and everything else)
         if (loserKing != null && ev > 0f) {
             val c = Offset(cxOf(loserKing), cyOf(loserKing))
-            val red = th.check
-            drawRect(red.copy(alpha = 0.20f * ev), Offset(c.x - s / 2f, c.y - s / 2f), Size(s + 0.5f, s + 0.5f))
-            val d = s * 0.28f * ev
-            drawLine(red.copy(alpha = 0.95f * ev), Offset(c.x - d, c.y - d), Offset(c.x + d, c.y + d), s * 0.09f, StrokeCap.Round)
-            drawLine(red.copy(alpha = 0.95f * ev), Offset(c.x - d, c.y + d), Offset(c.x + d, c.y - d), s * 0.09f, StrokeCap.Round)
+            val bv = bloom.value
+            if (loserStyle == "flag") {
+                val baseY = c.y + s * 0.38f
+                val px = c.x - s * 0.30f
+                val topY = baseY - s * 0.78f * ev
+                drawLine(Color(0xFFD9DEE3).copy(alpha = ev), Offset(px, baseY), Offset(px, topY), s * 0.04f, StrokeCap.Round)
+                val fw = s * 0.42f
+                val fh = s * 0.22f
+                val n = 8
+                val flag = Path()
+                for (i in 0..n) {
+                    val u = i / n.toFloat()
+                    val y = topY + sin((u - bv * 2f) * 2f * PI.toFloat()) * s * 0.03f * u
+                    if (i == 0) flag.moveTo(px + u * fw, y) else flag.lineTo(px + u * fw, y)
+                }
+                for (i in n downTo 0) {
+                    val u = i / n.toFloat()
+                    val y = topY + fh + sin((u - bv * 2f) * 2f * PI.toFloat()) * s * 0.03f * u
+                    flag.lineTo(px + u * fw, y)
+                }
+                flag.close()
+                drawPath(flag, Color.White.copy(alpha = 0.95f * ev))
+                drawPath(flag, Color(0xFF9AA3AB).copy(alpha = ev), style = Stroke(width = s * 0.015f))
+            } else {
+                val rise = (1f - ev) * s * 0.3f
+                val gw = s * 0.46f
+                val baseY = c.y + s * 0.36f + rise
+                val topY = baseY - s * 0.64f
+                val lft = c.x - gw / 2f
+                val rgt = c.x + gw / 2f
+                val stone = Path().apply {
+                    moveTo(lft, baseY)
+                    lineTo(lft, topY + gw / 2f)
+                    arcTo(Rect(lft, topY, rgt, topY + gw), 180f, 180f, false)
+                    lineTo(rgt, baseY)
+                    close()
+                }
+                drawOval(Color.Black.copy(alpha = 0.30f * ev), Offset(c.x - s * 0.32f, baseY - s * 0.04f), Size(s * 0.64f, s * 0.12f))
+                drawPath(stone, Color(0xFFA9B1B8).copy(alpha = ev))
+                drawPath(stone, Color(0xFF55616B).copy(alpha = ev), style = Stroke(width = s * 0.03f))
+                val cr = Color(0xFF55616B).copy(alpha = ev)
+                val cy2 = topY + gw * 0.55f
+                drawLine(cr, Offset(c.x, cy2 - s * 0.12f), Offset(c.x, cy2 + s * 0.14f), s * 0.045f, StrokeCap.Round)
+                drawLine(cr, Offset(c.x - s * 0.08f, cy2 - s * 0.05f), Offset(c.x + s * 0.08f, cy2 - s * 0.05f), s * 0.045f, StrokeCap.Round)
+            }
         }
 
         // capture particle burst
