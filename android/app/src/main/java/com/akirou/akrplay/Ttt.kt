@@ -106,10 +106,13 @@ fun TttBoard(fen: String, legal: List<String>, lastCell: Int?, onTap: (Int) -> U
             },
     ) {
         val s = size.width / 3f
-        for (i in 0..8) {
-            val r = i / 3
-            val c = i % 3
-            drawRect(if ((r + c) % 2 == 0) th.light else th.dark, Offset(c * s, r * s), Size(s, s))
+        // One flat surface with a classic # grid instead of chess-style alternating squares.
+        drawRect(androidx.compose.ui.graphics.lerp(th.light, th.dark, 0.45f), Offset.Zero, size)
+        val lineCol = androidx.compose.ui.graphics.lerp(th.dark, Color.Black, 0.35f)
+        val pad = s * 0.08f
+        for (k in 1..2) {
+            drawLine(lineCol, Offset(k * s, pad), Offset(k * s, size.height - pad), s * 0.05f, StrokeCap.Round)
+            drawLine(lineCol, Offset(pad, k * s), Offset(size.width - pad, k * s), s * 0.05f, StrokeCap.Round)
         }
         if (lastCell != null && lastCell in 0..8) {
             drawRect(th.hl.copy(alpha = 0.35f), Offset((lastCell % 3) * s, (lastCell / 3) * s), Size(s, s))
