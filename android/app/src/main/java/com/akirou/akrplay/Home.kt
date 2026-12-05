@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,6 +81,113 @@ fun Pill(text: String, filled: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+// Outcome color for a finished game: win = mint, loss = rose, draw = amber. Null while it is still live.
+@Composable
+private fun outcomeTone(g: GameSummary): Color? {
+    if (!g.over) return null
+    val dark = isDarkTheme()
+    val decisive = g.result == "1-0" || g.result == "0-1"
+    val won = (g.result == "1-0" && g.human == "w") || (g.result == "0-1" && g.human == "b")
+    return when {
+        !decisive -> if (dark) Color(0xFFFFC86B) else Color(0xFFC98A12)
+        won -> if (dark) Color(0xFF5BE3AE) else Color(0xFF16A06B)
+        else -> if (dark) Color(0xFFFF8CA3) else Color(0xFFE0446A)
+    }
+}
+
+@Composable
+fun VsBadge() {
+    val pal = LocalPal.current
+    Box(
+        Modifier
+            .padding(horizontal = 8.dp)
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(Lavender.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("vs", color = pal.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun StatusChip(text: String, tone: Color?, live: Boolean, modifier: Modifier = Modifier) {
+    val pal = LocalPal.current
+    val c = tone ?: Lavender
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(if (live) Lavender else c.copy(alpha = 0.16f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!live) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(c))
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(
+            text,
+            color = if (live) Color.Black else if (tone != null) c else pal.fg,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+// One match card: accent bar + title + time, the two players on a tinted panel, then result chip and move count.
+@Composable
+fun MatchCardFrame(
+    title: String,
+    time: String,
+    moves: String,
+    status: String,
+    tone: Color?,
+    live: Boolean,
+    onClick: () -> Unit,
+    players: @Composable RowScope.() -> Unit,
+) {
+    val pal = LocalPal.current
+    val dark = isDarkTheme()
+    val shape = RoundedCornerShape(24.dp)
+    val accent = tone ?: Lavender
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .glass(shape)
+            .then(if (live) Modifier.border(1.5.dp, Lavender.copy(alpha = 0.8f), shape) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(4.dp).height(18.dp).clip(CircleShape).background(accent))
+            Spacer(Modifier.width(10.dp))
+            Text(title, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (time.isNotBlank()) {
+                Spacer(Modifier.width(8.dp))
+                Text(time, color = pal.dim, fontSize = 12.sp, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Lavender.copy(alpha = if (dark) 0.12f else 0.09f))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = players,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusChip(status, tone, live, Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(10.dp))
+            Text(moves, color = pal.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 @Composable
 fun GameCard(g: GameSummary, onClick: () -> Unit) {
     if (g.mode == "ava") {
@@ -100,30 +208,18 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         mine -> "Your move"
         else -> "$aiName's move"
     }
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(pal.soft)
-            .border(1.dp, if (mine) Lavender.copy(alpha = 0.7f) else pal.line, shape)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
+    MatchCardFrame(
+        title = g.name,
+        time = ago(g.u),
+        moves = "${g.n} moves",
+        status = status,
+        tone = outcomeTone(g),
+        live = mine,
+        onClick = onClick,
     ) {
-        Text(g.name, color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null, pieceFirst = if (g.kind == "checkers") humanWhite else null)
-            Text("vs", color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp))
-            PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null, pieceFirst = if (g.kind == "checkers") !humanWhite else null)
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Pill(status, filled = mine, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(10.dp))
-            val meta = listOf("${g.n} moves", ago(g.u)).filter { it.isNotBlank() }.joinToString(" \u00B7 ")
-            Text(meta, color = pal.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null, pieceFirst = if (g.kind == "checkers") humanWhite else null)
+        VsBadge()
+        PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null, pieceFirst = if (g.kind == "checkers") !humanWhite else null)
     }
 }
 
