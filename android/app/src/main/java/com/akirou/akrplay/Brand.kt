@@ -249,6 +249,7 @@ fun PlayerRow(
     avatar: Dp = 42.dp,
     other: Boolean = false,
     photo: String = "",
+    label: String? = null,
 ) {
     val pal = LocalPal.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +261,7 @@ fun PlayerRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SideDot(white)
                 Spacer(Modifier.width(5.dp))
-                Text(if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
+                Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
             }
         }
     }
