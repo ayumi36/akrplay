@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root() {
     val pal = LocalPal.current
+    val pageBg = rememberPageBg()
     var openId by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(0) }
     var chessOpen by remember { mutableStateOf(false) }
@@ -140,7 +141,8 @@ fun Root() {
         openId != null || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
     }
-    Box(Modifier.fillMaxSize().background(pal.bg).then(barsPad)) {
+    // Every screen except the live game sits on the same lavender page tint as the Profile.
+    Box(Modifier.fillMaxSize().background(if (openId != null) pal.bg else pageBg).then(barsPad)) {
         val open = openId
         when {
             open != null -> {
