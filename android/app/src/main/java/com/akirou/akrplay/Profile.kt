@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
@@ -186,16 +188,10 @@ private fun ProfileHero(res: Int, modifier: Modifier) {
 private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
-    val shape = RoundedCornerShape(26.dp)
-    // Drawn glass card (no picture), with a faint accent wash from the left.
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .background(Brush.horizontalGradient(listOf(Lavender.copy(alpha = 0.16f), Color.Transparent))),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(88.dp)) {
+    // No card behind the identity block: avatar, name, games played and ID sit straight on the hero art.
+    Box(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(112.dp)) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -203,13 +199,15 @@ private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto:
                         .border(3.dp, Brush.linearGradient(listOf(Lavender, Lavender.copy(alpha = 0.35f), Lavender)), CircleShape)
                         .padding(5.dp)
                         .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    HumanAvatar(Store.playerName, 72.dp)
+                    // Circle crop so the photo fills the ring evenly with no clipped corners.
+                    HumanAvatar(Store.playerName, 102.dp, circle = true)
                 }
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .size(32.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(Color.White)
                         .padding(2.dp)
@@ -281,6 +279,36 @@ private fun StatTile(icon: String, label: String, value: String, modifier: Modif
     }
 }
 
+// Trophy art with its transparent margins trimmed off, so the gap above it can match the gap below the bar.
+@Composable
+private fun TrimmedImage(res: Int, modifier: Modifier) {
+    val bmp = ImageBitmap.imageResource(res)
+    val trimmed = remember(res) {
+        val src = bmp.asAndroidBitmap()
+        val w = src.width
+        val h = src.height
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        var minX = w
+        var minY = h
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                if ((px[y * w + x] ushr 24) > 24) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) bmp
+        else android.graphics.Bitmap.createBitmap(src, minX, minY, maxX - minX + 1, maxY - minY + 1).asImageBitmap()
+    }
+    Image(bitmap = trimmed, contentDescription = null, modifier = modifier, contentScale = ContentScale.Fit)
+}
+
 @Composable
 private fun WinRateCard(rate: String, frac: Float, tier: Int, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
@@ -295,18 +323,20 @@ private fun WinRateCard(rate: String, frac: Float, tier: Int, modifier: Modifier
     )
     val shown by animateFloatAsState(frac.coerceIn(0f, 1f), label = "winRate")
     Column(
-        modifier.glass(RoundedCornerShape(24.dp)).padding(bottom = 14.dp),
+        // Same 16dp above the trophy and below the bar.
+        modifier.glass(RoundedCornerShape(24.dp)).padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, start = 6.dp, end = 6.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
             if (trophy != 0) {
-                Image(painterResource(trophy), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                TrimmedImage(trophy, Modifier.fillMaxSize())
             } else {
                 AkIcon("trophy", Lavender, 64.dp, stroke = 1.6f)
             }
         }
+        Spacer(Modifier.height(8.dp))
         Text("Win Rate", color = pal.dim, fontSize = 14.sp)
-        Text(rate, color = pal.fg, fontSize = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(rate, color = pal.fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier
@@ -444,7 +474,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                 Spacer(Modifier.height(24.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AkIcon("gear", Lavender, 24.dp)
+                    AkIcon("sliders", Lavender, 24.dp)
                     Spacer(Modifier.width(12.dp))
                     Text("Settings", color = pal.fg, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 }
