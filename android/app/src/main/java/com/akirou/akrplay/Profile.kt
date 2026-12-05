@@ -17,20 +17,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,10 +67,9 @@ import kotlinx.coroutines.launch
  * Image assets (all optional, a drawn fallback is used when one is missing).
  * Drop them in android/app/src/main/res/drawable-nodpi/ (png or webp):
  *   profile_top_dark / profile_top_light     hero with the "Profile" title baked in (4:3)
- *   profile_card_dark / profile_card_light   user card background (about 3:1, trimmed, no empty margin)
  *   profile_trophy_1 / _2 / _3 / _crown      win-rate trophy by tier (transparent background):
  *                                            <50% one star, 50-79.99% two, 80-94.99% three, 95-100% crown
- * profile_top and profile_card (no suffix) work as a single image for both themes,
+ * profile_top (no suffix) works as a single image for both themes,
  * profile_trophy (no suffix) as a single trophy for every tier.
  */
 
@@ -190,62 +185,40 @@ private fun ProfileHero(res: Int, modifier: Modifier) {
 @Composable
 private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit) {
     val pal = LocalPal.current
-    val dark = isDarkTheme()
     val ctx = LocalContext.current
-    val shape = RoundedCornerShape(28.dp)
-    val res = assetRes(if (dark) "profile_card_dark" else "profile_card_light", "profile_card")
-    // The card pictures are 1774x887 with a transparent margin around the card. These are the measured
-    // bounds (left, top, right, bottom) of the visible card, so it fills the full width and the avatar fits inside.
-    val b = if (dark) intArrayOf(38, 105, 1737, 771) else intArrayOf(32, 103, 1736, 773)
-    val visW = (b[2] - b[0] + 1).toFloat()
-    val visH = (b[3] - b[1] + 1).toFloat()
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(visW / visH)) {
-        if (res != 0) {
-            val imgW = maxWidth * (1774f / visW)
-            val imgH = imgW * (887f / 1774f)
-            Image(
-                painterResource(res),
-                contentDescription = null,
-                modifier = Modifier
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .requiredSize(imgW, imgH)
-                    .offset(x = -(imgW * (b[0] / 1774f)), y = -(imgH * (b[1] / 887f))),
-                contentScale = ContentScale.FillBounds,
-            )
-        } else {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(if (dark) Color(0xFF1A0F2E) else Color(0xFFF3EEFF))
-                    .border(1.dp, Lavender.copy(alpha = 0.45f), shape),
-            )
-        }
-        Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(100.dp)) {
+    val shape = RoundedCornerShape(26.dp)
+    // Drawn glass card (no picture), with a faint accent wash from the left.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .glass(shape)
+            .background(Brush.horizontalGradient(listOf(Lavender.copy(alpha = 0.16f), Color.Transparent))),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(88.dp)) {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
                         .border(3.dp, Brush.linearGradient(listOf(Lavender, Lavender.copy(alpha = 0.35f), Lavender)), CircleShape)
-                        .padding(6.dp)
+                        .padding(5.dp)
                         .clip(CircleShape),
                 ) {
-                    HumanAvatar(Store.playerName, 82.dp)
+                    HumanAvatar(Store.playerName, 72.dp)
                 }
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .size(36.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .padding(2.5.dp)
+                        .padding(2.dp)
                         .clip(CircleShape)
                         .background(Lavender)
                         .noRipple(onPhoto),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AkIcon("camera", Color.White, 18.dp, stroke = 2.7f)
+                    AkIcon("camera", Color.White, 16.dp, stroke = 2.7f)
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -257,14 +230,14 @@ private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto:
                     Text(
                         Store.playerName.ifBlank { "You" },
                         color = pal.fg,
-                        fontSize = 28.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Spacer(Modifier.width(8.dp))
-                    AkIcon("pencil", pal.dim, 16.dp)
+                    Spacer(Modifier.width(6.dp))
+                    AkIcon("pencil", pal.dim, 14.dp)
                 }
                 Text(
                     when (played) {
@@ -273,21 +246,21 @@ private fun UserCard(played: Int, playerId: String, onEdit: () -> Unit, onPhoto:
                         else -> "$played games played"
                     },
                     color = pal.dim,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Row(
                     Modifier
                         .clip(CircleShape)
                         .background(Lavender.copy(alpha = 0.14f))
                         .border(1.dp, Lavender.copy(alpha = 0.35f), CircleShape)
                         .noRipple { copyId(ctx, playerId) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("ID: $playerId", color = pal.fg.copy(alpha = 0.8f), fontSize = 13.sp, maxLines = 1)
-                    Spacer(Modifier.width(6.dp))
-                    AkIcon("copy", pal.dim, 16.dp)
+                    Text("ID: $playerId", color = pal.fg.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1)
+                    Spacer(Modifier.width(5.dp))
+                    AkIcon("copy", pal.dim, 14.dp)
                 }
             }
         }
@@ -439,7 +412,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                 }
                 Spacer(Modifier.height(12.dp))
 
-                Row(Modifier.fillMaxWidth().height(206.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().height(222.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WinRateCard(st.rate, st.rateF, st.tier, Modifier.weight(0.44f).fillMaxHeight())
                     Column(Modifier.weight(0.56f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth().weight(70f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -453,16 +426,16 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .weight(50f)
+                                .weight(66f)
                                 .glass(RoundedCornerShape(18.dp))
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            AkIcon("swap", Lavender, 24.dp)
+                            AkIcon("swap", Lavender, 26.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("${st.moves}", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text("Total Moves", color = pal.dim, fontSize = 12.sp, maxLines = 1)
+                                Text("${st.moves}", color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("Total Moves", color = pal.dim, fontSize = 13.sp, maxLines = 1)
                             }
                             AkIcon("chevron", pal.dim, 18.dp)
                         }
