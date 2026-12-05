@@ -290,7 +290,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     active = if (ava) !v.over && v.turn == "w" else myTurn,
                     thinking = ava && !v.over && v.turn == "w",
                     pulse = pulse,
-                    label = if (ckr) (if (humanWhite) "White" else "Color") else if (ttt) (if (humanWhite) "X" else "O") else null,
+                    label = if (ttt) (if (humanWhite) "X" else "O") else null,
+                    pieceFirst = if (ckr) humanWhite else null,
                 )
                 if (ttt) TttEmblem(modifier = Modifier.weight(1f)) else if (ckr) CheckersEmblem(modifier = Modifier.weight(1f)) else ChessEmblem(
                     modifier = Modifier.weight(1f),
@@ -305,7 +306,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     pulse = pulse,
                     other = pvp,
                     photo = oppP.photo,
-                    label = if (ckr) (if (humanWhite) "Color" else "White") else if (ttt) (if (humanWhite) "O" else "X") else null,
+                    label = if (ttt) (if (humanWhite) "O" else "X") else null,
+                    pieceFirst = if (ckr) !humanWhite else null,
                 )
             }
 
