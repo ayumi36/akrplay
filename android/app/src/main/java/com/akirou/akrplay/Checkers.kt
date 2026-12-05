@@ -218,9 +218,18 @@ fun NewCheckersDialog(onDismiss: () -> Unit, onCreate: (ai: String, side: String
                 Spacer(Modifier.height(16.dp))
                 Text("You play", color = pal.dim, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("White (first)", side == "w") { side = "w" }
-                    Chip("Color", side == "b") { side = "b" }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf(true, false).forEach { first ->
+                        val on = side == (if (first) "w" else "b")
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(if (on) pal.fg.copy(alpha = 0.22f) else Color.Transparent)
+                                .clickable { side = if (first) "w" else "b" },
+                            contentAlignment = Alignment.Center,
+                        ) { CheckerSidePiece(first, 32.dp) }
+                    }
                     Chip("Random", side == "r") { side = "r" }
                 }
                 Spacer(Modifier.height(16.dp))
