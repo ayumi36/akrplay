@@ -209,6 +209,7 @@ fun buildReplay(moves: List<String>): List<ReplayStep> {
 
 // ---------- Full-screen fast replay ----------
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) {
     val pal = LocalPal.current
