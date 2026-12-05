@@ -59,6 +59,7 @@ fun Root() {
     var openId by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(0) }
     var chessOpen by remember { mutableStateOf(false) }
+    var tttOpen by remember { mutableStateOf(false) }
     var createOpen by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
     var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
@@ -70,7 +71,7 @@ fun Root() {
             if (it.currentUser == null) {
                 openId = null
                 chessOpen = false
-                createOpen = false
+                tttOpen = false
                 appearance = false
                 tab = 0
                 games = null
@@ -150,12 +151,19 @@ fun Root() {
                     },
                 )
             }
+            tttOpen -> {
+                BackHandler { tttOpen = false }
+                TttGamesScreen(
+                    games = games,
+                    feedError = feedError,
+                    onBack = { tttOpen = false },
+                    onOpen = { openId = it },
+                )
+            }
             chessOpen -> {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
-                    games = games,
-                    feedError = feedError,
-                    onBack = { chessOpen = false },
+                    games = games?.filter { it.kind != "ttt" },
                     onOpen = { openId = it },
                     onCreate = { createOpen = true },
                 )
@@ -163,7 +171,7 @@ fun Root() {
             else -> {
                 BackHandler(enabled = tab != 0) { tab = 0 }
                 when (tab) {
-                    0 -> GamesTab(games, onOpenChess = { chessOpen = true })
+                    0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true })
                     1 -> HistoryScreen(games, onOpen = { openId = it })
                     else -> ProfileScreen(games, onAppearance = { appearance = true }, onDisconnect = { AuthRepo.signOut() })
                 }
