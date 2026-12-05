@@ -298,6 +298,7 @@ fun GameBottomBar(
     onDelete: () -> Unit,
     showChat: Boolean = true,
     copyActions: List<Pair<String, () -> Unit>> = emptyList(),
+    onReplay: (() -> Unit)? = null,
 ) {
     val pal = LocalPal.current
     var menu by remember { mutableStateOf(false) }
@@ -313,6 +314,15 @@ fun GameBottomBar(
                         onClick = {
                             menu = false
                             act()
+                        },
+                    )
+                }
+                if (onReplay != null) {
+                    DropdownMenuItem(
+                        text = { MenuLabel("Match replay") },
+                        onClick = {
+                            menu = false
+                            onReplay()
                         },
                     )
                 }
