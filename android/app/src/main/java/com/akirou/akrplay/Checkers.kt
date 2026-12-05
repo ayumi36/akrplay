@@ -54,8 +54,8 @@ import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------------------------
 // Checkers (American 8x8). The server (akrm worker) owns the rules. The board string is 32 chars,
-// one per dark square 1..32 read row by row from the top: x/X = Red man/king (first player, "w",
-// moves up), o/O = Black man/king ("b", moves down), '.' = empty; then " w|b <counter>".
+// one per dark square 1..32 read row by row from the top: x/X = White man/king (first player, "w",
+// moves up), o/O = Color man/king ("b", moves down; the board theme's accent colour), '.' = empty;
 // Moves are "11-15" (step), "22x15" (jump) or "22x13x6" (multi-jump). Captures are mandatory.
 // ---------------------------------------------------------------------------------------------
 
@@ -136,9 +136,10 @@ fun CheckersBoard(
             if (ch == '.') continue
             val ctr = topLeft(k) + Offset(s / 2f, s / 2f)
             val rad = s * 0.38f
-            val red = ch == 'x' || ch == 'X'
-            val base = if (red) Color(0xFFD9363E) else Color(0xFF26262B)
-            val rim = if (red) Color(0xFFF58A8F) else Color(0xFF6B6B76)
+            val first = ch == 'x' || ch == 'X'
+            val second = if (th.pieceB != Color.Unspecified) th.pieceB else th.accent
+            val base = if (first) th.whiteFill else second
+            val rim = if (first) th.whiteEdge else androidx.compose.ui.graphics.lerp(second, Color.White, 0.4f)
             drawCircle(Color.Black.copy(alpha = 0.35f), rad, ctr + Offset(0f, s * 0.035f))
             drawCircle(base, rad, ctr)
             drawCircle(rim, rad, ctr, style = Stroke(s * 0.045f))
@@ -163,14 +164,14 @@ fun CheckersEmblem(modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     Box(modifier.padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(20.dp).clip(CircleShape).background(Color(0xFFD9363E)))
+            Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White))
             Text("\u00B7", color = pal.fg.copy(alpha = 0.9f), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            Box(Modifier.size(20.dp).clip(CircleShape).background(Color(0xFF26262B)))
+            Box(Modifier.size(20.dp).clip(CircleShape).background(Store.boardTheme.let { if (it.pieceB != Color.Unspecified) it.pieceB else it.accent }))
         }
     }
 }
 
-// Creates a you-vs-AI Checkers game and mints the AI's token. side: "w" (Red, moves first), "b" (Black) or "r".
+// Creates a you-vs-AI Checkers game and mints the AI's token. side: "w" (White, moves first), "b" (Color) or "r".
 suspend fun createCheckersGame(ai: String, side: String, name: String): String {
     val label = Ai.label(ai)
     val s = if (side == "r") listOf("w", "b").random() else side
@@ -202,8 +203,8 @@ fun NewCheckersDialog(onDismiss: () -> Unit, onCreate: (ai: String, side: String
                 Text("You play", color = pal.dim, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Red (first)", side == "w") { side = "w" }
-                    Chip("Black", side == "b") { side = "b" }
+                    Chip("White (first)", side == "w") { side = "w" }
+                    Chip("Color", side == "b") { side = "b" }
                     Chip("Random", side == "r") { side = "r" }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -381,7 +382,7 @@ fun CheckersHeroCard(onClick: () -> Unit) {
                                         Modifier
                                             .size(cell * 0.7f)
                                             .clip(CircleShape)
-                                            .background(if (ch == 'r') Color(0xFFD9363E) else Color(0xFF26262B)),
+                                            .background(if (ch == 'r') Color.White else Color(0xFFFFC857)),
                                     )
                                 }
                             }
