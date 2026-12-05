@@ -73,6 +73,8 @@ class BoardTheme(
     val coords: Boolean = false,
     val frameRes: Int = 0,
     val accent: Color = Lavender,
+    // Second piece colour for Checkers (the first side is always white). Unspecified = use accent.
+    val pieceB: Color = Color.Unspecified,
     val insets: List<Float> = listOf(0.0517f, 0.05f, 0.0883f, 0.0817f),
     val frameCorner: Float = 0.03f,
     val blackEdge: Color = Color.Unspecified,
@@ -93,7 +95,7 @@ object BoardThemes {
             light = Color(0xFFF0D9B5), dark = Color(0xFFB58863),
             frameTop = Color(0xFF7A4E2D), frameBottom = Color(0xFF4A2C17), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFF8EA), whiteEdge = Color(0xFF3B2412), blackInk = Color(0xFF2B1A0E),
-            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412), frame = "royal", check = Color(0xFFD7263D), accent = Color(0xFFF2B93B),
+            hl = Color(0xFFF6E05E), hint = Color(0xFF3B2412), frame = "royal", check = Color(0xFFD7263D), accent = Color(0xFFF2B93B), pieceB = Color(0xFF8E1B2B),
         )
         "lagoon" -> BoardTheme(
             "lagoon", "Lagoon", "Glossy teal and deep blue",
@@ -101,7 +103,7 @@ object BoardThemes {
             frameTop = Color(0xFF2F63A8), frameBottom = Color(0xFF1E4783), frameEdge = Color(0x66000000),
             whiteFill = Color.White, whiteEdge = Color(0xFF0F2F52), blackInk = Color(0xFF0B1F38),
             hl = Color(0xFFFFE27A), hint = Color(0xFF0F2F52),
-            frame = "bevel", rim = Color(0xFF3FD0C0), check = Color(0xFFFF5A5F), accent = Color(0xFF3FD0C0),
+            frame = "bevel", rim = Color(0xFF3FD0C0), check = Color(0xFFFF5A5F), accent = Color(0xFF3FD0C0), pieceB = Color(0xFF0F3A6B),
         )
         "graphite" -> BoardTheme(
             "graphite", "Graphite", "Charcoal with ivory pieces",
@@ -110,7 +112,7 @@ object BoardThemes {
             whiteFill = Color(0xFFF6EDDA), whiteEdge = Color(0xFF15161C), blackInk = Color(0xFF0A0E1A), blackEdge = Color(0xFF8FA3CC),
             hl = Color(0xFFE8C468), hint = Color(0xFF6C8CF0), frame = "image", frameRes = R.drawable.board_frame_graphite,
             insets = listOf(0.0486f, 0.0486f, 0.0720f, 0.0507f), frameCorner = 0.032f,
-            check = Color(0xFFFF5A6E), accent = Color(0xFF7C9BFF),
+            check = Color(0xFFFF5A6E), accent = Color(0xFF7C9BFF), pieceB = Color(0xFFE0566B),
         )
         "slate" -> BoardTheme(
             "slate", "Slate Blue", "Clean tournament look",
@@ -119,14 +121,14 @@ object BoardThemes {
             whiteFill = Color.White, whiteEdge = Color(0xFF1F2D36), blackInk = Color(0xFF18242B),
             hl = Color(0xFFF2E27A), hint = Color(0xFF1F2D36), frame = "image", frameRes = R.drawable.board_frame_slate,
             insets = listOf(0.0618f, 0.0602f, 0.0919f, 0.0886f), frameCorner = 0.028f,
-            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), frameScale = 0.7f,
+            check = Color(0xFFE5484D), accent = Color(0xFF4FA3E0), frameScale = 0.7f, pieceB = Color(0xFF2B3F4D),
         )
         "emerald" -> BoardTheme(
             "emerald", "Emerald Marble", "Cool marble with deep green",
             light = Color(0xFFEDEFE6), dark = Color(0xFF4F7A5E),
             frameTop = Color(0xFF2B5240), frameBottom = Color(0xFF16291F), frameEdge = Color(0x66000000),
             whiteFill = Color(0xFFFFFFF0), whiteEdge = Color(0xFF14281E), blackInk = Color(0xFF0F1F17),
-            hl = Color(0xFFFFF176), hint = Color(0xFF14281E), frame = "marble", check = Color(0xFFE8505B), accent = Color(0xFFD4AF37),
+            hl = Color(0xFFFFF176), hint = Color(0xFF14281E), frame = "marble", check = Color(0xFFE8505B), accent = Color(0xFFD4AF37), pieceB = Color(0xFF7A1F2B),
         )
         "blossom" -> BoardTheme(
             "blossom", "Blossom Pink", "Soft rose with ornate trim",
@@ -135,7 +137,7 @@ object BoardThemes {
             whiteFill = Color(0xFFFFF8FB), whiteEdge = Color(0xFF5A1D3A), blackInk = Color(0xFF2E0F1F),
             hl = Color(0xFFFFE27A), hint = Color(0xFF5A1D3A),
             frame = "image", coords = false, frameRes = R.drawable.board_frame_blossom,
-            check = Color(0xFFB0123F), accent = Color(0xFFFFB84D),
+            check = Color(0xFFB0123F), accent = Color(0xFFFFB84D), pieceB = Color(0xFF4A1230),
         )
         else -> {
             val a = Lavender
