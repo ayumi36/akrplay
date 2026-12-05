@@ -251,6 +251,30 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, s
                     }
                     drawPath(p, tint, style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
+                "copy" -> {
+                    drawRoundRect(tint, topLeft = Offset(8.5f, 8.5f), size = Size(11.5f, 11.5f), cornerRadius = CornerRadius(2.5f, 2.5f), style = st)
+                    val p = Path().apply {
+                        moveTo(15.5f, 8.5f)
+                        lineTo(15.5f, 6.5f)
+                        cubicTo(15.5f, 5.4f, 14.6f, 4.5f, 13.5f, 4.5f)
+                        lineTo(6.5f, 4.5f)
+                        cubicTo(5.4f, 4.5f, 4.5f, 5.4f, 4.5f, 6.5f)
+                        lineTo(4.5f, 13.5f)
+                        cubicTo(4.5f, 14.6f, 5.4f, 15.5f, 6.5f, 15.5f)
+                        lineTo(8.5f, 15.5f)
+                    }
+                    drawPath(p, tint, style = st)
+                }
+                "gear" -> {
+                    drawCircle(tint, 3f, Offset(12f, 12f), style = st)
+                    drawCircle(tint, 6.6f, Offset(12f, 12f), style = st)
+                    for (i in 0 until 8) {
+                        val a = Math.toRadians(i * 45.0)
+                        val c = kotlin.math.cos(a).toFloat()
+                        val s = kotlin.math.sin(a).toFloat()
+                        drawLine(tint, Offset(12f + 6.6f * c, 12f + 6.6f * s), Offset(12f + 9.4f * c, 12f + 9.4f * s), 2.6f, StrokeCap.Round)
+                    }
+                }
                 else -> {}
             }
         }
