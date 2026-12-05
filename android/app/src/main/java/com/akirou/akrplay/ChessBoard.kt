@@ -488,12 +488,18 @@ fun ChessBoard(
         // any other loss: a red "CAPTURED" stamp slammed across the king's square
         if (loserKing != null && ev > 0f && loserStyle != "flag") {
             val red = th.check
+            // measure once at a reference size, then rescale so the stamp fits inside one square
+            val ref = measurer.measure(
+                AnnotatedString("CAPTURED"),
+                TextStyle(fontSize = (s * 0.2f).toSp(), fontWeight = FontWeight.Black, letterSpacing = (s * 0.006f).toSp()),
+            )
+            val fit = (s * 0.68f) / ref.size.width
             val t = measurer.measure(
                 AnnotatedString("CAPTURED"),
-                TextStyle(fontSize = (s * 0.34f).toSp(), fontWeight = FontWeight.Black, letterSpacing = (s * 0.012f).toSp()),
+                TextStyle(fontSize = (s * 0.2f * fit).toSp(), fontWeight = FontWeight.Black, letterSpacing = (s * 0.006f * fit).toSp()),
             )
-            val padX = s * 0.16f
-            val padY = s * 0.08f
+            val padX = s * 0.05f
+            val padY = s * 0.025f
             val halfW = t.size.width / 2f + padX
             val halfH = t.size.height / 2f + padY
             // keep the whole stamp on the board even for a king on the edge
@@ -507,17 +513,10 @@ fun ChessBoard(
             }) {
                 val tl = Offset(c.x - halfW, c.y - halfH)
                 val sz = Size(halfW * 2f, halfH * 2f)
-                val r = CornerRadius(s * 0.1f, s * 0.1f)
+                val r = CornerRadius(s * 0.04f, s * 0.04f)
                 drawRoundRect(Color.Black.copy(alpha = 0.50f * ev), tl, sz, r)
-                drawRoundRect(red.copy(alpha = ev), tl, sz, r, style = Stroke(width = s * 0.05f))
-                val inset = s * 0.07f
-                drawRoundRect(
-                    red.copy(alpha = 0.8f * ev),
-                    Offset(tl.x + inset, tl.y + inset),
-                    Size(sz.width - 2f * inset, sz.height - 2f * inset),
-                    CornerRadius(s * 0.05f, s * 0.05f),
-                    style = Stroke(width = s * 0.018f),
-                )
+                // single outline only
+                drawRoundRect(red.copy(alpha = ev), tl, sz, r, style = Stroke(width = s * 0.02f))
                 drawText(t, color = red.copy(alpha = ev), topLeft = Offset(c.x - t.size.width / 2f, c.y - t.size.height / 2f))
             }
         }
