@@ -250,6 +250,7 @@ fun PlayerRow(
     other: Boolean = false,
     photo: String = "",
     label: String? = null,
+    pieceFirst: Boolean? = null,
 ) {
     val pal = LocalPal.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -259,9 +260,13 @@ fun PlayerRow(
             Text(name, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SideDot(white)
-                Spacer(Modifier.width(5.dp))
-                Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
+                if (pieceFirst != null) {
+                    CheckerSidePiece(pieceFirst, 16.dp)
+                } else {
+                    SideDot(white)
+                    Spacer(Modifier.width(5.dp))
+                    Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
+                }
             }
         }
     }
