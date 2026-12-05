@@ -200,6 +200,15 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     }
 
     val v = g
+    val ttt = v?.kind == "ttt"
+
+    fun onCell(i: Int) {
+        val gv = g ?: return
+        if (gv.over || gv.turn != gv.human || busy) return
+        val m = (i + 1).toString()
+        if (m in gv.legal) send(m)
+    }
+
     val pvp = v?.mode == "pvp"
     val ai = if (v != null && v.ai.isNotBlank()) aiKeyOf(v.ai) else Store.aiFor(id)
     val oppP = v?.opp() ?: Person()
@@ -236,7 +245,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     val humanWon = v != null && v.over && !ava0 &&
         ((v.result == "1-0" && v.human == "w") || (v.result == "0-1" && v.human == "b"))
     val humanLost = decisive && !ava0 && !humanWon
-    val endBoard = if (decisive && v != null) parseFen(v.fen) else null
+    val endBoard = if (decisive && v != null && !ttt) parseFen(v.fen) else null
     val winnerKingSq = endBoard?.indexOf(if (v?.result == "1-0") 'K' else 'k')?.takeIf { it >= 0 }
     val loserKingSq = endBoard?.indexOf(if (v?.result == "1-0") 'k' else 'K')?.takeIf { it >= 0 }
 
@@ -280,8 +289,9 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     active = if (ava) !v.over && v.turn == "w" else myTurn,
                     thinking = ava && !v.over && v.turn == "w",
                     pulse = pulse,
+                    label = if (ttt) (if (humanWhite) "X" else "O") else null,
                 )
-                ChessEmblem(
+                if (ttt) TttEmblem(modifier = Modifier.weight(1f)) else ChessEmblem(
                     modifier = Modifier.weight(1f),
                 )
                 PlayerCard(
@@ -294,6 +304,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     pulse = pulse,
                     other = pvp,
                     photo = oppP.photo,
+                    label = if (ttt) (if (humanWhite) "O" else "X") else null,
                 )
             }
 
@@ -306,7 +317,15 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             } ?: emptySet()
             val kingSq = if (v.check) parseFen(v.fen).indexOf(if (v.turn == "w") 'K' else 'k') else -1
             BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth()) {
-            ChessBoard(
+            if (ttt) {
+                TttBoard(
+                    fen = v.fen,
+                    legal = if (myTurn && !busy) v.legal else emptyList(),
+                    lastCell = v.lastUci?.toIntOrNull()?.minus(1),
+                    onTap = { onCell(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else ChessBoard(
                 fen = v.fen,
                 humanWhite = humanWhite,
                 targets = targets,
@@ -350,7 +369,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
             Spacer(Modifier.weight(1f))
-            MoveStrip(v.moves)
+            if (!ttt) MoveStrip(v.moves)
             Spacer(Modifier.height(12.dp))
         }
 
@@ -358,7 +377,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             canResign = v != null && !v.over && !v.waiting,
             showChat = !pvp,
             copyActions = if (v != null) gameCopyActions(v) else emptyList(),
-            onReplay = if (v != null && v.moves.isNotEmpty()) ({ replay = true }) else null,
+            onReplay = if (v != null && !ttt && v.moves.isNotEmpty()) ({ replay = true }) else null,
             unread = unread,
             onBack = onBack,
             onChat = {
@@ -388,13 +407,14 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             win = humanWon || (ava0 && decisive),
             left = if (ava0) v.nameW else me,
             right = if (ava0) v.nameB else aiName,
-            st = gameStats(v.moves, v.human == "w" || ava0),
+            st = if (ttt) GameStats(v.moves.size, 0, 0, 0, 0, v.moves.lastOrNull().orEmpty()) else gameStats(v.moves, v.human == "w" || ava0),
             onClose = { showStats = false },
             onBack = onBack,
-            onReplay = {
+            onReplay = if (ttt) null else ({
                 showStats = false
                 replay = true
-            },
+            }),
+            chess = !ttt,
         )
     }
     if (replay && v != null) {
