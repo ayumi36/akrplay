@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
@@ -133,7 +134,14 @@ fun Root() {
     }
 
     // The game screen paints its own backdrop under the system bars and pads itself.
-    Box(Modifier.fillMaxSize().background(pal.bg).then(if (openId == null) Modifier.systemBarsPadding() else Modifier)) {
+    // The Profile tab paints its hero under the status bar, so it only pads for the navigation bar.
+    val profileTab = openId == null && !appearance && !createOpen && !tttOpen && !checkersOpen && !chessOpen && tab >= 2
+    val barsPad = when {
+        openId != null -> Modifier
+        profileTab -> Modifier.navigationBarsPadding()
+        else -> Modifier.systemBarsPadding()
+    }
+    Box(Modifier.fillMaxSize().background(pal.bg).then(barsPad)) {
         val open = openId
         when {
             open != null -> {
