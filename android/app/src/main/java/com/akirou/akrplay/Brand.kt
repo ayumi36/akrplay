@@ -173,25 +173,26 @@ fun AiAvatar(ai: String, side: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun HumanAvatar(name: String, side: Dp, modifier: Modifier = Modifier) {
+fun HumanAvatar(name: String, side: Dp, modifier: Modifier = Modifier, circle: Boolean = false) {
+    val shape: androidx.compose.ui.graphics.Shape = if (circle) CircleShape else RoundedCornerShape(side * 0.28f)
     val dp = remember(Store.dpVersion) { Store.loadDp() }
     if (dp != null) {
         Image(
             bitmap = dp,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = modifier.size(side).clip(RoundedCornerShape(side * 0.28f)),
+            modifier = modifier.size(side).clip(shape),
         )
         return
     }
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "Y"
     val purl = AuthRepo.auth.currentUser?.photoUrl?.toString().orEmpty()
     if (purl.isNotBlank()) {
-        PhotoAvatar(name, purl, side, modifier)
+        PhotoAvatar(name, purl, side, modifier, circle)
         return
     }
     Box(
-        modifier.size(side).clip(RoundedCornerShape(side * 0.28f)).background(Lavender),
+        modifier.size(side).clip(shape).background(Lavender),
         contentAlignment = Alignment.Center,
     ) {
         Text(initial, color = Color.Black, fontSize = (side.value * 0.44f).sp, fontWeight = FontWeight.Bold)
@@ -202,7 +203,8 @@ private val photoCache = java.util.concurrent.ConcurrentHashMap<String, ImageBit
 
 // A player's photo loaded from a URL (their Google photo), with their initial as fallback.
 @Composable
-fun PhotoAvatar(name: String, url: String?, side: Dp, modifier: Modifier = Modifier) {
+fun PhotoAvatar(name: String, url: String?, side: Dp, modifier: Modifier = Modifier, circle: Boolean = false) {
+    val shape: androidx.compose.ui.graphics.Shape = if (circle) CircleShape else RoundedCornerShape(side * 0.28f)
     val u = url.orEmpty()
     val img by produceState<ImageBitmap?>(photoCache[u], u) {
         if (u.isBlank() || value != null) return@produceState
@@ -214,13 +216,13 @@ fun PhotoAvatar(name: String, url: String?, side: Dp, modifier: Modifier = Modif
             bitmap = bm,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = modifier.size(side).clip(RoundedCornerShape(side * 0.28f)),
+            modifier = modifier.size(side).clip(shape),
         )
         return
     }
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     Box(
-        modifier.size(side).clip(RoundedCornerShape(side * 0.28f)).background(Lavender),
+        modifier.size(side).clip(shape).background(Lavender),
         contentAlignment = Alignment.Center,
     ) {
         Text(initial, color = Color.Black, fontSize = (side.value * 0.44f).sp, fontWeight = FontWeight.Bold)
