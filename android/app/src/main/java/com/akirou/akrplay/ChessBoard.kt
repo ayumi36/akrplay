@@ -132,6 +132,29 @@ private fun diffMove(old: CharArray?, nw: CharArray, from: Int?, to: Int?): Move
     return MoveAnim(from, to, q, capSq, capP, rf, rt, r)
 }
 
+// Undo of the move from -> to: the moved piece slides back, and a captured piece simply reappears under it.
+private fun diffUndo(old: CharArray?, nw: CharArray, from: Int?, to: Int?): MoveAnim? {
+    if (old == null || from == null || to == null) return null
+    val p = nw[from]
+    val q = old[to]
+    if (p == ' ' || q == ' ' || p.isUpperCase() != q.isUpperCase()) return null
+    if (old.contentEquals(nw)) return null
+    var rf = -1
+    var rt = -1
+    var r = ' '
+    if (p.uppercaseChar() == 'K' && abs((to and 7) - (from and 7)) == 2) {
+        val rank = from and 56
+        val rookHome = if ((to and 7) == 6) rank + 7 else rank
+        val rookDest = if ((to and 7) == 6) rank + 5 else rank + 3
+        r = old[rookDest]
+        if (r != ' ') {
+            rf = rookDest
+            rt = rookHome
+        }
+    }
+    return MoveAnim(to, from, q, -1, ' ', rf, rt, r)
+}
+
 @OptIn(ExperimentalTextApi::class)
 private fun DrawScope.drawPiece(
     m: TextMeasurer,
@@ -191,6 +214,8 @@ fun ChessBoard(
     loserKing: Int? = null,
     winnerKing: Int? = null,
     dim: Boolean = false,
+    undoFrom: Int? = null,
+    undoTo: Int? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val board = remember(fen) { parseFen(fen) }
@@ -199,7 +224,11 @@ fun ChessBoard(
     // Work out the last move while composing, so the very first frame already shows the piece at its start square.
     val tracker = remember { Tracker() }
     val anim = remember(fen) {
-        val a = diffMove(tracker.prev, board, lastFrom, lastTo)
+        val a = if (undoFrom != null && undoTo != null) {
+            diffUndo(tracker.prev, board, undoFrom, undoTo)
+        } else {
+            diffMove(tracker.prev, board, lastFrom, lastTo)
+        }
         tracker.prev = board
         a
     }
