@@ -353,7 +353,7 @@ fun ChessBoard(
             ),
             size = size,
         )
-        if (checkSq != null) {
+        if (checkSq != null && checkSq != loserKing) {
             // check: the square is tinted, with a soft glow and four corner brackets (no circle)
             val c = Offset(cxOf(checkSq), cyOf(checkSq))
             val ck = th.check
@@ -426,13 +426,14 @@ fun ChessBoard(
             var cy = cyOf(sq)
             var rot = 0f
             var al = 1f
+            var sc = 1f
             if (sq == loserKing) {
-                // the losing king topples over
-                rot = 80f * ev
-                cy += s * 0.2f * ev
-                al = 1f - 0.35f * ev
+                // the losing king stays upright, but sinks a little, shrinks and fades
+                cy += s * 0.06f * ev
+                sc = 1f - 0.12f * ev
+                al = 1f - 0.5f * ev
             }
-            drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, 1f, rot)
+            drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, sc, rot)
         }
 
         if (an != null) {
@@ -454,6 +455,16 @@ fun ChessBoard(
                 mix(cxOf(an.from), cxOf(an.to), e), mix(cyOf(an.from), cyOf(an.to), e),
                 s, ink, 1f, lift, 0f,
             )
+        }
+
+        // the losing king's square: a soft red tint and a red cross drawn over the faded king
+        if (loserKing != null && ev > 0f) {
+            val c = Offset(cxOf(loserKing), cyOf(loserKing))
+            val red = th.check
+            drawRect(red.copy(alpha = 0.20f * ev), Offset(c.x - s / 2f, c.y - s / 2f), Size(s + 0.5f, s + 0.5f))
+            val d = s * 0.28f * ev
+            drawLine(red.copy(alpha = 0.95f * ev), Offset(c.x - d, c.y - d), Offset(c.x + d, c.y + d), s * 0.09f, StrokeCap.Round)
+            drawLine(red.copy(alpha = 0.95f * ev), Offset(c.x - d, c.y + d), Offset(c.x + d, c.y - d), s * 0.09f, StrokeCap.Round)
         }
 
         // capture particle burst
