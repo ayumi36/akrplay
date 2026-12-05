@@ -63,13 +63,15 @@ private val ArtMid = Color(0xFF7E57E0)
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-fun GamesTab(games: List<GameSummary>?, onOpenChess: () -> Unit) {
+fun GamesTab(games: List<GameSummary>?, onOpenChess: () -> Unit, onOpenTtt: () -> Unit) {
     val pal = LocalPal.current
     val waiting = games?.count { !it.over && it.mode != "ava" && it.turn == it.human } ?: 0
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         Text("AKR Play", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
         Text("Pick a game", color = pal.dim, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp, bottom = 18.dp))
         ChessHeroCard(onOpenChess)
+        Spacer(Modifier.height(16.dp))
+        TttHeroCard(onOpenTtt)
         if (waiting > 0) {
             Spacer(Modifier.height(14.dp))
             Pill(if (waiting == 1) "Your move in 1 game" else "Your move in $waiting games", filled = true)
