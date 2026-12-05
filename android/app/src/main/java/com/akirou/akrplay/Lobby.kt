@@ -270,6 +270,7 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
     val pal = LocalPal.current
+    val pageBg = rememberPageBg()
     val done = remember(games) { games?.filter { it.over }?.sortedByDescending { it.u } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text("History", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
@@ -283,21 +284,9 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
             fontSize = 15.sp,
             modifier = Modifier.padding(top = 2.dp, bottom = 0.dp),
         )
-        // Cards fade out under the header instead of being cut off by a hard edge.
+        // Cards fade out under the header: a cheap gradient overlay in the page color (no offscreen layer).
         val fadeH = 24.dp
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fadeH.toPx()),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        ) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             if (done == null) {
                 Text("Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.Center))
             } else if (done.isEmpty()) {
@@ -314,6 +303,13 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
                     items(done, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
                 }
             }
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(fadeH)
+                    .background(Brush.verticalGradient(listOf(pageBg, Color.Transparent))),
+            )
         }
     }
 }
