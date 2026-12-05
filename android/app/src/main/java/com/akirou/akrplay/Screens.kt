@@ -123,6 +123,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     var confirm by remember { mutableStateOf<String?>(null) }
     var resumed by remember { mutableStateOf(true) }
     var showStats by remember { mutableStateOf(false) }
+    var replay by remember { mutableStateOf(false) }
     var party by remember { mutableStateOf(false) }
     var wasOver by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
@@ -388,6 +389,20 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             st = gameStats(v.moves, v.human == "w" || ava0),
             onClose = { showStats = false },
             onBack = onBack,
+            onReplay = {
+                showStats = false
+                replay = true
+            },
+        )
+    }
+    if (replay && v != null) {
+        ReplayScreen(
+            moves = v.moves,
+            humanWhite = v.human == "w" || ava0,
+            onClose = {
+                replay = false
+                showStats = true
+            },
         )
     }
     if (party) Confetti()
