@@ -213,7 +213,8 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
     LaunchedEffect(playing, fast) {
         if (!playing) return@LaunchedEffect
         while (idx < steps.size) {
-            delay(if (fast) 220L else 450L)
+            // the board plays its move sound 268ms into each move, so never step faster than that
+            delay(if (fast) 330L else 520L)
             idx++
         }
         playing = false
