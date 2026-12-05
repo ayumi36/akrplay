@@ -273,7 +273,7 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
             when (done?.size) {
                 null -> "Your finished matches"
                 1 -> "1 finished match"
-                else -> "${done.size} finished matches"
+                else -> "${done?.size} finished matches"
             },
             color = pal.dim,
             fontSize = 15.sp,
