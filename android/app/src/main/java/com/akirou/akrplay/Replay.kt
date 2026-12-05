@@ -280,7 +280,8 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 thumbColor = Lavender,
                 activeTrackColor = Lavender,
                 inactiveTrackColor = pal.line,
-            ) forward and backward like a video; playback pauses while dragging and resumes on release.
+            )
+            // Drag to scrub forward and backward like a video; playback pauses while dragging and resumes on release.
             Slider(
                 value = idx.toFloat(),
                 onValueChange = {
