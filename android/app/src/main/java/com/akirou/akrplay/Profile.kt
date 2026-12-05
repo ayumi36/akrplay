@@ -150,9 +150,17 @@ private fun heroEdgeColor(res: Int, fallback: Color): Color {
     }
 }
 
+// The page tint shared by every screen: the Profile hero's bottom-edge color, so all tabs match.
+@Composable
+fun rememberPageBg(): Color {
+    val pal = LocalPal.current
+    val res = assetRes(if (isDarkTheme()) "profile_top_dark" else "profile_top_light", "profile_top")
+    return heroEdgeColor(res, pal.bg)
+}
+
 // Frosted card: white glass with a soft lavender shadow in light, faint white glass in dark.
 @Composable
-private fun Modifier.glass(shape: Shape): Modifier {
+fun Modifier.glass(shape: Shape): Modifier {
     val dark = isDarkTheme()
     val lift = if (dark) Modifier else Modifier.softShadow(10.dp, shape, Lavender, 0.22f)
     return this
