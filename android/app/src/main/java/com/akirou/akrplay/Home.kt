@@ -113,9 +113,9 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         Text(g.name, color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "checkers") (if (humanWhite) "White" else "Color") else if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null)
+            PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null, pieceFirst = if (g.kind == "checkers") humanWhite else null)
             Text("vs", color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp))
-            PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, photo = oppP.photo, label = if (g.kind == "checkers") (if (humanWhite) "Color" else "White") else if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null)
+            PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null, pieceFirst = if (g.kind == "checkers") !humanWhite else null)
         }
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
