@@ -74,6 +74,7 @@ fun Root() {
                 chessOpen = false
                 tttOpen = false
                 checkersOpen = false
+                createOpen = false
                 appearance = false
                 tab = 0
                 games = null
