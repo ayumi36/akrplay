@@ -330,6 +330,7 @@ fun StatsCard(
     onClose: () -> Unit,
     onBack: () -> Unit,
     onReplay: (() -> Unit)? = null,
+    chess: Boolean = true,
 ) {
     val pal = LocalPal.current
     val appear = remember { Animatable(0f) }
@@ -364,7 +365,7 @@ fun StatsCard(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(if (win) "\u265B\uFE0E" else "\u265A\uFE0E", color = if (win) Lavender else pal.dim, fontSize = 46.sp)
+            Text(if (!chess) (if (win) "\u2713" else "\u2715") else if (win) "\u265B\uFE0E" else "\u265A\uFE0E", color = if (win) Lavender else pal.dim, fontSize = 46.sp)
             Spacer(Modifier.height(4.dp))
             Text(title, color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             if (sub.isNotBlank()) {
@@ -380,9 +381,11 @@ fun StatsCard(
                 StatTile("Final move", st.last.ifBlank { "-" }, Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
+            if (chess) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile("Captures", "${(st.capA * c).roundToInt()} \u2013 ${(st.capB * c).roundToInt()}", Modifier.weight(1f))
                 StatTile("Checks", "${(st.chkA * c).roundToInt()} \u2013 ${(st.chkB * c).roundToInt()}", Modifier.weight(1f))
+            }
             }
             Spacer(Modifier.height(20.dp))
             AppButton("Back to games", onBack, Modifier.fillMaxWidth())
