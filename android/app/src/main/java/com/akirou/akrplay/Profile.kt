@@ -58,7 +58,8 @@ private fun statsOf(games: List<GameSummary>?): Stats {
     val done = games.orEmpty().filter { it.over && it.mode != "ava" }
     val won = done.count { (it.result == "1-0" && it.human == "w") || (it.result == "0-1" && it.human == "b") }
     val draws = done.count { it.result != "1-0" && it.result != "0-1" }
-    val rate = if (done.isEmpty()) "\u2013" else "${won * 100 / done.size}%"
+    val decided = done.size - draws
+    val rate = if (decided == 0) "\u2013" else "${won * 100 / decided}%"
     return Stats(done.size, won, done.size - won - draws, draws, rate, done.sumOf { it.n })
 }
 
