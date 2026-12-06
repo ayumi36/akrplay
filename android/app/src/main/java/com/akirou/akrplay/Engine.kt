@@ -46,7 +46,7 @@ object Engine {
             if (waitFor("uciok", false) == null) return false
             val cores = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
             send("setoption name Threads value $cores")
-            send("setoption name Hash value 128")
+            send("setoption name Hash value 512")
             send("isready")
             waitFor("readyok", false) != null
         } catch (e: Exception) {
