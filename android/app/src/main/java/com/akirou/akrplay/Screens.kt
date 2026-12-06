@@ -410,7 +410,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         GameBottomBar(
             canResign = v != null && !v.over && !v.waiting,
             showChat = !pvp,
-            copyActions = (if (v != null) gameCopyActions(v) else emptyList()) + sfActions,
+            copyActions = if (v != null) gameCopyActions(v) else emptyList(),
+            keepOpenActions = sfActions,
             onReplay = if (v != null && !ttt && !ckr && v.moves.isNotEmpty()) ({ replay = true }) else null,
             unread = unread,
             onBack = onBack,
