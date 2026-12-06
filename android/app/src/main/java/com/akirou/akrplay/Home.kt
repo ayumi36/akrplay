@@ -118,7 +118,7 @@ private fun StatusChip(text: String, tone: Color?, live: Boolean, modifier: Modi
         }
         Text(
             text,
-            color = if (live) Color.Black else if (tone != null) c else pal.fg,
+            color = if (live) Color.White else if (tone != null) c else pal.fg,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -141,7 +141,7 @@ fun MatchCardFrame(
 ) {
     val pal = LocalPal.current
     val dark = isDarkTheme()
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(26.dp)
     val accent = tone ?: Lavender
     Column(
         Modifier
@@ -149,28 +149,33 @@ fun MatchCardFrame(
             .glass(shape)
             .then(if (live) Modifier.border(1.5.dp, Lavender.copy(alpha = 0.8f), shape) else Modifier)
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(4.dp).height(18.dp).clip(CircleShape).background(accent))
+            Box(Modifier.width(4.dp).height(20.dp).clip(CircleShape).background(accent))
             Spacer(Modifier.width(10.dp))
-            Text(title, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(title, color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (time.isNotBlank()) {
                 Spacer(Modifier.width(8.dp))
-                Text(time, color = pal.dim, fontSize = 12.sp, maxLines = 1)
+                Text(time, color = pal.dim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(pal.soft)
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = players,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusChip(status, tone, live, Modifier.weight(1f, fill = false))
+            Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
-            Text(moves, color = pal.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(moves, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -321,7 +326,7 @@ fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -
                 if (list != null) {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 104.dp),
+                        contentPadding = PaddingValues(bottom = 124.dp),
                     ) {
                         items(list, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
                     }
