@@ -127,7 +127,7 @@ private fun StatusChip(text: String, tone: Color?, live: Boolean, modifier: Modi
     }
 }
 
-// One match card: accent bar + title + time, the two players on a tinted panel, then result chip and move count.
+// One match card: accent bar + title + time, the two players, then result chip and move count.
 @Composable
 fun MatchCardFrame(
     title: String,
@@ -149,7 +149,7 @@ fun MatchCardFrame(
             .glass(shape)
             .then(if (live) Modifier.border(1.5.dp, Lavender.copy(alpha = 0.8f), shape) else Modifier)
             .clickable(onClick = onClick)
-            .padding(18.dp),
+            .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(4.dp).height(20.dp).clip(CircleShape).background(accent))
@@ -162,18 +162,15 @@ fun MatchCardFrame(
         }
         Spacer(Modifier.height(14.dp))
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(pal.soft)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = players,
         )
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusChip(status, tone, live, Modifier.weight(1f, fill = false))
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f)) {
+                StatusChip(status, tone, live, Modifier.align(Alignment.CenterStart))
+            }
             Spacer(Modifier.width(10.dp))
             Text(moves, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
