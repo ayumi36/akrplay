@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -99,13 +100,13 @@ fun AppButton(
 ) {
     val pal = LocalPal.current
     val bg = if (filled) Lavender else pal.soft
-    val fg = if (filled) Color.Black else pal.fg
+    val fg = if (filled) Color.White else pal.fg
     Box(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(CircleShape)
             .background(bg)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 15.dp),
+            .padding(horizontal = 24.dp, vertical = 15.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
