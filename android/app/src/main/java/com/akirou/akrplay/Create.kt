@@ -109,7 +109,7 @@ fun SpeedDial(onCreate: () -> Unit, onJoin: () -> Unit) {
             )
         }
         Column(
-            Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 22.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 36.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -125,14 +125,14 @@ fun SpeedDial(onCreate: () -> Unit, onJoin: () -> Unit) {
             }
             Box(
                 Modifier
-                    .size(62.dp)
+                    .size(68.dp)
                     .softShadow(14.dp, CircleShape)
                     .clip(CircleShape)
                     .background(Lavender)
                     .clickable { open = !open },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.graphicsLayer { rotationZ = 45f * p }) { PlusIcon(Color.Black, 26.dp) }
+                Box(Modifier.graphicsLayer { rotationZ = 45f * p }) { PlusIcon(Color.White, 30.dp) }
             }
         }
     }
