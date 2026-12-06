@@ -379,7 +379,7 @@ fun CheckersHeroCard(onClick: () -> Unit) {
             }
         }
         val side = minOf(h * 0.78f, w * 0.38f)
-        // 4x4 corner of a board: 'r' red piece, 'k' black piece, ' ' empty.
+        // 4x4 corner of a board: 'r' white piece, 'k' yellow piece, ' ' empty.
         val rows = listOf(" r r", "r r ", " k k", "k k ")
         val frame = RoundedCornerShape(12.dp)
         Box(
