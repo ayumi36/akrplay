@@ -203,6 +203,28 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     val ttt = v?.kind == "ttt"
     val ckr = v?.kind == "checkers"
 
+    // Stockfish plays your seat in a you-vs-AI chess game (Claude plays the other side as usual).
+    val sfCtx = androidx.compose.ui.platform.LocalContext.current
+    var sfLevel by remember { mutableStateOf(0) }
+    val sfLabels = listOf("Off", "Lv 5", "Lv 10", "Max")
+    val sfActions: List<Pair<String, () -> Unit>> =
+        if (v != null && !v.over && v.kind == "chess" && v.mode == "") {
+            listOf("Stockfish plays for me: ${sfLabels[sfLevel]}" to { sfLevel = (sfLevel + 1) % sfLabels.size })
+        } else emptyList()
+    LaunchedEffect(v?.ver, sfLevel) {
+        val gv = v ?: return@LaunchedEffect
+        if (sfLevel == 0 || gv.over || gv.kind != "chess" || gv.mode != "" || gv.turn != gv.human || busy) return@LaunchedEffect
+        delay(400)
+        val skill = when (sfLevel) { 1 -> 5; 2 -> 10; else -> 20 }
+        val bm = Engine.best(sfCtx, gv.fen, if (sfLevel == 3) 1000 else 400, skill)
+        if (bm == null) {
+            error = "Stockfish is not available in this build"
+            return@LaunchedEffect
+        }
+        val mv = if (bm in gv.legal) bm else gv.legal.firstOrNull { it.startsWith(bm.take(4)) } ?: return@LaunchedEffect
+        send(mv)
+    }
+
     fun onCell(i: Int) {
         val gv = g ?: return
         if (gv.over || gv.turn != gv.human || busy) return
@@ -388,7 +410,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         GameBottomBar(
             canResign = v != null && !v.over && !v.waiting,
             showChat = !pvp,
-            copyActions = if (v != null) gameCopyActions(v) else emptyList(),
+            copyActions = (if (v != null) gameCopyActions(v) else emptyList()) + sfActions,
             onReplay = if (v != null && !ttt && !ckr && v.moves.isNotEmpty()) ({ replay = true }) else null,
             unread = unread,
             onBack = onBack,
