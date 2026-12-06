@@ -216,7 +216,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         if (sfLevel == 0 || gv.over || gv.kind != "chess" || gv.mode != "" || gv.turn != gv.human || busy) return@LaunchedEffect
         delay(400)
         val skill = when (sfLevel) { 1 -> 5; 2 -> 10; else -> 20 }
-        val bm = Engine.best(sfCtx, gv.fen, if (sfLevel == 3) 1000 else 400, skill)
+        val bm = Engine.best(sfCtx, gv.fen, if (sfLevel == 3) 3000 else 400, skill)
         if (bm == null) {
             error = "Stockfish is not available in this build"
             return@LaunchedEffect
