@@ -1,12 +1,8 @@
 package com.akirou.akrplay
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,15 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 fun ago(ms: Long): String {
@@ -140,7 +128,6 @@ fun MatchCardFrame(
     players: @Composable RowScope.() -> Unit,
 ) {
     val pal = LocalPal.current
-    val dark = isDarkTheme()
     val shape = RoundedCornerShape(26.dp)
     val accent = tone ?: Lavender
     Column(
@@ -183,7 +170,6 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         AvaCard(g, onClick)
         return
     }
-    val pal = LocalPal.current
     val pvp = g.mode == "pvp"
     val ai = if (g.ai.isNotBlank()) aiKeyOf(g.ai) else Store.aiFor(g.id)
     val oppP = if (g.human == "w") g.plB else g.plW
@@ -245,60 +231,6 @@ fun OpponentChip(ai: String, on: Boolean, modifier: Modifier = Modifier, onClick
 }
 
 @Composable
-fun NewGameDialog(onDismiss: () -> Unit, onCreate: (String, String, String, Boolean, String, String) -> Unit) {
-    val pal = LocalPal.current
-    var side by remember { mutableStateOf("w") }
-    var ai by remember { mutableStateOf("claude") }
-    var name by remember { mutableStateOf("") }
-    var ava by remember { mutableStateOf(false) }
-    var wAi by remember { mutableStateOf("claude") }
-    var bAi by remember { mutableStateOf("gpt") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = pal.bg,
-        title = { Text("New chess game", color = pal.fg, fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("You vs AI", !ava) { ava = false }
-                    Chip("AI vs AI", ava) { ava = true }
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(if (ava) "White" else "Opponent", color = pal.dim, fontSize = 14.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Ai.all.forEach { k ->
-                        OpponentChip(k, (if (ava) wAi else ai) == k, Modifier.weight(1f)) { if (ava) wAi = k else ai = k }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                if (ava) {
-                    Text("Black", color = pal.dim, fontSize = 14.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Ai.all.forEach { k ->
-                            OpponentChip(k, bAi == k, Modifier.weight(1f)) { bAi = k }
-                        }
-                    }
-                } else {
-                Text("You play", color = pal.dim, fontSize = 14.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("White", side == "w") { side = "w" }
-                    Chip("Black", side == "b") { side = "b" }
-                    Chip("Random", side == "r") { side = "r" }
-                }
-                }
-                Spacer(Modifier.height(16.dp))
-                Field(name, { name = it }, "Name (optional)", Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = { AppButton("Start", onClick = { onCreate(side, name.trim(), ai, ava, wAi, bAi) }) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = pal.dim) } },
-    )
-}
-
-@Composable
 fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -> Unit, onOpen: (String) -> Unit, onCreate: () -> Unit) {
     val pal = LocalPal.current
     var createError by remember { mutableStateOf<String?>(null) }
@@ -328,10 +260,10 @@ fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -
                         items(list, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
                     }
                 }
-                if (list == null && error != null) Text(error ?: "", color = pal.dim, modifier = Modifier.align(Alignment.Center))
+                if (list == null && error != null) Text(error, color = pal.dim, modifier = Modifier.align(Alignment.Center))
                 if (list == null && error == null) Text("Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.Center))
             }
-            if (list != null && error != null) Text(error ?: "", color = pal.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+            if (list != null && error != null) Text(error, color = pal.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
         }
 
         SpeedDial(
