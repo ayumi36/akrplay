@@ -305,6 +305,7 @@ fun GameBottomBar(
     showChat: Boolean = true,
     copyActions: List<Pair<String, () -> Unit>> = emptyList(),
     onReplay: (() -> Unit)? = null,
+    keepOpenActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val pal = LocalPal.current
     var menu by remember { mutableStateOf(false) }
@@ -314,6 +315,13 @@ fun GameBottomBar(
         Box {
             RoundBtn(onClick = { menu = true }) { MoreIcon(pal.fg) }
             CardMenu(expanded = menu, onDismiss = { menu = false }) {
+                // These stay in the menu after a tap (the card only closes when you tap outside it).
+                keepOpenActions.forEach { (label, act) ->
+                    DropdownMenuItem(
+                        text = { MenuLabel(label) },
+                        onClick = { act() },
+                    )
+                }
                 copyActions.forEach { (label, act) ->
                     DropdownMenuItem(
                         text = { MenuLabel(label) },
