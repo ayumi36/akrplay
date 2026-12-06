@@ -275,7 +275,7 @@ fun CheckersGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: (
                 if (list != null) {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 104.dp),
+                        contentPadding = PaddingValues(bottom = 124.dp),
                     ) {
                         items(list, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
                     }
@@ -291,7 +291,7 @@ fun CheckersGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: (
                 createError = null
                 showNew = true
             },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 22.dp).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 28.dp, end = 28.dp, bottom = 36.dp).fillMaxWidth(),
             enabled = !busy,
         )
     }
