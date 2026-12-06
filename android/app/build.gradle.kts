@@ -15,6 +15,7 @@ android {
         targetSdk = 34
         versionCode = 2
         versionName = "1.1"
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -45,6 +46,7 @@ android {
         compose = true
     }
     packaging {
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
