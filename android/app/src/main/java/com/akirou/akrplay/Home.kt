@@ -164,6 +164,9 @@ fun MatchCardFrame(
     }
 }
 
+// Auto-generated titles like "Chess vs GPT" are shown as "<you> vs <opponent>"; custom names are left alone.
+private val DefaultTitle = Regex("(Chess|Tic-Tac-Toe|Checkers) vs .+")
+
 @Composable
 fun GameCard(g: GameSummary, onClick: () -> Unit) {
     if (g.mode == "ava") {
@@ -184,7 +187,7 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         else -> "$aiName's move"
     }
     MatchCardFrame(
-        title = g.name,
+        title = if (!pvp && DefaultTitle.matches(g.name)) "$me vs $aiName" else g.name,
         time = ago(g.u),
         moves = "${g.n} moves",
         status = status,
