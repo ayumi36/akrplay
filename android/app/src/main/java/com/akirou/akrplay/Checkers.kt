@@ -285,13 +285,12 @@ fun CheckersGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: (
             }
             if (list != null && error != null) Text(error, color = pal.dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
         }
-        AppButton(
-            if (busy) "Creating\u2026" else "New game",
+        PlusFab(
             onClick = {
                 createError = null
                 showNew = true
             },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 28.dp, end = 28.dp, bottom = 36.dp).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.BottomEnd),
             enabled = !busy,
         )
     }
