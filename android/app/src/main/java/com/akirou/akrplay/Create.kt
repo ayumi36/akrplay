@@ -138,6 +138,23 @@ fun SpeedDial(onCreate: () -> Unit, onJoin: () -> Unit) {
     }
 }
 
+// Single + button for lists that only create games (Tic-Tac-Toe, Checkers). Same size and gaps as the speed dial.
+@Composable
+fun PlusFab(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Box(
+        modifier
+            .padding(end = 28.dp, bottom = 36.dp)
+            .size(68.dp)
+            .softShadow(14.dp, CircleShape)
+            .clip(CircleShape)
+            .background(Lavender.copy(alpha = if (enabled) 1f else 0.5f))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        PlusIcon(Color.White, 30.dp)
+    }
+}
+
 // A pill that fades, lifts and scales in from the + button. `delay` staggers it behind the first pill.
 @Composable
 private fun DialPill(text: String, progress: () -> Float, delay: Float, onClick: () -> Unit) {
