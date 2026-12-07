@@ -154,21 +154,6 @@ fun AkSplash(onDone: () -> Unit) {
         ) {
             // ---- Logo bloom ----
             Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val s = size.minDimension
-                    val c = Offset(size.width / 2f, size.height / 2f)
-                    val bt = easeOut(seg(p, 0.02f, 0.46f))
-                    if (bt in 0.001f..0.999f) {
-                        val r = s * (0.55f + 0.62f * bt)
-                        drawCircle(accent.copy(alpha = 0.12f * (1f - bt)), radius = r, center = c)
-                        drawCircle(
-                            accent.copy(alpha = 0.55f * (1f - bt)),
-                            radius = r,
-                            center = c,
-                            style = Stroke(width = 1.5.dp.toPx()),
-                        )
-                    }
-                }
                 val lt = easeOut(seg(p, 0f, 0.32f))
                 Box(
                     Modifier
