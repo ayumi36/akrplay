@@ -19,10 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -33,12 +34,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import kotlinx.coroutines.delay
-import kotlin.math.min
 
 // ---------------------------------------------------------------------------------------------
 // App opening animation. Plain background (white / black, follows the app theme), no gradients:
 //   1. the AKR Play logo blooms in (soft scale + fade)
-//   2. "AKR Play" is written out in Allura script, one smooth line, then fills in
+//   2. "AKR Play" is written on in Allura script: normal filled text that is drawn on from left
+//      to right like a pen moving across the page (soft leading edge, no outline)
 //   3. everything fades into the app
 // ---------------------------------------------------------------------------------------------
 
@@ -54,17 +55,7 @@ private class Glyphs(
     val top: Float,
     val width: Float,
     val height: Float,
-    val total: Float,
 )
-
-private fun contoursLength(src: android.graphics.Path): Float {
-    val pm = android.graphics.PathMeasure(src, false)
-    var sum = 0f
-    do {
-        sum += pm.length
-    } while (pm.nextContour())
-    return sum
-}
 
 private fun buildGlyphs(textPx: Float, face: android.graphics.Typeface): Glyphs {
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -74,7 +65,8 @@ private fun buildGlyphs(textPx: Float, face: android.graphics.Typeface): Glyphs 
     val akr = android.graphics.Path()
     val play = android.graphics.Path()
     paint.getTextPath("AKR", 0, 3, 0f, 0f, akr)
-    val playX = paint.measureText("AKR ")
+    // A little extra word gap so it reads "AKR Play", not "AKRPlay".
+    val playX = paint.measureText("AKR ") + textPx * 0.14f
     paint.getTextPath("Play", 0, 4, playX, 0f, play)
 
     // Tight bounds of the written text (script swashes reach past the normal advance).
@@ -91,22 +83,7 @@ private fun buildGlyphs(textPx: Float, face: android.graphics.Typeface): Glyphs 
         top = a.top,
         width = a.width(),
         height = a.height(),
-        total = contoursLength(akr) + contoursLength(play),
     )
-}
-
-// The first `budget` units of the path's outline (contour after contour, so it sweeps left to right).
-private fun traceSegments(src: android.graphics.Path, budget: Float): Pair<android.graphics.Path, Float> {
-    val out = android.graphics.Path()
-    val pm = android.graphics.PathMeasure(src, false)
-    var left = budget
-    do {
-        if (left <= 0f) break
-        val take = min(pm.length, left)
-        pm.getSegment(0f, take, out, true)
-        left -= take
-    } while (pm.nextContour())
-    return out to left
 }
 
 @Composable
@@ -116,7 +93,7 @@ fun AkSplash(onDone: () -> Unit) {
     val prog = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        prog.animateTo(1f, tween(3000, easing = LinearEasing))
+        prog.animateTo(1f, tween(3200, easing = LinearEasing))
         delay(350)
         exit.animateTo(1f, tween(420, easing = LinearEasing))
         onDone()
@@ -139,8 +116,8 @@ fun AkSplash(onDone: () -> Unit) {
     val glyphs = remember(textPx) { buildGlyphs(textPx, face) }
     val pad = with(density) { 8.dp.toPx() }
 
-    val trace = easeInOut(seg(p, 0.28f, 0.80f))
-    val fill = easeOut(seg(p, 0.64f, 0.92f))
+    // How far the "pen" has travelled across the text (0 to 1).
+    val write = easeInOut(seg(p, 0.26f, 0.90f))
 
     Box(
         Modifier
@@ -160,7 +137,7 @@ fun AkSplash(onDone: () -> Unit) {
         ) {
             // ---- Logo bloom ----
             Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
-                val lt = easeOut(seg(p, 0f, 0.32f))
+                val lt = easeOut(seg(p, 0f, 0.30f))
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -189,29 +166,31 @@ fun AkSplash(onDone: () -> Unit) {
 
             Spacer(Modifier.height(20.dp))
 
-            // ---- "AKR Play" written out ----
+            // ---- "AKR Play" drawn on, left to right ----
             Canvas(
-                Modifier.size(
-                    with(density) { (glyphs.width + 2 * pad).toDp() },
-                    with(density) { (glyphs.height + 2 * pad).toDp() },
-                ),
+                Modifier
+                    .size(
+                        with(density) { (glyphs.width + 2 * pad).toDp() },
+                        with(density) { (glyphs.height + 2 * pad).toDp() },
+                    )
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
             ) {
+                // 1) the finished text, in full
                 translate(pad - glyphs.left, pad - glyphs.top) {
-                    if (fill > 0f) {
-                        drawPath(glyphs.akr.asComposePath(), pal.fg.copy(alpha = fill))
-                        drawPath(glyphs.play.asComposePath(), accent.copy(alpha = fill))
-                    }
-                    val strokeA = 1f - fill
-                    if (trace > 0f && strokeA > 0f) {
-                        val st = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        val (a, rest) = traceSegments(glyphs.akr, glyphs.total * trace)
-                        drawPath(a.asComposePath(), pal.fg.copy(alpha = strokeA), style = st)
-                        if (rest > 0f) {
-                            val (b, _) = traceSegments(glyphs.play, rest)
-                            drawPath(b.asComposePath(), accent.copy(alpha = strokeA), style = st)
-                        }
-                    }
+                    drawPath(glyphs.akr.asComposePath(), pal.fg)
+                    drawPath(glyphs.play.asComposePath(), accent)
                 }
+                // 2) hide everything the pen has not reached yet (soft leading edge)
+                val feather = glyphs.height * 0.55f
+                val head = (size.width + feather) * write
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color.White, Color.Transparent),
+                        startX = head - feather,
+                        endX = head,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
             }
         }
     }
