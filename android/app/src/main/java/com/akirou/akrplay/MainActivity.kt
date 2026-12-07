@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
             var splash by rememberSaveable { mutableStateOf(true) }
             DisposableEffect(dark, splash) {
                 val clear = android.graphics.Color.TRANSPARENT
-                val d = dark || splash
+                val d = dark
                 val style = if (d) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 this@MainActivity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose { }
