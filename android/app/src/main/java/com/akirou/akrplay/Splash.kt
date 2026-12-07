@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -21,59 +20,121 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlin.math.sin
+import kotlin.math.min
 
 // ---------------------------------------------------------------------------------------------
-// App opening animation: the app icon fades + zooms in with a soft glow, a ring bursts out, then
-// the name fades in and the whole thing dissolves into the app.
+// App opening animation. Plain background (white / black, follows the app theme), no gradients:
+//   1. the AKR Play logo blooms in (soft scale + fade, one thin ring opens around it)
+//   2. "AKR Play" is written out in one smooth line, then fills in
+//   3. everything fades into the app
 // ---------------------------------------------------------------------------------------------
-
-private val SpCyan = Color(0xFF00E5FF)
-private val SpBlue = Color(0xFF2D5BFF)
-private val SpViolet = Color(0xFF7A1FFF)
-private val SpMagenta = Color(0xFFFF1FC8)
-private val SpLavender = Color(0xFFC4A8FF)
 
 private fun seg(p: Float, a: Float, b: Float): Float = ((p - a) / (b - a)).coerceIn(0f, 1f)
 private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
-private fun easeOutBack(t: Float): Float {
-    val c1 = 1.70158f
-    val c3 = c1 + 1f
-    val x = t - 1f
-    return 1f + c3 * x * x * x + c1 * x * x
+private fun easeInOut(t: Float): Float =
+    if (t < 0.5f) 4f * t * t * t else 1f - Math.pow((-2.0 * t + 2.0), 3.0).toFloat() / 2f
+
+private class Glyphs(
+    val akr: android.graphics.Path,
+    val play: android.graphics.Path,
+    val width: Float,
+    val height: Float,
+    val ascent: Float,
+    val total: Float,
+)
+
+private fun contoursLength(src: android.graphics.Path): Float {
+    val pm = android.graphics.PathMeasure(src, false)
+    var sum = 0f
+    do {
+        sum += pm.length
+    } while (pm.nextContour())
+    return sum
+}
+
+private fun buildGlyphs(textPx: Float, tracking: Float): Glyphs {
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = textPx
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
+    val akr = android.graphics.Path()
+    val play = android.graphics.Path()
+    val tmp = android.graphics.Path()
+    var x = 0f
+    fun add(s: String, into: android.graphics.Path) {
+        for (ch in s) {
+            val str = ch.toString()
+            tmp.reset()
+            paint.getTextPath(str, 0, 1, x, 0f, tmp)
+            into.addPath(tmp)
+            x += paint.measureText(str) + tracking
+        }
+    }
+    add("AKR", akr)
+    x += paint.measureText(" ") + tracking
+    add("Play", play)
+    val fm = paint.fontMetrics
+    return Glyphs(
+        akr = akr,
+        play = play,
+        width = x - tracking,
+        height = fm.descent - fm.ascent,
+        ascent = fm.ascent,
+        total = contoursLength(akr) + contoursLength(play),
+    )
+}
+
+// The first `budget` units of the path's outline (contour after contour, so it sweeps left to right).
+private fun traceSegments(src: android.graphics.Path, budget: Float): Pair<android.graphics.Path, Float> {
+    val out = android.graphics.Path()
+    val pm = android.graphics.PathMeasure(src, false)
+    var left = budget
+    do {
+        if (left <= 0f) break
+        val take = min(pm.length, left)
+        pm.getSegment(0f, take, out, true)
+        left -= take
+    } while (pm.nextContour())
+    return out to left
 }
 
 @Composable
 fun AkSplash(onDone: () -> Unit) {
     val pal = LocalPal.current
+    val accent = Lavender
     val prog = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        prog.animateTo(1f, tween(2000, easing = LinearEasing))
-        delay(250)
+        prog.animateTo(1f, tween(3000, easing = LinearEasing))
+        delay(350)
         exit.animateTo(1f, tween(420, easing = LinearEasing))
         onDone()
     }
 
     val p = prog.value
     val ex = exit.value
-    val ta = easeOut(seg(p, 0.70f, 0.96f))
     val screenW = LocalConfiguration.current.screenWidthDp
-    val iconSize = (screenW * 0.42f).dp
+    val iconSize = (screenW * 0.34f).dp
+
+    val density = LocalDensity.current
+    val textPx = with(density) { (screenW * 0.105f).dp.toPx() }
+    val glyphs = remember(textPx) { buildGlyphs(textPx, textPx * 0.12f) }
+    val pad = with(density) { 6.dp.toPx() }
+
+    val trace = easeInOut(seg(p, 0.28f, 0.80f))
+    val fill = easeOut(seg(p, 0.64f, 0.92f))
 
     Box(
         Modifier
@@ -86,53 +147,35 @@ fun AkSplash(onDone: () -> Unit) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.graphicsLayer {
-                val s = 0.94f + 0.06f * easeOut(seg(p, 0f, 0.7f)) + 0.07f * ex
+                val s = 1f + 0.04f * ex
                 scaleX = s
                 scaleY = s
             },
         ) {
+            // ---- Logo bloom ----
             Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
-                // Glow and ring behind / around the icon.
                 Canvas(Modifier.fillMaxSize()) {
                     val s = size.minDimension
                     val c = Offset(size.width / 2f, size.height / 2f)
-
-                    // Ambient glow, gently breathing.
-                    val glowA = easeOut(seg(p, 0.05f, 0.7f)) * (0.88f + 0.12f * sin(p * 14f))
-                    val gr = s * 1.1f
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(SpBlue.copy(alpha = 0.40f * glowA), SpViolet.copy(alpha = 0.16f * glowA), Color.Transparent),
-                            center = c,
-                            radius = gr,
-                        ),
-                        radius = gr,
-                        center = c,
-                    )
-
-                    // Shockwave ring.
-                    val rt = seg(p, 0.50f, 1f)
-                    if (rt > 0f && rt < 1f) {
-                        val rr = s * (0.45f + 0.85f * easeOut(rt))
+                    val bt = easeOut(seg(p, 0.02f, 0.46f))
+                    if (bt in 0.001f..0.999f) {
+                        val r = s * (0.55f + 0.62f * bt)
+                        drawCircle(accent.copy(alpha = 0.12f * (1f - bt)), radius = r, center = c)
                         drawCircle(
-                            brush = Brush.sweepGradient(listOf(SpCyan, SpViolet, SpMagenta, SpCyan), center = c),
-                            radius = rr,
+                            accent.copy(alpha = 0.55f * (1f - bt)),
+                            radius = r,
                             center = c,
-                            alpha = (1f - rt) * 0.75f,
-                            style = Stroke(width = 1.5f + 5f * (1f - rt)),
+                            style = Stroke(width = 1.5.dp.toPx()),
                         )
                     }
                 }
-
-                // The icon: fade + zoom (with a little overshoot).
-                val fade = easeOut(seg(p, 0f, 0.35f))
-                val zoom = easeOutBack(seg(p, 0f, 0.6f))
+                val lt = easeOut(seg(p, 0f, 0.32f))
                 Box(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            alpha = fade
-                            val sc = 0.7f + 0.3f * zoom
+                            alpha = easeOut(seg(p, 0f, 0.2f))
+                            val sc = 0.78f + 0.22f * lt
                             scaleX = sc
                             scaleY = sc
                         }
@@ -153,21 +196,32 @@ fun AkSplash(onDone: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(34.dp))
-            Text(
-                buildAnnotatedString {
-                    append("AKR ")
-                    withStyle(SpanStyle(color = SpLavender)) { append("Play") }
-                },
-                color = pal.fg,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (10f - 7f * ta).sp,
-                modifier = Modifier.graphicsLayer {
-                    alpha = ta
-                    translationY = (1f - ta) * 28f
-                },
-            )
+            Spacer(Modifier.height(38.dp))
+
+            // ---- "AKR Play" written out ----
+            Canvas(
+                Modifier.size(
+                    with(density) { (glyphs.width + 2 * pad).toDp() },
+                    with(density) { (glyphs.height + 2 * pad).toDp() },
+                ),
+            ) {
+                translate(pad, pad - glyphs.ascent) {
+                    if (fill > 0f) {
+                        drawPath(glyphs.akr.asComposePath(), pal.fg.copy(alpha = fill))
+                        drawPath(glyphs.play.asComposePath(), accent.copy(alpha = fill))
+                    }
+                    val strokeA = 1f - fill
+                    if (trace > 0f && strokeA > 0f) {
+                        val st = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val (a, rest) = traceSegments(glyphs.akr, glyphs.total * trace)
+                        drawPath(a.asComposePath(), pal.fg.copy(alpha = strokeA), style = st)
+                        if (rest > 0f) {
+                            val (b, _) = traceSegments(glyphs.play, rest)
+                            drawPath(b.asComposePath(), accent.copy(alpha = strokeA), style = st)
+                        }
+                    }
+                }
+            }
         }
     }
 }
