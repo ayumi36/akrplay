@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
@@ -28,16 +27,18 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
 import kotlinx.coroutines.delay
 import kotlin.math.min
 
 // ---------------------------------------------------------------------------------------------
 // App opening animation. Plain background (white / black, follows the app theme), no gradients:
-//   1. the AKR Play logo blooms in (soft scale + fade, one thin ring opens around it)
-//   2. "AKR Play" is written out in one smooth line, then fills in
+//   1. the AKR Play logo blooms in (soft scale + fade)
+//   2. "AKR Play" is written out in Allura script, one smooth line, then fills in
 //   3. everything fades into the app
 // ---------------------------------------------------------------------------------------------
 
@@ -49,9 +50,10 @@ private fun easeInOut(t: Float): Float =
 private class Glyphs(
     val akr: android.graphics.Path,
     val play: android.graphics.Path,
+    val left: Float,
+    val top: Float,
     val width: Float,
     val height: Float,
-    val ascent: Float,
     val total: Float,
 )
 
@@ -64,34 +66,31 @@ private fun contoursLength(src: android.graphics.Path): Float {
     return sum
 }
 
-private fun buildGlyphs(textPx: Float, tracking: Float): Glyphs {
+private fun buildGlyphs(textPx: Float, face: android.graphics.Typeface): Glyphs {
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textSize = textPx
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = face
     }
     val akr = android.graphics.Path()
     val play = android.graphics.Path()
-    val tmp = android.graphics.Path()
-    var x = 0f
-    fun add(s: String, into: android.graphics.Path) {
-        for (ch in s) {
-            val str = ch.toString()
-            tmp.reset()
-            paint.getTextPath(str, 0, 1, x, 0f, tmp)
-            into.addPath(tmp)
-            x += paint.measureText(str) + tracking
-        }
-    }
-    add("AKR", akr)
-    x += paint.measureText(" ") + tracking
-    add("Play", play)
-    val fm = paint.fontMetrics
+    paint.getTextPath("AKR", 0, 3, 0f, 0f, akr)
+    val playX = paint.measureText("AKR ")
+    paint.getTextPath("Play", 0, 4, playX, 0f, play)
+
+    // Tight bounds of the written text (script swashes reach past the normal advance).
+    val a = android.graphics.RectF()
+    val b = android.graphics.RectF()
+    akr.computeBounds(a, true)
+    play.computeBounds(b, true)
+    a.union(b)
+
     return Glyphs(
         akr = akr,
         play = play,
-        width = x - tracking,
-        height = fm.descent - fm.ascent,
-        ascent = fm.ascent,
+        left = a.left,
+        top = a.top,
+        width = a.width(),
+        height = a.height(),
         total = contoursLength(akr) + contoursLength(play),
     )
 }
@@ -126,12 +125,16 @@ fun AkSplash(onDone: () -> Unit) {
     val p = prog.value
     val ex = exit.value
     val screenW = LocalConfiguration.current.screenWidthDp
-    val iconSize = (screenW * 0.34f).dp
+    val iconSize = (screenW * 0.52f).dp
 
+    val context = LocalContext.current
     val density = LocalDensity.current
-    val textPx = with(density) { (screenW * 0.105f).dp.toPx() }
-    val glyphs = remember(textPx) { buildGlyphs(textPx, textPx * 0.12f) }
-    val pad = with(density) { 6.dp.toPx() }
+    val face = remember {
+        ResourcesCompat.getFont(context, R.font.allura_regular) ?: android.graphics.Typeface.DEFAULT
+    }
+    val textPx = with(density) { (screenW * 0.21f).dp.toPx() }
+    val glyphs = remember(textPx) { buildGlyphs(textPx, face) }
+    val pad = with(density) { 8.dp.toPx() }
 
     val trace = easeInOut(seg(p, 0.28f, 0.80f))
     val fill = easeOut(seg(p, 0.64f, 0.92f))
@@ -181,7 +184,7 @@ fun AkSplash(onDone: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(38.dp))
+            Spacer(Modifier.height(20.dp))
 
             // ---- "AKR Play" written out ----
             Canvas(
@@ -190,14 +193,14 @@ fun AkSplash(onDone: () -> Unit) {
                     with(density) { (glyphs.height + 2 * pad).toDp() },
                 ),
             ) {
-                translate(pad, pad - glyphs.ascent) {
+                translate(pad - glyphs.left, pad - glyphs.top) {
                     if (fill > 0f) {
                         drawPath(glyphs.akr.asComposePath(), pal.fg.copy(alpha = fill))
                         drawPath(glyphs.play.asComposePath(), accent.copy(alpha = fill))
                     }
                     val strokeA = 1f - fill
                     if (trace > 0f && strokeA > 0f) {
-                        val st = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val st = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                         val (a, rest) = traceSegments(glyphs.akr, glyphs.total * trace)
                         drawPath(a.asComposePath(), pal.fg.copy(alpha = strokeA), style = st)
                         if (rest > 0f) {
