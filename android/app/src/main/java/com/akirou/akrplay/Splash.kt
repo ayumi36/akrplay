@@ -132,7 +132,10 @@ fun AkSplash(onDone: () -> Unit) {
     val face = remember {
         ResourcesCompat.getFont(context, R.font.allura_regular) ?: android.graphics.Typeface.DEFAULT
     }
-    val textPx = with(density) { (screenW * 0.21f).dp.toPx() }
+    // Size the text so it is as wide as the logo (a touch wider).
+    val refWidth = remember { buildGlyphs(100f, face).width }
+    val iconPx = with(density) { iconSize.toPx() }
+    val textPx = 100f * (iconPx * 1.05f) / refWidth
     val glyphs = remember(textPx) { buildGlyphs(textPx, face) }
     val pad = with(density) { 8.dp.toPx() }
 
