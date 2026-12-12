@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -310,27 +312,49 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 Spacer(Modifier.height(6.dp))
                 val done = reviews
                 val current = done?.getOrNull(idx - 1)
-                val summary = if (done == null) "" else listOf("White", "Black").mapIndexed { side, name ->
-                    name + ":  " + Rating.values().mapNotNull { r ->
-                        val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                        if (n > 0) "${r.icon}$n" else null
-                    }.joinToString("  ")
-                }.joinToString("\n")
                 val showBest = current != null && current.best != null &&
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
-                Text(
-                    when {
-                        done == null -> reviewStatus
-                        current == null -> summary
-                        else -> "${current.rating.icon} ${current.rating.label}" +
-                            if (showBest) "  \u00B7  best was ${current.best}" else ""
-                    },
-                    color = current?.rating?.color ?: pal.dim,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (done != null && current == null) {
+                    // totals for both players
+                    listOf("White", "Black").forEachIndexed { side, name ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 2.dp).horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(name, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Rating.values().forEach { r ->
+                                val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                if (n > 0) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RatingIcon(r, 18.dp)
+                                        Spacer(Modifier.size(3.dp))
+                                        Text("$n", color = pal.fg, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (current != null) {
+                            RatingIcon(current.rating, 22.dp)
+                            Spacer(Modifier.size(8.dp))
+                        }
+                        Text(
+                            if (current == null) reviewStatus
+                            else current.rating.label + if (showBest) "  \u00B7  best was ${current.best}" else "",
+                            color = current?.rating?.color ?: pal.dim,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(4.dp))
             val trackColors = SliderDefaults.colors(
