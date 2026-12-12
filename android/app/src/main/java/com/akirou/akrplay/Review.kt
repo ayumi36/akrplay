@@ -96,7 +96,8 @@ fun RatingIcon(r: Rating, side: Dp = 20.dp) {
     }
 }
 
-class MoveReview(val rating: Rating, val best: String?)
+// whiteWin: White's winning chance after the move (0..1). accuracy: 0..100 for the mover.
+class MoveReview(val rating: Rating, val best: String?, val whiteWin: Float, val accuracy: Double)
 
 // Short main lines; a move counts as "Book" while the whole game so far follows one of them.
 private val BOOK = listOf(
@@ -195,7 +196,10 @@ suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) 
             loss <= 0.20 -> Rating.MISTAKE
             else -> Rating.BLUNDER
         }
-        out.add(MoveReview(rating, e.best))
+        val whiteWin = (if (i % 2 == 0) after else 1.0 - after).toFloat()
+        // same accuracy curve Lichess uses, from the winning chance lost
+        val accuracy = if (rating == Rating.BOOK) 100.0 else (103.1668 * exp(-0.04354 * loss * 100) - 3.1669).coerceIn(0.0, 100.0)
+        out.add(MoveReview(rating, e.best, whiteWin, accuracy))
         prevLoss = loss
         prevCaptureSq = if (b0[s.to] != ' ') s.to else -1
     }
