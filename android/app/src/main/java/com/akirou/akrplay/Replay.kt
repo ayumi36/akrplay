@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,7 +85,7 @@ private fun clearPath(b: CharArray, from: Int, to: Int): Boolean {
 }
 
 // Can the piece on `from` attack the square `to` (pawns: diagonal only)?
-private fun reaches(b: CharArray, from: Int, to: Int): Boolean {
+internal fun reaches(b: CharArray, from: Int, to: Int): Boolean {
     val p = b[from]
     if (p == ' ' || from == to) return false
     val dc = (to and 7) - (from and 7)
@@ -219,6 +221,17 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
     var playing by remember { mutableStateOf(true) }
     var fast by remember { mutableStateOf(false) }
     var resume by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    var reviewOn by remember { mutableStateOf(false) }
+    var reviews by remember(moves) { mutableStateOf<List<MoveReview>?>(null) }
+    var reviewStatus by remember(moves) { mutableStateOf("") }
+
+    LaunchedEffect(reviewOn, moves) {
+        if (!reviewOn || reviews != null) return@LaunchedEffect
+        reviewStatus = "Analysing\u2026"
+        reviews = reviewGame(ctx, steps) { reviewStatus = "Analysing\u2026 $it / ${steps.size}" }
+        reviewStatus = if (reviews == null) "Stockfish is not available" else ""
+    }
 
     LaunchedEffect(playing, fast) {
         if (!playing) return@LaunchedEffect
@@ -252,6 +265,14 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
+                Chip("Review", reviewOn) {
+                    reviewOn = !reviewOn
+                    if (reviewOn) {
+                        playing = false
+                        idx = 0
+                    }
+                }
+                Spacer(Modifier.size(8.dp))
                 Chip(if (fast) "2x" else "1x", fast) { fast = !fast }
             }
 
@@ -283,6 +304,32 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     color = pal.fg,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
+                )
+            }
+            if (reviewOn) {
+                Spacer(Modifier.height(6.dp))
+                val done = reviews
+                val current = done?.getOrNull(idx - 1)
+                val summary = if (done == null) "" else listOf("White", "Black").mapIndexed { side, name ->
+                    name + ":  " + Rating.values().mapNotNull { r ->
+                        val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                        if (n > 0) "${r.icon}$n" else null
+                    }.joinToString("  ")
+                }.joinToString("\n")
+                val showBest = current != null && current.best != null &&
+                    current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
+                Text(
+                    when {
+                        done == null -> reviewStatus
+                        current == null -> summary
+                        else -> "${current.rating.icon} ${current.rating.label}" +
+                            if (showBest) "  \u00B7  best was ${current.best}" else ""
+                    },
+                    color = current?.rating?.color ?: pal.dim,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.height(4.dp))
