@@ -164,17 +164,15 @@ private fun value(p: Char): Int = when (p.uppercaseChar()) {
     else -> 0
 }
 
-// A piece (not a pawn or king) is left where it can be won, giving up at least 2 points.
-private fun isSacrifice(before: CharArray, after: CharArray, s: ReplayStep): Boolean {
-    val moved = before[s.from]
-    val v = value(moved)
-    if (v < 3 || v - value(before[s.to]) < 2) return false
+// Can the other side win the piece on `sq`?
+private fun hangs(b: CharArray, sq: Int): Boolean {
+    val piece = b[sq]
     var cheapest = Int.MAX_VALUE
     var defended = false
     for (i in 0 until 64) {
-        val p = after[i]
-        if (p == ' ' || i == s.to || !reaches(after, i, s.to)) continue
-        if (p.isUpperCase() == moved.isUpperCase()) {
+        val p = b[i]
+        if (p == ' ' || i == sq || !reaches(b, i, sq)) continue
+        if (p.isUpperCase() == piece.isUpperCase()) {
             defended = true
         } else {
             cheapest = minOf(cheapest, if (p.uppercaseChar() == 'K') 100 else value(p))
@@ -183,7 +181,26 @@ private fun isSacrifice(before: CharArray, after: CharArray, s: ReplayStep): Boo
     if (cheapest == Int.MAX_VALUE) return false
     // a king can't capture a defended piece
     if (cheapest == 100) return !defended
-    return !defended || cheapest < v
+    return !defended || cheapest < value(piece)
+}
+
+// A piece (not a pawn or king) can be won after the move, giving up at least 2 points.
+// It may be the piece that moved, or another one left behind (so pawn and king moves count too).
+private fun isSacrifice(before: CharArray, after: CharArray, s: ReplayStep): Boolean {
+    val moved = before[s.from]
+    val taken = value(before[s.to])
+    val white = moved.isUpperCase()
+    fun offered(b: CharArray, sq: Int) =
+        b[sq] != ' ' && b[sq].isUpperCase() == white && value(b[sq]) >= 3 && hangs(b, sq)
+
+    if (offered(after, s.to) && value(after[s.to]) == value(moved) && value(moved) - taken >= 2) return true
+
+    // Getting out of check or a fork often loses a piece by force: that is not a sacrifice.
+    val king = before.indexOf(if (white) 'K' else 'k')
+    val inCheck = (0 until 64).any { before[it] != ' ' && before[it].isUpperCase() != white && reaches(before, it, king) }
+    if (inCheck || (0 until 64).count { offered(before, it) } > 1) return false
+
+    return (0 until 64).any { it != s.to && offered(after, it) && value(after[it]) - taken >= 2 }
 }
 
 // Rates every move. Returns null if the engine isn't available.
