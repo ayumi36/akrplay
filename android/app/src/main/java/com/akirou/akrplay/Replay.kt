@@ -9,6 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -282,19 +284,34 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
 
             val step = if (idx == 0) null else steps.getOrNull(idx - 1)
             BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth()) {
-                ChessBoard(
-                    fen = step?.fen ?: START_FEN,
-                    humanWhite = humanWhite,
-                    targets = emptySet(),
-                    selected = null,
-                    lastFrom = step?.from,
-                    lastTo = step?.to,
-                    checkSq = step?.checkSq?.takeIf { it >= 0 },
-                    onTap = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    undoFrom = undoStep?.from,
-                    undoTo = undoStep?.to,
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    ChessBoard(
+                        fen = step?.fen ?: START_FEN,
+                        humanWhite = humanWhite,
+                        targets = emptySet(),
+                        selected = null,
+                        lastFrom = step?.from,
+                        lastTo = step?.to,
+                        checkSq = step?.checkSq?.takeIf { it >= 0 },
+                        onTap = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        undoFrom = undoStep?.from,
+                        undoTo = undoStep?.to,
+                    )
+                    // rating badge on the corner of the piece that just moved
+                    val mark = if (reviewOn) reviews?.getOrNull(idx - 1) else null
+                    if (mark != null && step != null) {
+                        BoxWithConstraints(Modifier.matchParentSize()) {
+                            val cell = maxWidth / 8
+                            val col = if (humanWhite) step.to and 7 else 7 - (step.to and 7)
+                            val row = if (humanWhite) 7 - (step.to shr 3) else step.to shr 3
+                            val badge = cell * 0.46f
+                            val x = (cell * (col + 1) - badge * 0.7f).coerceAtMost(maxWidth - badge)
+                            val y = (cell * row - badge * 0.3f).coerceAtLeast(0.dp)
+                            Box(Modifier.offset(x, y)) { RatingIcon(mark.rating, badge) }
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(18.dp))
@@ -312,6 +329,24 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 Spacer(Modifier.height(6.dp))
                 val done = reviews
                 val current = done?.getOrNull(idx - 1)
+                if (done != null) {
+                    // eval bar: the white part is White's winning chance
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF403D39)),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth((current?.whiteWin ?: 0.5f).coerceIn(0f, 1f))
+                                .height(8.dp)
+                                .background(Color.White),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
                 val showBest = current != null && current.best != null &&
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
                 if (done != null && current == null) {
@@ -322,7 +357,9 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(name, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            val mine = done.indices.filter { it % 2 == side }.map { done[it].accuracy }
+                            val acc = if (mine.isEmpty()) "" else " ${mine.average().roundToInt()}%"
+                            Text(name + acc, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Rating.values().forEach { r ->
                                 val n = done.indices.count { it % 2 == side && done[it].rating == r }
                                 if (n > 0) {
