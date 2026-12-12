@@ -1,22 +1,99 @@
 package com.akirou.akrplay
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.sin
 
 // ---------- Game review: chess.com style move ratings, computed on the phone with Stockfish ----------
 
-enum class Rating(val icon: String, val label: String, val color: Color) {
-    BRILLIANT("\uD83D\uDC8E", "Brilliant", Color(0xFF1BACA6)),
-    GREAT("\u2757", "Great", Color(0xFF5C8BB0)),
-    BEST("\u2B50", "Best", Color(0xFF81B64C)),
-    EXCELLENT("\uD83D\uDC4D", "Excellent", Color(0xFF96BC4B)),
-    GOOD("\u2705", "Good", Color(0xFF77A06B)),
-    BOOK("\uD83D\uDCD6", "Book", Color(0xFFA88865)),
-    INACCURACY("\u2049\uFE0F", "Inaccuracy", Color(0xFFE6B22F)),
-    MISTAKE("\u2753", "Mistake", Color(0xFFE6872F)),
-    MISS("\u274C", "Miss", Color(0xFFFF7769)),
-    BLUNDER("\uD83D\uDC80", "Blunder", Color(0xFFFA412D)),
+// mark: the text inside the badge. Empty means the symbol is drawn instead.
+enum class Rating(val mark: String, val label: String, val color: Color) {
+    BRILLIANT("!!", "Brilliant", Color(0xFF1BACA6)),
+    GREAT("!", "Great", Color(0xFF5C8BB0)),
+    BEST("", "Best", Color(0xFF81B64C)),
+    EXCELLENT("", "Excellent", Color(0xFF96BC4B)),
+    GOOD("", "Good", Color(0xFF77A06B)),
+    BOOK("", "Book", Color(0xFFA88865)),
+    INACCURACY("?!", "Inaccuracy", Color(0xFFE6B22F)),
+    MISTAKE("?", "Mistake", Color(0xFFE6872F)),
+    MISS("", "Miss", Color(0xFFFF7769)),
+    BLUNDER("??", "Blunder", Color(0xFFFA412D)),
+}
+
+// Round coloured badge with a white symbol.
+@Composable
+fun RatingIcon(r: Rating, side: Dp = 20.dp) {
+    Box(Modifier.size(side).background(r.color, CircleShape), contentAlignment = Alignment.Center) {
+        if (r.mark.isNotEmpty()) {
+            val fs = (side.value * 0.55f).sp
+            Text(r.mark, color = Color.White, fontSize = fs, lineHeight = fs, fontWeight = FontWeight.Black)
+        } else {
+            Canvas(Modifier.size(side * 0.64f)) {
+                val w = size.width
+                val sw = w * 0.18f
+                fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+                    drawLine(Color.White, Offset(w * x1, w * y1), Offset(w * x2, w * y2), strokeWidth = sw, cap = StrokeCap.Round)
+                fun shape(vararg p: Float) {
+                    val path = Path()
+                    path.moveTo(w * p[0], w * p[1])
+                    for (i in 2 until p.size step 2) path.lineTo(w * p[i], w * p[i + 1])
+                    path.close()
+                    drawPath(path, Color.White)
+                }
+                when (r) {
+                    Rating.BEST -> {
+                        val path = Path()
+                        for (i in 0 until 10) {
+                            val a = -Math.PI / 2 + i * Math.PI / 5
+                            val rad = w * if (i % 2 == 0) 0.54f else 0.23f
+                            val x = w * 0.5f + rad * cos(a).toFloat()
+                            val y = w * 0.53f + rad * sin(a).toFloat()
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        path.close()
+                        drawPath(path, Color.White)
+                    }
+                    Rating.EXCELLENT -> {
+                        // thumbs up
+                        drawRoundRect(Color.White, Offset(w * 0.04f, w * 0.44f), Size(w * 0.2f, w * 0.5f), CornerRadius(w * 0.05f))
+                        shape(0.32f, 0.46f, 0.5f, 0.06f, 0.64f, 0.12f, 0.58f, 0.4f, 0.96f, 0.42f, 0.84f, 0.94f, 0.32f, 0.94f)
+                    }
+                    Rating.GOOD -> {
+                        line(0.12f, 0.54f, 0.38f, 0.78f)
+                        line(0.38f, 0.78f, 0.88f, 0.24f)
+                    }
+                    Rating.BOOK -> {
+                        shape(0.04f, 0.18f, 0.46f, 0.28f, 0.46f, 0.88f, 0.04f, 0.76f)
+                        shape(0.96f, 0.18f, 0.54f, 0.28f, 0.54f, 0.88f, 0.96f, 0.76f)
+                    }
+                    else -> {
+                        line(0.18f, 0.18f, 0.82f, 0.82f)
+                        line(0.82f, 0.18f, 0.18f, 0.82f)
+                    }
+                }
+            }
+        }
+    }
 }
 
 class MoveReview(val rating: Rating, val best: String?)
@@ -40,11 +117,11 @@ private val BOOK = listOf(
     "g1f3 d7d5",
 ).map { it.split(' ') }
 
-private fun sqName(i: Int): String = "${'a' + (i and 7)}${(i shr 3) + 1}"
+private fun reviewSq(i: Int): String = "${'a' + (i and 7)}${(i shr 3) + 1}"
 
 private fun uciOf(s: ReplayStep): String {
     val promo = if (s.san[0] in 'a'..'h') Regex("([QRBN])[+#!?]*$").find(s.san)?.groupValues?.get(1)?.lowercase() else null
-    return sqName(s.from) + sqName(s.to) + (promo ?: "")
+    return reviewSq(s.from) + reviewSq(s.to) + (promo ?: "")
 }
 
 // Winning chance (0..1) for the side to move.
