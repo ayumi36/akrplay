@@ -125,6 +125,33 @@ private fun uciOf(s: ReplayStep): String {
     return reviewSq(s.from) + reviewSq(s.to) + (promo ?: "")
 }
 
+// "b1c3" -> "Knight to c3", using the board before the move.
+private fun moveWords(b: CharArray, uci: String): String {
+    val from = uciSq(uci, 0)
+    val to = uciSq(uci, 2)
+    val p = b[from].uppercaseChar()
+    if (p == 'K' && kotlin.math.abs((to and 7) - (from and 7)) == 2) {
+        return if ((to and 7) == 6) "Castle kingside" else "Castle queenside"
+    }
+    val name = when (p) {
+        'N' -> "Knight"
+        'B' -> "Bishop"
+        'R' -> "Rook"
+        'Q' -> "Queen"
+        'K' -> "King"
+        else -> "Pawn"
+    }
+    val takes = b[to] != ' ' || (p == 'P' && (from and 7) != (to and 7))
+    val promo = when (uci.getOrNull(4)) {
+        'q' -> ", make a Queen"
+        'r' -> ", make a Rook"
+        'b' -> ", make a Bishop"
+        'n' -> ", make a Knight"
+        else -> ""
+    }
+    return name + (if (takes) " takes " else " to ") + uci.substring(2, 4) + promo
+}
+
 // Winning chance (0..1) for the side to move.
 private fun winChance(cp: Int, mate: Int?): Double =
     if (mate != null) (if (mate > 0) 1.0 else 0.0) else 1.0 / (1.0 + exp(-0.00368208 * cp))
@@ -199,7 +226,7 @@ suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) 
         val whiteWin = (if (i % 2 == 0) after else 1.0 - after).toFloat()
         // same accuracy curve Lichess uses, from the winning chance lost
         val accuracy = if (rating == Rating.BOOK) 100.0 else (103.1668 * exp(-0.04354 * loss * 100) - 3.1669).coerceIn(0.0, 100.0)
-        out.add(MoveReview(rating, e.best, whiteWin, accuracy))
+        out.add(MoveReview(rating, e.best?.let { moveWords(b0, it) }, whiteWin, accuracy))
         prevLoss = loss
         prevCaptureSq = if (b0[s.to] != ' ') s.to else -1
     }
