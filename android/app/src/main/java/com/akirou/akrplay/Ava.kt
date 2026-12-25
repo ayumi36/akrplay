@@ -22,7 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // AI vs AI games: the server stores the two AI names ("Claude", "GPT", ...). Map a name back to its avatar key.
-fun aiKeyOf(label: String): String = Ai.all.firstOrNull { Ai.label(it) == label } ?: Ai.all.first()
+fun aiKeyOf(label: String): String =
+    if (isStockfish(label)) "stockfish" else Ai.all.firstOrNull { Ai.label(it) == label } ?: Ai.all.first()
+
+// A Stockfish opponent is stored on the server as the AI name "Stockfish <level>", level 1..20.
+fun isStockfish(name: String): Boolean = name.startsWith("Stockfish")
+
+fun stockfishLevel(name: String): Int = name.substringAfterLast(' ').toIntOrNull()?.coerceIn(1, 20) ?: 10
 
 fun avaResult(result: String, reason: String, nameW: String, nameB: String): String {
     val r = when (result) {
