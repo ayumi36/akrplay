@@ -54,6 +54,7 @@ object Ai {
     fun label(k: String): String = when (k) {
         "gemini" -> "Gemini"
         "gpt" -> "GPT"
+        "stockfish" -> "Stockfish"
         else -> "Claude"
     }
 }
@@ -133,6 +134,21 @@ private val geminiBrush = Brush.linearGradient(
 fun BrandIcon(ai: String, side: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(side)) {
         when (ai) {
+            "stockfish" -> {
+                // A green tile with a white pawn.
+                val w = this.size.width
+                drawRoundRect(Color(0xFF3F6B4A), cornerRadius = CornerRadius(w * 0.23f, w * 0.23f))
+                drawCircle(Color.White, w * 0.14f, Offset(w * 0.5f, w * 0.3f))
+                val body = Path().apply {
+                    moveTo(w * 0.42f, w * 0.4f)
+                    lineTo(w * 0.58f, w * 0.4f)
+                    lineTo(w * 0.68f, w * 0.72f)
+                    lineTo(w * 0.32f, w * 0.72f)
+                    close()
+                }
+                drawPath(body, Color.White)
+                drawRoundRect(Color.White, Offset(w * 0.25f, w * 0.72f), Size(w * 0.5f, w * 0.1f), CornerRadius(w * 0.04f, w * 0.04f))
+            }
             "gemini" -> {
                 val k = this.size.width / 65f
                 scale(k, Offset.Zero) {
