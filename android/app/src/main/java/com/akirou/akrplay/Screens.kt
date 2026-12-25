@@ -225,6 +225,39 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         send(mv)
     }
 
+    // Stockfish as the opponent: the app computes its move and plays it on the AI seat.
+    val sfOpp = v != null && v.mode == "" && v.kind == "chess" && isStockfish(v.ai)
+    LaunchedEffect(v?.ver, resumed) {
+        val gv = v ?: return@LaunchedEffect
+        if (!resumed || !sfOpp || gv.over || gv.turn == gv.human) return@LaunchedEffect
+        delay(500)
+        val level = stockfishLevel(gv.ai)
+        val bm = Engine.best(sfCtx, gv.fen, 200 + level * 90, level)
+        if (bm == null) {
+            error = "Stockfish is not available in this build"
+            return@LaunchedEffect
+        }
+        val mv = if (bm in gv.legal) bm else gv.legal.firstOrNull { it.startsWith(bm.take(4)) } ?: bm
+        val side = if (gv.human == "w") "b" else "w"
+        while (true) {
+            try {
+                var token = Store.gameToken(id, side)
+                if (token.isBlank()) {
+                    token = Api.token(id, "", gv.ai).token
+                    Store.setGameToken(id, side, token)
+                }
+                Api.aiMove(id, mv, token)
+                error = null
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Stockfish move failed"
+                delay(4000)
+            }
+        }
+    }
+
     fun onCell(i: Int) {
         val gv = g ?: return
         if (gv.over || gv.turn != gv.human || busy) return
@@ -235,7 +268,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
     val pvp = v?.mode == "pvp"
     val ai = if (v != null && v.ai.isNotBlank()) aiKeyOf(v.ai) else Store.aiFor(id)
     val oppP = v?.opp() ?: Person()
-    val aiName = if (pvp) oppP.name.ifBlank { "Opponent" } else Ai.label(ai)
+    val aiName = if (pvp) oppP.name.ifBlank { "Opponent" } else if (sfOpp) v?.ai.orEmpty() else Ai.label(ai)
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 0.3f,
         targetValue = 1f,
@@ -409,7 +442,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
 
         GameBottomBar(
             canResign = v != null && !v.over && !v.waiting,
-            showChat = !pvp,
+            showChat = !pvp && !sfOpp,
             copyActions = if (v != null) gameCopyActions(v) else emptyList(),
             keepOpenActions = sfActions,
             onReplay = if (v != null && !ttt && !ckr && v.moves.isNotEmpty()) ({ replay = true }) else null,
