@@ -268,6 +268,22 @@ object Api {
     suspend fun move(id: String, uci: String): GameView =
         call("POST", "/game/move", JSONObject().put("id", id).put("move", uci)).toView()
 
+    // Plays a move for an AI seat with that seat's token, the same MCP call an AI chat uses.
+    suspend fun aiMove(id: String, uci: String, token: String) {
+        val args = JSONObject().put("id", id).put("move", uci).put("token", token)
+        val body = JSONObject()
+            .put("jsonrpc", "2.0")
+            .put("id", 1)
+            .put("method", "tools/call")
+            .put("params", JSONObject().put("name", "game_move").put("arguments", args))
+        val j = exec(Request.Builder().url("$BASE/mcp").post(body.toString().toRequestBody(JSON_TYPE)).build())
+        val result = j.optJSONObject("result")
+        if (result == null || result.optBoolean("isError")) {
+            val msg = result?.optJSONArray("content")?.optJSONObject(0)?.optString("text").orEmpty()
+            throw ApiException(msg.ifBlank { "Stockfish move failed" }, 400)
+        }
+    }
+
     suspend fun resign(id: String): GameView =
         call("POST", "/game/resign", JSONObject().put("id", id)).toView()
 
