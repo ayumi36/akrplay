@@ -257,6 +257,8 @@ fun RoomCodeCard(code: String, modifier: Modifier = Modifier) {
 
 // (side, label) of the AI seats in this match whose token is stored on this phone.
 private fun tokenSeats(v: GameView): List<Pair<String, String>> {
+    // Stockfish's token is used by the app itself, so there is nothing to copy.
+    if (v.mode == "" && isStockfish(v.ai)) return emptyList()
     val seats: List<Pair<String, String>> = when (v.mode) {
         "ava" -> listOf("w" to v.nameW, "b" to v.nameB)
         "" -> listOf((if (v.human == "w") "b" else "w") to v.ai.ifBlank { "Claude" })
@@ -269,7 +271,7 @@ private fun tokenSeats(v: GameView): List<Pair<String, String>> {
 fun aiJoined(v: GameView): Boolean = when (v.mode) {
     "pvp" -> false
     "ava" -> v.ajW && v.ajB
-    else -> if (v.human == "w") v.ajB else v.ajW
+    else -> isStockfish(v.ai) || if (v.human == "w") v.ajB else v.ajW
 }
 
 // Copy actions for the game's 3-dot menu. Until the opponent has joined they stay on the screen
@@ -380,6 +382,8 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     var meMenu by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf("") }
     var countdown by remember { mutableStateOf(0) }
+    var sfPick by remember { mutableStateOf(false) }
+    var sfLevelSel by remember { mutableStateOf(5) }
 
     val g = game
     val mySide = g?.human?.takeIf { it.isNotBlank() } ?: mySideC
@@ -477,6 +481,18 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             keep(Api.token(g0.id, side, label))
         }
         oppAi = ai
+    }
+
+    // Stockfish runs inside the app, so the game opens straight away.
+    fun chooseStockfish(level: Int) = work {
+        val s = resolvedSide()
+        val label = "Stockfish $level"
+        val v = Api.create(s, title("Chess vs $label"), ai = label)
+        Store.setAi(v.id, "stockfish")
+        val t = Api.token(v.id, "", label)
+        Store.setGameToken(t.game.id, t.side, t.token)
+        Sfx.play("start")
+        onOpen(v.id)
     }
 
     fun chooseMeToken(ai: String) = work {
@@ -597,6 +613,15 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                                 picker = "opp"
                             },
                         )
+                        if (g == null) {
+                            DropdownMenuItem(
+                                text = { MenuLabel("Stockfish") },
+                                onClick = {
+                                    oppMenu = false
+                                    sfPick = true
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -697,6 +722,33 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
             }
         }
+    }
+
+    if (sfPick) {
+        AlertDialog(
+            onDismissRequest = { sfPick = false },
+            containerColor = pal.bg,
+            title = { Text("Stockfish level", color = pal.fg, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$sfLevelSel", color = Lavender, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                    androidx.compose.material3.Slider(
+                        value = sfLevelSel.toFloat(),
+                        onValueChange = { sfLevelSel = Math.round(it) },
+                        valueRange = 1f..20f,
+                        steps = 18,
+                    )
+                    Text("1 is the easiest, 20 is full strength.", color = pal.dim, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    sfPick = false
+                    chooseStockfish(sfLevelSel)
+                }) { Text("Play", color = Lavender) }
+            },
+            dismissButton = { TextButton(onClick = { sfPick = false }) { Text("Cancel", color = pal.dim) } },
+        )
     }
 
     if (picker.isNotBlank()) {
