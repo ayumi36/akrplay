@@ -176,7 +176,7 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
     val pvp = g.mode == "pvp"
     val ai = if (g.ai.isNotBlank()) aiKeyOf(g.ai) else Store.aiFor(g.id)
     val oppP = if (g.human == "w") g.plB else g.plW
-    val aiName = if (pvp) (if (g.waiting) "Waiting\u2026" else oppP.name.ifBlank { "Opponent" }) else Ai.label(ai)
+    val aiName = if (pvp) (if (g.waiting) "Waiting\u2026" else oppP.name.ifBlank { "Opponent" }) else if (isStockfish(g.ai)) g.ai else Ai.label(ai)
     val me = Store.playerName.ifBlank { "You" }
     val mine = !g.over && !g.waiting && g.turn == g.human
     val humanWhite = g.human == "w"
