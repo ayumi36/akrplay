@@ -35,119 +35,17 @@ import kotlin.math.sin
 
 // ---------- Game review: chess.com style move ratings, computed on the phone with Stockfish ----------
 
-// mark: the text inside the badge. Empty means the symbol is drawn instead.
-enum class Rating(val mark: String, val label: String, val color: Color) {
-    BRILLIANT("!!", "Brilliant", Color(0xFF1BACA6)),
-    GREAT("!", "Great", Color(0xFF5C8BB0)),
-    BEST("", "Best", Color(0xFF81B64C)),
-    EXCELLENT("", "Excellent", Color(0xFF96BC4B)),
-    GOOD("", "Good", Color(0xFF77A06B)),
-    BOOK("", "Book", Color(0xFFA88865)),
-    INACCURACY("?!", "Inaccuracy", Color(0xFFE6B22F)),
-    MISTAKE("?", "Mistake", Color(0xFFE6872F)),
-    MISS("", "Miss", Color(0xFFFF7769)),
-    BLUNDER("??", "Blunder", Color(0xFFFA412D)),
-}
-
-// A puffy clay ball: soft shadow below, light from the top left, shaded lower edge.
-private fun Modifier.clay(base: Color): Modifier = drawBehind {
-    val d = size.minDimension
-    val rad = d / 2f
-    val c = center
-    val soft = lerp(base, Color.White, 0.18f)
-    val dark = lerp(base, Color.Black, 0.22f)
-    val below = Offset(c.x, c.y + d * 0.09f)
-    drawCircle(
-        Brush.radialGradient(0.7f to Color.Black.copy(alpha = 0.32f), 1f to Color.Transparent, center = below, radius = rad * 1.18f),
-        rad * 1.18f,
-        below,
-    )
-    drawCircle(
-        Brush.radialGradient(
-            0f to lerp(soft, Color.White, 0.28f),
-            0.55f to soft,
-            1f to dark,
-            center = Offset(c.x - rad * 0.3f, c.y - rad * 0.38f),
-            radius = rad * 1.65f,
-        ),
-        rad,
-        c,
-    )
-    drawOval(
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), startY = d * 0.07f, endY = d * 0.37f),
-        Offset(d * 0.22f, d * 0.07f),
-        Size(d * 0.56f, d * 0.3f),
-    )
-}
-
-// The drawn symbols, in any colour (used once for the shadow and once for the face).
-private fun DrawScope.glyph(r: Rating, ink: Color) {
-    val w = size.width
-    val sw = w * 0.2f
-    fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
-        drawLine(ink, Offset(w * x1, w * y1), Offset(w * x2, w * y2), strokeWidth = sw, cap = StrokeCap.Round)
-    fun shape(vararg p: Float) {
-        val path = Path()
-        path.moveTo(w * p[0], w * p[1])
-        for (i in 2 until p.size step 2) path.lineTo(w * p[i], w * p[i + 1])
-        path.close()
-        drawPath(path, ink)
-    }
-    when (r) {
-        Rating.BEST -> {
-            val path = Path()
-            for (i in 0 until 10) {
-                val a = -Math.PI / 2 + i * Math.PI / 5
-                val rad = w * if (i % 2 == 0) 0.54f else 0.25f
-                val x = w * 0.5f + rad * cos(a).toFloat()
-                val y = w * 0.53f + rad * sin(a).toFloat()
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            path.close()
-            drawPath(path, ink)
-        }
-        Rating.EXCELLENT -> {
-            // thumbs up
-            drawRoundRect(ink, Offset(w * 0.04f, w * 0.44f), Size(w * 0.2f, w * 0.5f), CornerRadius(w * 0.09f))
-            shape(0.32f, 0.46f, 0.5f, 0.06f, 0.64f, 0.12f, 0.58f, 0.4f, 0.96f, 0.42f, 0.84f, 0.94f, 0.32f, 0.94f)
-        }
-        Rating.GOOD -> {
-            line(0.12f, 0.54f, 0.38f, 0.78f)
-            line(0.38f, 0.78f, 0.88f, 0.24f)
-        }
-        Rating.BOOK -> {
-            shape(0.04f, 0.18f, 0.46f, 0.28f, 0.46f, 0.88f, 0.04f, 0.76f)
-            shape(0.96f, 0.18f, 0.54f, 0.28f, 0.54f, 0.88f, 0.96f, 0.76f)
-        }
-        else -> {
-            line(0.18f, 0.18f, 0.82f, 0.82f)
-            line(0.82f, 0.18f, 0.18f, 0.82f)
-        }
-    }
-}
-
-// Round clay badge with a white symbol.
-@Composable
-fun RatingIcon(r: Rating, side: Dp = 20.dp) {
-    val shade = lerp(r.color, Color.Black, 0.35f).copy(alpha = 0.75f)
-    Box(Modifier.size(side).clay(r.color), contentAlignment = Alignment.Center) {
-        if (r.mark.isNotEmpty()) {
-            val fs = (side.value * 0.55f).sp
-            Text(
-                r.mark,
-                color = Color.White,
-                fontSize = fs,
-                lineHeight = fs,
-                fontWeight = FontWeight.Black,
-                style = TextStyle(shadow = Shadow(shade, Offset(0f, 2f), 3f)),
-            )
-        } else {
-            Canvas(Modifier.size(side * 0.6f)) {
-                translate(top = size.width * 0.09f) { glyph(r, shade) }
-                glyph(r, Color.White)
-            }
-        }
-    }
+enum class Rating(val label: String, val color: Color) {
+    BRILLIANT("Brilliant", Color(0xFF04A8A9)),
+    GREAT("Great", Color(0xFF2A7ACB)),
+    BEST("Best", Color(0xFF53AC0D)),
+    EXCELLENT("Excellent", Color(0xFF8AC530)),
+    GOOD("Good", Color(0xFF47A736)),
+    BOOK("Book", Color(0xFFA5672D)),
+    INACCURACY("Inaccuracy", Color(0xFFFCC409)),
+    MISTAKE("Mistake", Color(0xFFFB7A0A)),
+    MISS("Miss", Color(0xFFFD433E)),
+    BLUNDER("Blunder", Color(0xFFF2100E)),
 }
 
 // whiteWin: White's winning chance after the move (0..1). eval: the score text, White's view.
