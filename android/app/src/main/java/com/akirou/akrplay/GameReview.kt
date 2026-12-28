@@ -74,7 +74,7 @@ private fun ReviewCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-// The whole review on one scrolling page. Tapping a count or a move opens it on the board.
+// The whole review on one scrolling page, shown where the board was. Tapping a count or a move opens it on the board.
 @Composable
 fun GameReview(
     reviews: List<MoveReview>,
@@ -82,8 +82,8 @@ fun GameReview(
     whitePlayer: ReplayPlayer,
     blackPlayer: ReplayPlayer,
     scroll: ScrollState,
-    onClose: () -> Unit,
     onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val pal = LocalPal.current
     val rival = rivalColor()
@@ -92,27 +92,17 @@ fun GameReview(
     val right = 1 - left
     val players = listOf(whitePlayer, blackPlayer)
     val stats = remember(reviews) { listOf(SideStats(reviews, 0), SideStats(reviews, 1)) }
-    val src = remember { MutableInteractionSource() }
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(pal.bg)
-            .clickable(interactionSource = src, indication = null, onClick = {})
-            .systemBarsPadding()
-            .padding(horizontal = 16.dp),
+        modifier.fillMaxWidth().padding(top = 12.dp).verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Game review", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose)
-                    .semantics { contentDescription = "Close review" },
-                contentAlignment = Alignment.Center,
-            ) { Text("\u2715", color = pal.fg, fontSize = 18.sp) }
-        }
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(left, right).forEach { s ->
+                    val acc = if (stats[s].moves == 0) "" else "${(stats[s].accuracy * 100).roundToInt()}%"
+                    ReplayPlayerHead(players[s], s == 0, acc, Modifier.weight(1f), mirror = s == right)
+                }
+            }
+
             ReviewCard { ReviewRadar(stats[left], stats[right]) }
 
             ReviewCard {
@@ -202,6 +192,5 @@ fun GameReview(
                 }
             }
             Spacer(Modifier.height(4.dp))
-        }
     }
 }
