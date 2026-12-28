@@ -268,7 +268,6 @@ fun PlayerRow(
     other: Boolean = false,
     photo: String = "",
     label: String? = null,
-    pieceFirst: Boolean? = null,
     mirror: Boolean = false, // true = avatar on the right, name and side on the left (right-hand player)
 ) {
     val pal = LocalPal.current
@@ -288,10 +287,7 @@ fun PlayerRow(
             Text(name, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (pieceFirst != null) {
-                    CheckerSidePiece(pieceFirst, 16.dp)
-                } else {
-                    SideDot(white)
+                SideDot(white)
                     Spacer(Modifier.width(5.dp))
                     Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
                 }
