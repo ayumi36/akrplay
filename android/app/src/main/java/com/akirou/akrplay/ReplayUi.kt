@@ -70,7 +70,7 @@ fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SideDot(white)
                 Spacer(Modifier.size(5.dp))
-                Text(accuracy, color = pal.fg, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text(accuracy, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (mirror) {
