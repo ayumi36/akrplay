@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,11 @@ class SideStats(reviews: List<MoveReview>, side: Int) {
 }
 
 val STAT_NAMES = listOf("Accuracy", "Best moves", "Strong", "Error-free", "Blunder-free")
+
+// The opponent's colour: amber against the player's purple, darker on a light theme.
+@Composable
+fun rivalColor(): Color =
+    if (LocalPal.current.bg.luminance() > 0.5f) Color(0xFFA85F00) else Color(0xFFFFB454)
 
 private fun shortName(p: ReplayPlayer): String =
     if (p.me) "YOU" else p.name.replace("Stockfish", "SF").uppercase()
@@ -80,6 +86,7 @@ fun GameReview(
     onPick: (Int) -> Unit,
 ) {
     val pal = LocalPal.current
+    val rival = rivalColor()
     // the signed-in player is always on the left and in purple
     val left = if (blackPlayer.me) 1 else 0
     val right = 1 - left
@@ -119,7 +126,7 @@ fun GameReview(
                             fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.weight(1f),
                         )
-                        listOf(a to Lavender, b to pal.fg).forEach { (text, color) ->
+                        listOf(a to Lavender, b to rival).forEach { (text, color) ->
                             Text(
                                 text,
                                 color = color,
