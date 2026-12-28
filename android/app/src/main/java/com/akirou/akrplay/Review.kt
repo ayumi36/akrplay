@@ -36,16 +36,16 @@ import kotlin.math.sin
 // ---------- Game review: chess.com style move ratings, computed on the phone with Stockfish ----------
 
 enum class Rating(val label: String, val color: Color) {
-    BRILLIANT("Brilliant", Color(0xFF04A8A9)),
-    GREAT("Great", Color(0xFF2A7ACB)),
-    BEST("Best", Color(0xFF53AC0D)),
-    EXCELLENT("Excellent", Color(0xFF8AC530)),
-    GOOD("Good", Color(0xFF47A736)),
-    BOOK("Book", Color(0xFFA5672D)),
-    INACCURACY("Inaccuracy", Color(0xFFFCC409)),
-    MISTAKE("Mistake", Color(0xFFFB7A0A)),
-    MISS("Miss", Color(0xFFFD433E)),
-    BLUNDER("Blunder", Color(0xFFF2100E)),
+    BRILLIANT("Brilliant", Color(0xFF31B8B8)),
+    GREAT("Great", Color(0xFF5092D4)),
+    BEST("Best", Color(0xFF72BB39)),
+    EXCELLENT("Excellent", Color(0xFF9FCF55)),
+    GOOD("Good", Color(0xFF68B75A)),
+    BOOK("Book", Color(0xFFB58253)),
+    INACCURACY("Inaccuracy", Color(0xFFFDCF35)),
+    MISTAKE("Mistake", Color(0xFFFC9236)),
+    MISS("Miss", Color(0xFFFD6561)),
+    BLUNDER("Blunder", Color(0xFFF43B39)),
 }
 
 // whiteWin: White's winning chance after the move (0..1). eval: the score text, White's view.
