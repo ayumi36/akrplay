@@ -327,9 +327,8 @@ fun ReplayScreen(
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val full = maxWidth + 14.dp
             // the summary card needs room below the board; on moves the board can be full width
-            val rows = reviews?.let { list -> Rating.values().count { r -> list.any { it.rating == r } } } ?: 0
             val summary = reviewOn && step == null && reviews != null
-            val reserve = if (summary) maxOf(188, 116 + rows * 24).dp else if (reviewOn) 150.dp else 124.dp
+            val reserve = if (summary) 188.dp else if (reviewOn) 150.dp else 124.dp
             val shownFen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             // glide between sizes; at full size the board reaches nearly to the screen edges
@@ -472,7 +471,7 @@ fun ReplayScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(pal.soft)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             listOf(whitePlayer, blackPlayer).forEachIndexed { s, p ->
@@ -481,31 +480,22 @@ fun ReplayScreen(
                                 ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
-                        Spacer(Modifier.height(4.dp))
-                        Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
-                            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                                @Composable
-                                fun count(side: Int) {
-                                    val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                    Box(
-                                        Modifier.width(48.dp).height(24.dp).clickable(enabled = n > 0) { jump(side, r) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        // one column per rating: icon, White's count, Black's count
+                        Row(Modifier.fillMaxWidth()) {
+                            Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    RatingIcon(r, 18.dp)
+                                    for (side in 0..1) {
+                                        val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                        Box(
+                                            Modifier.fillMaxWidth().height(22.dp).clickable(enabled = n > 0) { jump(side, r) },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
-                                count(0)
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    // fixed width keeps every icon in one straight column
-                                    Row(Modifier.width(112.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        RatingIcon(r, 18.dp)
-                                        Spacer(Modifier.width(10.dp))
-                                        Text(r.label, color = pal.fg, fontSize = 13.sp, maxLines = 1)
-                                    }
-                                }
-                                count(1)
                             }
                         }
                     }
