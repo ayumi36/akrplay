@@ -17,7 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScrollimport androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -331,6 +332,14 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 Spacer(Modifier.height(6.dp))
                 val done = reviews
                 val current = done?.getOrNull(idx - 1)
+                // next move (after this one, wrapping round) where `side` got the rating `r`
+                fun jump(side: Int, r: Rating) {
+                    val list = done ?: return
+                    val hits = list.indices.filter { it % 2 == side && list[it].rating == r }
+                    val next = hits.firstOrNull { it + 1 > idx } ?: hits.firstOrNull() ?: return
+                    playing = false
+                    idx = next + 1
+                }
                 if (done != null) {
                     // eval bar (White fill, Black dark) with the score next to it, from White's view
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -363,38 +372,48 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 val showBest = current != null && current.best != null &&
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
                 if (done != null && current == null) {
-                    // totals for both players
-                    listOf("White", "Black").forEachIndexed { side, name ->
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                    // totals as a table: White's count, the rating, Black's count. Tap a count to see that move.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf("White", "Black").forEachIndexed { side, name ->
                             val mine = done.indices.filter { it % 2 == side }.map { done[it].accuracy }
                             val acc = if (mine.isEmpty()) "" else " ${mine.average().roundToInt()}%"
-                            // the name stays put, only the badges scroll
-                            Text(name + acc, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.widthIn(min = 88.dp))
-                            Row(
-                                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Rating.values().forEach { r ->
-                                    val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                    if (n > 0) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            RatingIcon(r, 18.dp)
-                                            Spacer(Modifier.size(3.dp))
-                                            Text("$n", color = pal.fg, fontSize = 13.sp)
+                            Text(name + acc, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
+                        val used = Rating.values().filter { r -> done.any { it.rating == r } }
+                        used.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                pair.forEach { r ->
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        for (part in 0..2) {
+                                            if (part == 1) {
+                                                RatingIcon(r, 18.dp)
+                                                Spacer(Modifier.size(6.dp))
+                                                Text(r.label, color = pal.fg, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                                continue
+                                            }
+                                            val side = if (part == 0) 0 else 1
+                                            val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                            Box(
+                                                Modifier.size(28.dp).clickable(enabled = n > 0) { jump(side, r) },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text("$n", color = if (n > 0) pal.fg else pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            }
                                         }
                                     }
                                 }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
                 } else {
                     Row(
-                        Modifier.fillMaxWidth(),
+                        // tap to go to this player's next move with the same rating
+                        Modifier.fillMaxWidth().clickable(enabled = current != null) {
+                            if (current != null) jump((idx - 1) % 2, current.rating)
+                        },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
