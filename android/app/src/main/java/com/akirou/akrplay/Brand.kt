@@ -288,9 +288,8 @@ fun PlayerRow(
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SideDot(white)
-                    Spacer(Modifier.width(5.dp))
-                    Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
-                }
+                Spacer(Modifier.width(5.dp))
+                Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
             }
         }
         if (mirror) {
