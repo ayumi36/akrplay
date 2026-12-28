@@ -28,7 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,11 +59,11 @@ fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier
             Spacer(Modifier.size(8.dp))
         }
         Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (mirror) Alignment.End else Alignment.Start) {
-            Text(p.name, color = pal.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, color = pal.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SideDot(white)
-                Spacer(Modifier.size(4.dp))
-                Text(accuracy, color = pal.dim, fontSize = 12.sp)
+                Spacer(Modifier.size(5.dp))
+                Text(accuracy, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (mirror) {
@@ -84,13 +84,13 @@ fun EvalGraph(reviews: List<MoveReview>, idx: Int, onScrub: (Int) -> Unit, onDon
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF262421))
+            .height(68.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF151B1F))
             .semantics { contentDescription = "Winning chance graph" }
             .pointerInput(n) {
                 awaitEachGesture {
-                    val pad = 6.dp.toPx()
+                    val pad = 8.dp.toPx()
                     fun at(x: Float) = ((x - pad) / (size.width - 2 * pad) * n).roundToInt().coerceIn(0, n)
                     val down = awaitFirstDown()
                     down.consume()
@@ -103,29 +103,39 @@ fun EvalGraph(reviews: List<MoveReview>, idx: Int, onScrub: (Int) -> Unit, onDon
                 }
             },
     ) {
-        val pad = 6.dp.toPx()
+        val pad = 8.dp.toPx()
         fun px(i: Int) = pad + (size.width - 2 * pad) * i / n
         // position 0 is the start of the game, position i is after move i
         fun py(i: Int) = pad + (size.height - 2 * pad) * (1f - (if (i == 0) 0.5f else reviews[i - 1].whiteWin))
+        val mid = size.height / 2f
+        // smooth line that never overshoots the real values
+        val line = Path()
+        line.moveTo(px(0), py(0))
+        for (i in 1..reviews.size) {
+            val half = (px(i) - px(i - 1)) / 2f
+            line.cubicTo(px(i - 1) + half, py(i - 1), px(i) - half, py(i), px(i), py(i))
+        }
         val area = Path()
-        area.moveTo(0f, size.height)
-        area.lineTo(0f, py(0))
-        for (i in 0..reviews.size) area.lineTo(px(i), py(i))
-        area.lineTo(size.width, py(reviews.size))
-        area.lineTo(size.width, size.height)
+        area.addPath(line)
+        area.lineTo(px(reviews.size), mid)
+        area.lineTo(px(0), mid)
         area.close()
-        drawPath(area, Color.White.copy(alpha = 0.92f))
-        drawLine(Color(0x80808080), Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), 1.dp.toPx())
+        // above the middle White is better (light), below it Black is better (purple)
+        clipRect(bottom = mid) { drawPath(area, Color.White.copy(alpha = 0.55f)) }
+        clipRect(top = mid) { drawPath(area, Lavender.copy(alpha = 0.55f)) }
+        drawLine(Color.White.copy(alpha = 0.18f), Offset(px(0), mid), Offset(size.width - pad, mid), 1.dp.toPx())
+        drawPath(line, Color.White, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        val at = idx.coerceIn(0, reviews.size)
+        drawLine(Color.White.copy(alpha = 0.45f), Offset(px(at), 0f), Offset(px(at), size.height), 1.5.dp.toPx())
         reviews.forEachIndexed { i, r ->
             if (r.rating in DOTTED) {
                 val c = Offset(px(i + 1), py(i + 1))
-                drawCircle(r.rating.color, 4.dp.toPx(), c)
+                drawCircle(Color(0xFF151B1F), 5.dp.toPx(), c)
+                drawCircle(r.rating.color, 3.5.dp.toPx(), c)
             }
         }
-        val at = idx.coerceIn(0, reviews.size)
-        drawLine(Lavender, Offset(px(at), 0f), Offset(px(at), size.height), 2.dp.toPx())
-        drawCircle(Lavender, 5.dp.toPx(), Offset(px(at), py(at)))
-        drawCircle(Color.White, 5.dp.toPx(), Offset(px(at), py(at)), style = Stroke(1.5.dp.toPx()))
+        drawCircle(Color.White, 6.dp.toPx(), Offset(px(at), py(at)))
+        drawCircle(Lavender, 4.dp.toPx(), Offset(px(at), py(at)))
     }
 }
 
