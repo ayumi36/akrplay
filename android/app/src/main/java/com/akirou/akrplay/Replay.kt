@@ -1,6 +1,8 @@
 package com.akirou.akrplay
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -330,14 +332,32 @@ fun ReplayScreen(
             val reserve = if (summary) maxOf(188, 116 + rows * 24).dp else if (reviewOn) 150.dp else 124.dp
             val shownFen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
+            // glide between sizes; at full size the board reaches nearly to the screen edges
+            val boardWidth by androidx.compose.animation.core.animateDpAsState(
+                if (side >= full) maxWidth + 28.dp else side,
+                androidx.compose.animation.core.tween(320),
+                label = "board",
+            )
             Column(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             // the far side's player sits above the board (the summary card already names both)
-            if (!summary) PlayerStrip(if (humanWhite) blackPlayer else whitePlayer, !humanWhite, shownFen)
-            BoardFrame(if (side >= full) Modifier.widerBy(14.dp).fillMaxWidth() else Modifier.width(side)) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !summary,
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320)) +
+                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(320)) +
+                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320)),
+            ) { PlayerStrip(if (humanWhite) blackPlayer else whitePlayer, !humanWhite, shownFen) }
+            BoardFrame(
+                Modifier.layout { measurable, c ->
+                    val w = boardWidth.roundToPx()
+                    val placed = measurable.measure(c.copy(minWidth = w, maxWidth = w))
+                    layout(c.maxWidth, placed.height) { placed.place((c.maxWidth - w) / 2, 0) }
+                },
+            ) {
                 Box(Modifier.fillMaxWidth()) {
                     ChessBoard(
                         fen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN,
@@ -377,7 +397,13 @@ fun ReplayScreen(
                     }
                 }
             }
-            if (!summary) PlayerStrip(if (humanWhite) whitePlayer else blackPlayer, humanWhite, shownFen)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !summary,
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320)) +
+                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(320)) +
+                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320)),
+            ) { PlayerStrip(if (humanWhite) whitePlayer else blackPlayer, humanWhite, shownFen) }
 
             Spacer(Modifier.height(10.dp))
             Box(
@@ -434,8 +460,15 @@ fun ReplayScreen(
                 if (done != null && current == null) {
                     // totals, read top down: who played and how well, then one row per rating
                     // (White's count on the left, Black's on the right). Tap a count to see that move.
+                    // the card fades and rises in while the board makes room for it
+                    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) { shown.animateTo(1f, androidx.compose.animation.core.tween(320)) }
                     Column(
                         Modifier
+                            .graphicsLayer {
+                                alpha = shown.value
+                                translationY = (1f - shown.value) * 24.dp.toPx()
+                            }
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(pal.soft)
