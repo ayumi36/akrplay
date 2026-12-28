@@ -327,7 +327,7 @@ fun ReplayScreen(
             // the board takes the full width, and shrinks only when the screen is too short for what's below it
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val full = maxWidth + 14.dp
-            val reserve = if (reviewOn) 150.dp else 124.dp // room for the player strips and the move line
+            val reserve = if (reviewOn) 166.dp else 140.dp // room for the player strips and the move line
             val shownFen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             // glide between sizes; at full size the board reaches nearly to the screen edges
