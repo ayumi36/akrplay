@@ -165,7 +165,7 @@ fun MatchCardFrame(
 }
 
 // Auto-generated titles like "Chess vs GPT" are shown as "<you> vs <opponent>"; custom names are left alone.
-private val DefaultTitle = Regex("(Chess|Tic-Tac-Toe|Checkers) vs .+")
+private val DefaultTitle = Regex("(Chess|Tic-Tac-Toe) vs .+")
 
 @Composable
 fun GameCard(g: GameSummary, onClick: () -> Unit) {
@@ -195,9 +195,9 @@ fun GameCard(g: GameSummary, onClick: () -> Unit) {
         live = mine,
         onClick = onClick,
     ) {
-        PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null, pieceFirst = if (g.kind == "checkers") humanWhite else null)
+        PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null)
         VsBadge()
-        PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, mirror = true, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null, pieceFirst = if (g.kind == "checkers") !humanWhite else null)
+        PlayerRow(!pvp, ai, aiName, !humanWhite, Modifier.weight(1f), avatar = 44.dp, other = pvp, mirror = true, photo = oppP.photo, label = if (g.kind == "ttt") (if (humanWhite) "O" else "X") else null)
     }
 }
 
