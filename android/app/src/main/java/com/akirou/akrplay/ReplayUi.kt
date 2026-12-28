@@ -65,7 +65,7 @@ fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier
     // the right-hand head is mirrored, with the avatar on the outside
     val avatar: @Composable () -> Unit = {
         val ai = p.ai
-        if (ai != null) AiAvatar(ai, 30.dp) else if (p.me) HumanAvatar(p.name, 30.dp) else PhotoAvatar(p.name, p.photo, 30.dp)
+        if (ai != null) AiAvatar(ai, 64.dp) else if (p.me) HumanAvatar(p.name, 64.dp) else PhotoAvatar(p.name, p.photo, 64.dp)
     }
     Row(
         modifier,
@@ -112,9 +112,9 @@ fun PlayerStrip(p: ReplayPlayer, white: Boolean, fen: String) {
         val v = worth[c.lowercaseChar()] ?: 0
         if (c.isUpperCase() == white) v else -v
     }
-    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         val ai = p.ai
-        if (ai != null) AiAvatar(ai, 28.dp) else if (p.me) HumanAvatar(p.name, 28.dp) else PhotoAvatar(p.name, p.photo, 28.dp)
+        if (ai != null) AiAvatar(ai, 42.dp) else if (p.me) HumanAvatar(p.name, 42.dp) else PhotoAvatar(p.name, p.photo, 42.dp)
         Spacer(Modifier.width(8.dp))
         Text(
             p.name,
