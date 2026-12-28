@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,14 +36,16 @@ private fun artOf(r: Rating): Art = when (r) {
 fun RatingIcon(r: Rating, side: Dp = 20.dp) {
     val art = remember(r) { artOf(r) }
     val symbol = remember(r) { PathParser().parsePathString(art.path).toPath() }
+    // how much the sheet's colours are lifted towards white
+    fun soft(c: Long) = lerp(Color(c), Color.White, 0.18f)
     Canvas(Modifier.size(side)) {
         val d = size.width
         val rim = d * 0.03f
         val rad = (d - rim) / 2f
-        drawCircle(Color(art.rim), rad, Offset(d / 2f, rad + rim))
+        drawCircle(soft(art.rim), rad, Offset(d / 2f, rad + rim))
         drawCircle(
             Brush.linearGradient(
-                listOf(Color(art.light), Color(art.mid), Color(art.deep)),
+                listOf(soft(art.light), soft(art.mid), soft(art.deep)),
                 start = Offset(d * 0.2f, d * 0.1f),
                 end = Offset(d * 0.8f, d * 0.9f),
             ),
