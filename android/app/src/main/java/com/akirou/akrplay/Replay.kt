@@ -324,15 +324,19 @@ fun ReplayScreen(
             // the board takes the full width, and shrinks only when the screen is too short for what's below it
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val full = maxWidth + 14.dp
-            // same reserve on every review step, so the board doesn't change size while stepping through
+            // the summary card needs room below the board; on moves the board can be full width
             val rows = reviews?.let { list -> Rating.values().count { r -> list.any { it.rating == r } } } ?: 0
-            val reserve = if (reviewOn) maxOf(188, 116 + rows * 24).dp else 44.dp
+            val summary = reviewOn && step == null && reviews != null
+            val reserve = if (summary) maxOf(188, 116 + rows * 24).dp else if (reviewOn) 150.dp else 124.dp
+            val shownFen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             Column(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+            // the far side's player sits above the board (the summary card already names both)
+            if (!summary) PlayerStrip(if (humanWhite) blackPlayer else whitePlayer, !humanWhite, shownFen)
             BoardFrame(if (side >= full) Modifier.widerBy(14.dp).fillMaxWidth() else Modifier.width(side)) {
                 Box(Modifier.fillMaxWidth()) {
                     ChessBoard(
@@ -373,6 +377,7 @@ fun ReplayScreen(
                     }
                 }
             }
+            if (!summary) PlayerStrip(if (humanWhite) whitePlayer else blackPlayer, humanWhite, shownFen)
 
             Spacer(Modifier.height(10.dp))
             Box(
@@ -507,6 +512,13 @@ fun ReplayScreen(
             }
             }
             Spacer(Modifier.height(6.dp))
+            if (steps.isNotEmpty()) {
+                MoveStrip(steps.map { it.san }, if (reviewOn) reviews?.map { it.rating } else null, idx) {
+                    scrub(it)
+                    scrubDone()
+                }
+                Spacer(Modifier.height(6.dp))
+            }
             val graph = if (reviewOn) reviews else null
             if (graph != null) {
                 EvalGraph(graph, idx, ::scrub, ::scrubDone)
