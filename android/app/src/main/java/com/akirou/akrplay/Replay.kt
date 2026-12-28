@@ -324,7 +324,7 @@ fun ReplayScreen(
             // the board takes the full width, and shrinks only when the screen is too short for what's below it
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val full = maxWidth + 14.dp
-            val reserve = if (reviewOn) 180.dp else 44.dp
+            val reserve = if (reviewOn) 188.dp else 44.dp
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             Column(
                 Modifier.fillMaxSize(),
@@ -373,6 +373,9 @@ fun ReplayScreen(
                 },
                 contentAlignment = Alignment.Center,
             ) {
+                // engine score for this position, from White's view
+                val score = if (reviewOn) reviews?.getOrNull(idx - 1)?.eval else null
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (steps.isEmpty()) "No moves to replay"
                     else if (step == null) "Start"
@@ -382,7 +385,22 @@ fun ReplayScreen(
                     color = pal.fg,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (score != null) {
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        score,
+                        color = pal.fg,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(pal.soft)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+                }
             }
             if (reviewOn) {
                 Spacer(Modifier.height(6.dp))
@@ -396,71 +414,45 @@ fun ReplayScreen(
                     playing = false
                     idx = next + 1
                 }
-                if (done != null) {
-                    // eval bar (White fill, Black dark) with the score next to it, from White's view
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        val shape = RoundedCornerShape(6.dp)
-                        BoxWithConstraints(
-                            Modifier
-                                .weight(1f)
-                                .height(12.dp)
-                                .clip(shape)
-                                .background(Color(0xFF262421))
-                                .border(1.dp, pal.dim, shape),
-                        ) {
-                            // both sides keep at least one rounded end visible
-                            val share = (current?.whiteWin ?: 0.5f).coerceIn(0f, 1f)
-                            val white = (maxWidth * share).coerceIn(12.dp, maxWidth - 12.dp)
-                            Box(Modifier.width(white).height(12.dp).background(Color.White, shape))
-                        }
-                        Spacer(Modifier.size(8.dp))
-                        Text(
-                            current?.eval ?: "",
-                            color = pal.fg,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.widthIn(min = 44.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
                 val showBest = current != null && current.best != null &&
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
                 if (done != null && current == null) {
-                    // totals as a table: White's count, the rating, Black's count. Tap a count to see that move.
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf(whitePlayer, blackPlayer).forEachIndexed { s, p ->
-                            val mine = done.indices.filter { it % 2 == s }.map { done[it].accuracy }
-                            val acc = if (mine.isEmpty()) "" else "${mine.average().roundToInt()}%"
-                            ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
+                    // totals: one column per rating, White's count above Black's. Tap a count to see that move.
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(pal.soft)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            listOf(whitePlayer, blackPlayer).forEachIndexed { s, p ->
+                                val mine = done.indices.filter { it % 2 == s }.map { done[it].accuracy }
+                                val acc = if (mine.isEmpty()) "" else "${mine.average().roundToInt()}%"
+                                ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
+                            }
                         }
-                    }
-                    Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                        val used = Rating.values().filter { r -> done.any { it.rating == r } }
-                        used.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                pair.forEach { r ->
-                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                        for (part in 0..2) {
-                                            if (part == 1) {
-                                                RatingIcon(r, 18.dp)
-                                                Spacer(Modifier.size(6.dp))
-                                                Text(r.label, color = pal.fg, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                                continue
-                                            }
-                                            val side = if (part == 0) 0 else 1
-                                            val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                            Box(
-                                                Modifier.size(28.dp).clickable(enabled = n > 0) { jump(side, r) },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text("$n", color = if (n > 0) pal.fg else pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                            }
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth()) {
+                            Column(Modifier.width(16.dp)) {
+                                Spacer(Modifier.height(24.dp))
+                                for (side in 0..1) {
+                                    Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) { SideDot(side == 0) }
+                                }
+                            }
+                            Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { RatingIcon(r, 22.dp) }
+                                    for (side in 0..1) {
+                                        val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                        Box(
+                                            Modifier.fillMaxWidth().height(30.dp).clickable(enabled = n > 0) { jump(side, r) },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
