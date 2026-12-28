@@ -217,4 +217,7 @@ fun GameReview(
                     }
                 }
             }
+            Spacer(Modifier.height(4.dp))
+    }
+}
 
