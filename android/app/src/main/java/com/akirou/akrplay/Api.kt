@@ -285,6 +285,9 @@ object Api {
         }
     }
 
+    suspend fun undo(id: String): GameView =
+        call("POST", "/game/undo", JSONObject().put("id", id)).toView()
+
     suspend fun resign(id: String): GameView =
         call("POST", "/game/resign", JSONObject().put("id", id)).toView()
 
