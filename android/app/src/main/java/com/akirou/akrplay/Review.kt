@@ -222,9 +222,26 @@ private fun moveWords(b: CharArray, uci: String): String {
 private fun winChance(cp: Int, mate: Int?): Double =
     if (mate != null) (if (mate > 0) 1.0 else 0.0) else 1.0 / (1.0 + exp(-0.00368208 * cp))
 
+// A finished review is kept on the phone, so the same game is not analysed again.
+// Bump the prefix when the rating rules change.
+private const val REVIEW_KEY = "v1:"
+
+private fun packReview(list: List<MoveReview>): String =
+    list.joinToString("\n") { listOf(it.rating.name, it.best.orEmpty(), it.whiteWin, it.eval, it.accuracy).joinToString("\t") }
+
+private fun unpackReview(text: String, size: Int): List<MoveReview>? = runCatching {
+    text.split('\n').map {
+        val f = it.split('\t')
+        MoveReview(Rating.valueOf(f[0]), f[1].ifEmpty { null }, f[2].toFloat(), f[3], f[4].toDouble())
+    }.takeIf { it.size == size }
+}.getOrNull()
+
 // Rates every move. Returns null if the engine isn't available.
 suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) -> Unit): List<MoveReview>? {
     val uci = steps.map { uciOf(it) }
+    val prefs = ctx.getSharedPreferences("reviews", Context.MODE_PRIVATE)
+    val key = REVIEW_KEY + uci.joinToString(" ")
+    prefs.getString(key, null)?.let { unpackReview(it, steps.size) }?.let { return it }
     val evals = ArrayList<Engine.Eval>()
     for (i in 0..steps.size) {
         evals.add(Engine.analyse(ctx, uci.subList(0, i), 350) ?: return null)
@@ -267,5 +284,6 @@ suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) 
         prevLoss = loss
         prevCaptureSq = if (b0[s.to] != ' ') s.to else -1
     }
+    prefs.edit().putString(key, packReview(out)).apply()
     return out
 }
