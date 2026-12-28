@@ -71,7 +71,8 @@ fun resultLabel(result: String, human: String, reason: String, ai: String = "Cla
         won -> "You won"
         else -> "$ai won"
     }
-    return if (reason.isBlank()) head else "$head \u00B7 $reason"
+    // a reason that only repeats the headline ("Draw · draw") is left out
+    return if (reason.isBlank() || reason.equals(head, ignoreCase = true)) head else "$head \u00B7 $reason"
 }
 
 @Composable
@@ -458,7 +459,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
     }
     if (chatOpen) {
-        ChatPanel(ai = ai, aiName = aiName, gameId = id, messages = chat, onClose = { chatOpen = false })
+        ChatPanel(ai = ai, aiName = aiName, gameId = id, messages = chat, over = v?.over == true, onClose = { chatOpen = false })
     }
     if (showStats && v != null) {
         val me = Store.playerName.ifBlank { "You" }
@@ -471,7 +472,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         }
         StatsCard(
             title = head,
-            sub = v.reason.replaceFirstChar { it.uppercase() },
+            sub = if (v.reason.equals(head, ignoreCase = true)) "" else v.reason.replaceFirstChar { it.uppercase() },
             win = humanWon || (ava0 && decisive),
             left = if (ava0) v.nameW else me,
             right = if (ava0) v.nameB else aiName,
