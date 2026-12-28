@@ -26,6 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
@@ -93,7 +97,29 @@ fun GameReview(
     val players = listOf(whitePlayer, blackPlayer)
     val stats = remember(reviews) { listOf(SideStats(reviews, 0), SideStats(reviews, 1)) }
     Column(
-        modifier.fillMaxWidth().padding(top = 12.dp).verticalScroll(scroll),
+        modifier.fillMaxWidth().padding(top = 8.dp)
+            // soft fade on whichever edge has more to scroll to
+            .drawWithContent {
+                drawContent()
+                val max = 32.dp.toPx()
+                val top = minOf(scroll.value.toFloat(), max)
+                val bottom = minOf((scroll.maxValue - scroll.value).toFloat(), max)
+                if (top > 0f) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(pal.bg, pal.bg.copy(alpha = 0f)), 0f, top),
+                        size = Size(size.width, top),
+                    )
+                }
+                if (bottom > 0f) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(pal.bg.copy(alpha = 0f), pal.bg), size.height - bottom, size.height),
+                        topLeft = Offset(0f, size.height - bottom),
+                        size = Size(size.width, bottom),
+                    )
+                }
+            }
+            .verticalScroll(scroll)
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -191,6 +217,4 @@ fun GameReview(
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
-    }
-}
+
