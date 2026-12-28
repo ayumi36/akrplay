@@ -328,7 +328,7 @@ fun ReplayScreen(
             val full = maxWidth + 14.dp
             // the summary card needs room below the board; on moves the board can be full width
             val summary = reviewOn && step == null && reviews != null
-            val reserve = if (summary) 188.dp else if (reviewOn) 150.dp else 124.dp
+            val reserve = if (reviewOn) 150.dp else 124.dp // the summary card scrolls instead of shrinking the board
             val shownFen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             // glide between sizes; at full size the board reaches nearly to the screen edges
@@ -337,8 +337,11 @@ fun ReplayScreen(
                 androidx.compose.animation.core.tween(320),
                 label = "board",
             )
+            // scrolling up glides the board out of the way to show the rest of the card
+            val scroll = rememberScrollState()
+            LaunchedEffect(summary) { if (!summary) scroll.animateScrollTo(0) }
             Column(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().verticalScroll(scroll),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -480,22 +483,34 @@ fun ReplayScreen(
                                 ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
-                        // one column per rating: icon, White's count, Black's count
-                        Row(Modifier.fillMaxWidth()) {
-                            Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    RatingIcon(r, 18.dp)
-                                    for (side in 0..1) {
-                                        val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                        Box(
-                                            Modifier.fillMaxWidth().height(22.dp).clickable(enabled = n > 0) { jump(side, r) },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                        }
+                        Spacer(Modifier.height(8.dp))
+                        // one row per rating: White's count and icon, the name, Black's icon and count
+                        Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
+                            Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                                @Composable
+                                fun count(side: Int) {
+                                    val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                    Box(
+                                        Modifier.width(40.dp).height(32.dp).clickable(enabled = n > 0) { jump(side, r) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
+                                count(0)
+                                Spacer(Modifier.width(8.dp))
+                                RatingIcon(r, 20.dp)
+                                Text(
+                                    r.label,
+                                    color = pal.fg,
+                                    fontSize = 13.sp,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                RatingIcon(r, 20.dp)
+                                Spacer(Modifier.width(8.dp))
+                                count(1)
                             }
                         }
                     }
