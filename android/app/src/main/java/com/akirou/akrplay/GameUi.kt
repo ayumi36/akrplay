@@ -111,7 +111,6 @@ fun PlayerCard(
     other: Boolean = false,
     photo: String = "",
     label: String? = null,
-    pieceFirst: Boolean? = null,
 ) {
     val pal = LocalPal.current
     val ringColor = LocalGlow.current ?: Lavender
@@ -141,13 +140,9 @@ fun PlayerCard(
             Text("thinking\u2026", color = pal.dim, fontSize = 12.sp, modifier = Modifier.alpha(pulse))
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (pieceFirst != null) {
-                    CheckerSidePiece(pieceFirst, 16.dp)
-                } else {
-                    SideDot(white)
-                    Spacer(Modifier.width(5.dp))
-                    Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
-                }
+                SideDot(white)
+                Spacer(Modifier.width(5.dp))
+                Text(label ?: if (white) "White" else "Black", color = pal.dim, fontSize = 12.sp)
             }
         }
     }
