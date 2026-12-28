@@ -37,7 +37,7 @@ fun avaResult(result: String, reason: String, nameW: String, nameB: String): Str
         "1/2-1/2" -> "Draw"
         else -> "Stopped"
     }
-    return if (reason.isBlank()) r else "$r \u00B7 $reason"
+    return if (reason.isBlank() || reason.equals(r, ignoreCase = true)) r else "$r \u00B7 $reason"
 }
 
 @Composable
