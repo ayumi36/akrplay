@@ -209,7 +209,8 @@ object Api {
 
     private fun parseList(j: JSONObject): List<GameSummary> {
         val a = j.optJSONArray("games") ?: JSONArray()
-        return List(a.length()) { a.getJSONObject(it).toSummary() }
+        // Checkers was removed from the app, so games of that kind still on the server are not listed
+        return List(a.length()) { a.getJSONObject(it).toSummary() }.filter { it.kind != "checkers" }
     }
 
     fun cachedList(): List<GameSummary>? = try {
