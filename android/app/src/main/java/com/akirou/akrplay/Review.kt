@@ -151,8 +151,8 @@ fun RatingIcon(r: Rating, side: Dp = 20.dp) {
 }
 
 // whiteWin: White's winning chance after the move (0..1). eval: the score text, White's view.
-// accuracy: 0..100 for the mover.
-class MoveReview(val rating: Rating, val best: String?, val whiteWin: Float, val eval: String, val accuracy: Double)
+// accuracy: 0..100 for the mover. bestUci: the engine's move in the position before this one.
+class MoveReview(val rating: Rating, val best: String?, val bestUci: String?, val whiteWin: Float, val eval: String, val accuracy: Double)
 
 // cp and mate come from the engine for the side to move; whiteMoved says White just played.
 private fun evalText(cp: Int, mate: Int?, whiteMoved: Boolean): String {
@@ -224,15 +224,15 @@ private fun winChance(cp: Int, mate: Int?): Double =
 
 // A finished review is kept on the phone, so the same game is not analysed again.
 // Bump the prefix when the rating rules change.
-private const val REVIEW_KEY = "v1:"
+private const val REVIEW_KEY = "v2:"
 
 private fun packReview(list: List<MoveReview>): String =
-    list.joinToString("\n") { listOf(it.rating.name, it.best.orEmpty(), it.whiteWin, it.eval, it.accuracy).joinToString("\t") }
+    list.joinToString("\n") { listOf(it.rating.name, it.best.orEmpty(), it.whiteWin, it.eval, it.accuracy, it.bestUci.orEmpty()).joinToString("\t") }
 
 private fun unpackReview(text: String, size: Int): List<MoveReview>? = runCatching {
     text.split('\n').map {
         val f = it.split('\t')
-        MoveReview(Rating.valueOf(f[0]), f[1].ifEmpty { null }, f[2].toFloat(), f[3], f[4].toDouble())
+        MoveReview(Rating.valueOf(f[0]), f[1].ifEmpty { null }, f[5].ifEmpty { null }, f[2].toFloat(), f[3], f[4].toDouble())
     }.takeIf { it.size == size }
 }.getOrNull()
 
@@ -280,7 +280,7 @@ suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) 
         // same accuracy curve Lichess uses, from the winning chance lost
         val accuracy = if (rating == Rating.BOOK) 100.0 else (103.1668 * exp(-0.04354 * loss * 100) - 3.1669).coerceIn(0.0, 100.0)
         val eval = evalText(next.cp, next.mate, i % 2 == 0)
-        out.add(MoveReview(rating, e.best?.let { moveWords(b0, it) }, whiteWin, eval, accuracy))
+        out.add(MoveReview(rating, e.best?.let { moveWords(b0, it) }, e.best, whiteWin, eval, accuracy))
         prevLoss = loss
         prevCaptureSq = if (b0[s.to] != ' ') s.to else -1
     }
