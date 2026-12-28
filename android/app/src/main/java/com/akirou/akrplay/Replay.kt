@@ -241,7 +241,6 @@ fun ReplayScreen(
     var reviewOn by remember { mutableStateOf(false) }
     var reviews by remember(moves) { mutableStateOf<List<MoveReview>?>(null) }
     var reviewStatus by remember(moves) { mutableStateOf("") }
-    var sheetOn by remember { mutableStateOf(false) } // the full review page, over the board
     val sheetScroll = rememberScrollState()
 
     LaunchedEffect(reviewOn, moves) {
@@ -314,7 +313,6 @@ fun ReplayScreen(
                 )
                 Chip("Review", reviewOn) {
                     reviewOn = !reviewOn
-                    sheetOn = reviewOn
                     if (reviewOn) {
                         playing = false
                         idx = 0
@@ -339,7 +337,22 @@ fun ReplayScreen(
                 label = "board",
             )
             val scroll = rememberScrollState()
-            Column(
+            val page = reviews
+            // at the start position the review takes the board's place; moving off it brings the board back
+            if (reviewOn && idx == 0 && page != null) {
+                GameReview(
+                    page,
+                    steps.map { it.san },
+                    whitePlayer,
+                    blackPlayer,
+                    sheetScroll,
+                    onPick = {
+                        playing = false
+                        idx = it.coerceIn(0, steps.size)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else Column(
                 Modifier.fillMaxSize().verticalScroll(scroll),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -397,9 +410,9 @@ fun ReplayScreen(
             Spacer(Modifier.height(10.dp))
             Box(
                 // on a bad move, tapping this line switches between the move played and the best move
-                Modifier.fillMaxWidth().clickable(enabled = badMove || (step == null && reviewOn && reviews != null)) {
+                Modifier.fillMaxWidth().clickable(enabled = badMove) {
                     playing = false
-                    if (step == null) sheetOn = true else bestAt = if (showingBest) 0 else idx
+                    bestAt = if (showingBest) 0 else idx
                 },
                 contentAlignment = Alignment.Center,
             ) {
@@ -408,7 +421,7 @@ fun ReplayScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (steps.isEmpty()) "No moves to replay"
-                    else if (step == null) (if (reviewOn && reviews != null) "Game review \u00B7 tap to open" else "Start")
+                    else if (step == null) "Start"
                     else if (showingBest) "Best move instead of ${step.san} \u00B7 tap to see it played"
                     else if (badMove) "Move $idx / ${steps.size} \u00B7 ${step.san} \u00B7 tap for best"
                     else "Move $idx / ${steps.size} \u00B7 ${step.san}",
@@ -541,23 +554,6 @@ fun ReplayScreen(
                 IconPill("close", "Close", Modifier.weight(0.8f), onClick = onClose)
             }
             Spacer(Modifier.height(12.dp))
-        }
-        val full = reviews
-        if (reviewOn && sheetOn && full != null) {
-            BackHandler { sheetOn = false }
-            GameReview(
-                full,
-                steps.map { it.san },
-                whitePlayer,
-                blackPlayer,
-                sheetScroll,
-                onClose = { sheetOn = false },
-                onPick = {
-                    sheetOn = false
-                    playing = false
-                    idx = it.coerceIn(0, steps.size)
-                },
-            )
         }
     }
 }
