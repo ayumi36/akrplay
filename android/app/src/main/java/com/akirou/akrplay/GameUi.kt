@@ -366,7 +366,7 @@ fun GameBottomBar(
 
 // Slide-up panel with the messages the AI has sent while playing.
 @Composable
-fun ChatPanel(ai: String, aiName: String, gameId: String, messages: List<String>, onClose: () -> Unit) {
+fun ChatPanel(ai: String, aiName: String, gameId: String, messages: List<String>, over: Boolean, onClose: () -> Unit) {
     val pal = LocalPal.current
     val scrimSource = remember { MutableInteractionSource() }
     val panelSource = remember { MutableInteractionSource() }
@@ -425,8 +425,10 @@ fun ChatPanel(ai: String, aiName: String, gameId: String, messages: List<String>
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Text("Tell $aiName to play game $gameId in your chat.", color = pal.dim, fontSize = 13.sp)
+            if (!over) {
+                Spacer(Modifier.height(10.dp))
+                Text("Tell $aiName to play game $gameId in your chat.", color = pal.dim, fontSize = 13.sp)
+            }
         }
     }
 }
