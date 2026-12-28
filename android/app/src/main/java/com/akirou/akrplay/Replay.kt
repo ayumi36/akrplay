@@ -222,7 +222,13 @@ fun buildReplay(moves: List<String>): List<ReplayStep> {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) {
+fun ReplayScreen(
+    moves: List<String>,
+    humanWhite: Boolean,
+    whitePlayer: ReplayPlayer,
+    blackPlayer: ReplayPlayer,
+    onClose: () -> Unit,
+) {
     val pal = LocalPal.current
     val steps = remember(moves) { buildReplay(moves) }
     var idx by remember { mutableStateOf(0) }
@@ -257,6 +263,35 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
     val undoStep = if (prevIdx[0] == idx + 1) steps.getOrNull(idx) else null
     SideEffect { prevIdx[0] = idx }
 
+    // Paused on a bad move: show it, then slide it back and draw the engine's move on the position before it.
+    val review = if (reviewOn) reviews?.getOrNull(idx - 1) else null
+    val badMove = review?.bestUci != null &&
+        review.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
+    var bestAt by remember { mutableStateOf(0) }
+    LaunchedEffect(idx, playing, reviewOn, reviews) {
+        bestAt = 0
+        if (!playing && badMove) {
+            delay(900L)
+            bestAt = idx
+        }
+    }
+    val showingBest = badMove && !playing && bestAt == idx
+
+    // shared by the slider and the graph: playback pauses while dragging and resumes on release
+    fun scrub(to: Int) {
+        if (playing) {
+            resume = true
+            playing = false
+        }
+        idx = to.coerceIn(0, steps.size)
+    }
+    fun scrubDone() {
+        if (resume) {
+            resume = false
+            if (idx < steps.size) playing = true
+        }
+    }
+
     val src = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -284,31 +319,42 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 Chip(if (fast) "2x" else "1x", fast) { fast = !fast }
             }
 
-            Spacer(Modifier.weight(1f))
-
             val step = if (idx == 0) null else steps.getOrNull(idx - 1)
-            BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth()) {
+            val before = if (showingBest) steps.getOrNull(idx - 2) else null
+            // the board takes the full width, and shrinks only when the screen is too short for what's below it
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val full = maxWidth + 14.dp
+            val reserve = if (reviewOn) 180.dp else 44.dp
+            val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
+            Column(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+            BoardFrame(if (side >= full) Modifier.widerBy(14.dp).fillMaxWidth() else Modifier.width(side)) {
                 Box(Modifier.fillMaxWidth()) {
                     ChessBoard(
-                        fen = step?.fen ?: START_FEN,
+                        fen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN,
                         humanWhite = humanWhite,
                         targets = emptySet(),
                         selected = null,
                         lastFrom = step?.from,
                         lastTo = step?.to,
-                        checkSq = step?.checkSq?.takeIf { it >= 0 },
+                        checkSq = (if (showingBest) before else step)?.checkSq?.takeIf { it >= 0 },
                         onTap = {},
                         modifier = Modifier.fillMaxWidth(),
-                        undoFrom = undoStep?.from,
-                        undoTo = undoStep?.to,
+                        undoFrom = if (showingBest) step?.from else undoStep?.from,
+                        undoTo = if (showingBest) step?.to else undoStep?.to,
+                        arrow = review?.bestUci?.takeIf { showingBest }?.let { uciSq(it, 0) to uciSq(it, 2) },
                     )
                     // rating badge on the corner of the piece that just moved
                     val mark = if (reviewOn) reviews?.getOrNull(idx - 1) else null
                     if (mark != null && step != null) {
                         BoxWithConstraints(Modifier.matchParentSize()) {
                             val cell = maxWidth / 8
-                            val col = if (humanWhite) step.to and 7 else 7 - (step.to and 7)
-                            val row = if (humanWhite) 7 - (step.to shr 3) else step.to shr 3
+                            val at = if (showingBest) step.from else step.to // where the piece stands right now
+                            val col = if (humanWhite) at and 7 else 7 - (at and 7)
+                            val row = if (humanWhite) 7 - (at shr 3) else at shr 3
                             val badge = cell * 0.46f
                             val x = (cell * (col + 1) - badge * 0.7f).coerceAtMost(maxWidth - badge)
                             val y = (cell * row - badge * 0.3f).coerceAtLeast(0.dp)
@@ -318,14 +364,23 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.height(10.dp))
+            Box(
+                // on a bad move, tapping this line switches between the move played and the best move
+                Modifier.fillMaxWidth().clickable(enabled = badMove) {
+                    playing = false
+                    bestAt = if (showingBest) 0 else idx
+                },
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
                     if (steps.isEmpty()) "No moves to replay"
                     else if (step == null) "Start"
+                    else if (showingBest) "Best move instead of ${step.san} \u00B7 tap to see it played"
+                    else if (badMove) "Move $idx / ${steps.size} \u00B7 ${step.san} \u00B7 tap for best"
                     else "Move $idx / ${steps.size} \u00B7 ${step.san}",
                     color = pal.fg,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -374,14 +429,14 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
                 if (done != null && current == null) {
                     // totals as a table: White's count, the rating, Black's count. Tap a count to see that move.
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("White", "Black").forEachIndexed { side, name ->
-                            val mine = done.indices.filter { it % 2 == side }.map { done[it].accuracy }
-                            val acc = if (mine.isEmpty()) "" else " ${mine.average().roundToInt()}%"
-                            Text(name + acc, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(whitePlayer, blackPlayer).forEachIndexed { s, p ->
+                            val mine = done.indices.filter { it % 2 == s }.map { done[it].accuracy }
+                            val acc = if (mine.isEmpty()) "" else "${mine.average().roundToInt()}%"
+                            ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
                         }
                     }
-                    Column(Modifier.fillMaxWidth().heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         val used = Rating.values().filter { r -> done.any { it.rating == r } }
                         used.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -433,7 +488,22 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            // Some move could not be read: say so instead of silently stopping short
+            if (steps.size < moves.size) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Couldn't read move ${steps.size + 1} (${moves[steps.size]}), replay ends at move ${steps.size}",
+                    color = pal.dim,
+                    fontSize = 12.sp,
+                )
+            }
+            }
+            }
+            Spacer(Modifier.height(6.dp))
+            val graph = if (reviewOn) reviews else null
+            if (graph != null) {
+                EvalGraph(graph, idx, ::scrub, ::scrubDone)
+            } else {
             val trackColors = SliderDefaults.colors(
                 thumbColor = Lavender,
                 activeTrackColor = Lavender,
@@ -442,19 +512,8 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
             // Drag to scrub forward and backward like a video; playback pauses while dragging and resumes on release.
             Slider(
                 value = idx.toFloat(),
-                onValueChange = {
-                    if (playing) {
-                        resume = true
-                        playing = false
-                    }
-                    idx = it.roundToInt().coerceIn(0, steps.size)
-                },
-                onValueChangeFinished = {
-                    if (resume) {
-                        resume = false
-                        if (idx < steps.size) playing = true
-                    }
-                },
+                onValueChange = { scrub(it.roundToInt()) },
+                onValueChangeFinished = { scrubDone() },
                 valueRange = 0f..steps.size.toFloat().coerceAtLeast(1f),
                 colors = trackColors,
                 track = { st ->
@@ -473,66 +532,25 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 modifier = Modifier.fillMaxWidth(),
                 enabled = steps.isNotEmpty(),
             )
-
-            // One move at a time
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppButton(
-                    "\u2039  Prev",
-                    onClick = {
-                        playing = false
-                        if (idx > 0) idx--
-                    },
-                    modifier = Modifier.weight(1f),
-                    filled = false,
-                    enabled = idx > 0,
-                )
-                AppButton(
-                    "Next  \u203A",
-                    onClick = {
-                        playing = false
-                        if (idx < steps.size) idx++
-                    },
-                    modifier = Modifier.weight(1f),
-                    filled = false,
-                    enabled = idx < steps.size,
-                )
             }
 
-            // Some move could not be read: say so instead of silently stopping short
-            if (steps.size < moves.size) {
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "Couldn't read move ${steps.size + 1} (${moves[steps.size]}), replay ends at move ${steps.size}",
-                        color = pal.dim,
-                        fontSize = 12.sp,
-                    )
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconPill("prev", "Previous move", Modifier.weight(1f), enabled = idx > 0) {
+                    playing = false
+                    if (idx > 0) idx--
                 }
+                IconPill(if (playing) "pause" else "play", if (playing) "Pause" else "Play", Modifier.weight(1.4f), filled = true) {
+                    if (!playing && idx >= steps.size) idx = 0
+                    playing = !playing
+                }
+                IconPill("next", "Next move", Modifier.weight(1f), enabled = idx < steps.size) {
+                    playing = false
+                    if (idx < steps.size) idx++
+                }
+                IconPill("close", "Close", Modifier.weight(0.8f), onClick = onClose)
             }
-            Spacer(Modifier.weight(1f))
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppButton(
-                    if (playing) "Pause" else if (idx >= steps.size) "Replay" else "Play",
-                    onClick = {
-                        if (!playing && idx >= steps.size) idx = 0
-                        playing = !playing
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                AppButton(
-                    "Restart",
-                    onClick = {
-                        idx = 0
-                        playing = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    filled = false,
-                )
-                AppButton("Close", onClick = onClose, modifier = Modifier.weight(1f), filled = false)
-            }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
