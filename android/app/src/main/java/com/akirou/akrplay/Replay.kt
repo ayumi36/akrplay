@@ -484,6 +484,8 @@ fun ReplayScreen(
                             }
                         }
                         Spacer(Modifier.height(8.dp))
+                        ReviewRadar(done)
+                        Spacer(Modifier.height(4.dp))
                         // one row per rating: White's count and icon, the name, Black's icon and count
                         Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
                             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
