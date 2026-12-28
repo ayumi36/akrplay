@@ -441,6 +441,27 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 chatOpen = true
                 unread = false
             },
+            onUndo = if (v != null && v.kind == "chess" && !pvp && !v.over && !v.waiting && v.moves.isNotEmpty()) ({
+                if (!busy) {
+                    busy = true
+                    sfLevel = 0 // or Stockfish would replay the move right away
+                    scope.launch {
+                        try {
+                            var now = Api.undo(id)
+                            // Stockfish as opponent replies at once, so go back to your own turn
+                            if (sfOpp && now.turn != now.human && now.moves.isNotEmpty()) now = Api.undo(id)
+                            g = now
+                            sel = null
+                            error = null
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            error = e.message ?: "Undo failed"
+                        }
+                        busy = false
+                    }
+                }
+            }) else null,
             onResign = { confirm = "resign" },
             onDelete = { confirm = "delete" },
         )
