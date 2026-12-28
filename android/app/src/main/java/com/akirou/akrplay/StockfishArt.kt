@@ -1,0 +1,30 @@
+package com.akirou.akrplay
+
+// The Stockfish avatar (96x96 WebP), kept as Base64 text.
+internal val STOCKFISH_ART = listOf(
+    "UklGRnoEAABXRUJQVlA4IG4EAABwGgCdASpgAGAAPsFeo02npaMiJzQM2PAYCWUA",
+    "x6Ci/lNt59f8r+Q3GN3axXM8+SYRyZHk9aHZABzVKSNFMlV4jpupcbeueItRaDPh",
+    "MywU9bw0yIEfpv3nDT7DDXwhpgedssx2K30elF+s6OSnkLHcyE3zPm5FE1O5cKyL",
+    "vSJfTrqf21DpjOak+o9RarfNa5vlxJemUP8X+Q5fOmTRiMFGB3S3HCr8lXlkw9Wz",
+    "7Vc86+/DdV3sv5/PCWucR6vZ6S7Kw+OKZ86EKmvyYqqqVlw+qYSdJJsfpiVz1tpQ",
+    "AP7ZVE6IOTfaXIoH1O7zQjyV4Zb7h3DHEdJ/DuMHwZFMwio2fDVi89YIHJ8RaHbn",
+    "c4iiQ+K0ZqQBUzAKkGCgH36OKjqBB+3oQKma34JmC19jtoUFNsse3JEpLlg6duOx",
+    "9ve5pzhAfMnCTFPGjfKaCEXN6gQ0HbphMse+gSTCiYMvaGpfwqip7OKlyli6Bjnm",
+    "JuwU+9K/PO5Cterh9BIclk8RhIfwo7EryZgSsxkC8f9u2goLi2exjRvfgBjXugjT",
+    "ZDKv9LcqfdpQJh5gq1PREMaMHW1B66G/3P+7ju9pJ9LhtvNJBd+rXnQTCGOZ48fk",
+    "f4LkyNbtSsdh8Mo8ri6qH6FgXse4Nq5uzLpullH2BKMD4ZBxir8TPlgc10k4NAEk",
+    "wiHD+BPpc122xXh9iO0tqOomhx4VxF6vPfXGgxN/nmeZVSP2LvhWlgrB1xW3oEfj",
+    "1YpwWPor43ytIxnlSHtLlvQIosavnOW9xw61YVq5M+FO+jkpr+LaFIeX9TbNIoE+",
+    "UkwK0aKYMEN1pn4V2Tq7T0+zFwuCYdllToGe0aXFgt++dIOwWx/oR+lGt3kUJ8UL",
+    "1Mhe0FItDwBX9baHGLqONNaCdAZ2Px2yPiCISF9E9Sd6cwt0fAVrAYTBOUN7PAup",
+    "bwiHM9BrPyCHHgsLqjIoQPy4PUVXubSJkuLJhbxrU1btzP5l1FKT6j5U9sOLngaG",
+    "gIePiJ1JbTqBDEmPe+PNU7aqgB2I+h937dvueLsjl+n6RbP7KKwY1eU2NkfV/9sh",
+    "CsUSNIH4B7is4qRNS5it/J7L0G6VjraXDl2f+giwPbm6V86atVwoOad5mYB6odXk",
+    "+z7CmdZEE5hSqWpvnXH3YwazljJc16wR4ekkS0epS0XqfEH1JeO+sJQhhDj+wHAE",
+    "UWAyL1njgktWuO6F/Gaf2ZMf1pdUvOHPjSQR19emOMefFD4PbY+sLxxEoTQ6Jx8B",
+    "mv3oEn4x0v2xDgmkckYludNkYQo1P5ReBU5AzbAaQeXSny+EmR/s3lnxYfcABqkF",
+    "wXyKpyLIzVLgSVxs24xIu4oMw6x+x0+sTLUIWM7Mg5ifGmBYyAQ2k/fQP1pr2iv2",
+    "b/z58PGjYYk3ZYEyVxi8AUl5JihYY1GDVyfThKCQei+6D75lPhVSDeMD3oDKaF0n",
+    "A5F6zJdPNwp7V0+aigUCetq6AI93XYft3YXhEWdTcGAwnSEjmsuQfA9PfrYUo0w0",
+    "AAA=",
+).joinToString("")
