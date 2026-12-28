@@ -324,7 +324,9 @@ fun ReplayScreen(
             // the board takes the full width, and shrinks only when the screen is too short for what's below it
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val full = maxWidth + 14.dp
-            val reserve = if (reviewOn) 228.dp else 44.dp
+            // same reserve on every review step, so the board doesn't change size while stepping through
+            val rows = reviews?.let { list -> Rating.values().count { r -> list.any { it.rating == r } } } ?: 0
+            val reserve = if (reviewOn) maxOf(188, 116 + rows * 24).dp else 44.dp
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             Column(
                 Modifier.fillMaxSize(),
@@ -386,7 +388,7 @@ fun ReplayScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (steps.isEmpty()) "No moves to replay"
-                    else if (step == null) "Start"
+                    else if (step == null) (if (reviewOn && reviews != null) "Game review" else "Start")
                     else if (showingBest) "Best move instead of ${step.san} \u00B7 tap to see it played"
                     else if (badMove) "Move $idx / ${steps.size} \u00B7 ${step.san} \u00B7 tap for best"
                     else "Move $idx / ${steps.size} \u00B7 ${step.san}",
@@ -425,86 +427,49 @@ fun ReplayScreen(
                 val showBest = current != null && current.best != null &&
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
                 if (done != null && current == null) {
-                    // totals: one column per rating, White's count above Black's. Tap a count to see that move.
+                    // totals, read top down: who played and how well, then one row per rating
+                    // (White's count on the left, Black's on the right). Tap a count to see that move.
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(pal.soft)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             listOf(whitePlayer, blackPlayer).forEachIndexed { s, p ->
                                 val mine = done.indices.filter { it % 2 == s }.map { done[it].accuracy }
                                 val acc = if (mine.isEmpty()) "" else "${mine.average().roundToInt()}%"
-                                Column(Modifier.weight(1f)) {
-                                    ReplayPlayerHead(p, s == 0, acc, Modifier.fillMaxWidth())
-                                    // accuracy bar, filling from the player's own side
-                                    val fill = remember { androidx.compose.animation.core.Animatable(0f) }
-                                    val goal = if (mine.isEmpty()) 0f else (mine.average() / 100.0).toFloat().coerceIn(0f, 1f)
-                                    LaunchedEffect(goal) {
-                                        fill.animateTo(goal, androidx.compose.animation.core.tween(600))
-                                    }
-                                    Spacer(Modifier.height(6.dp))
-                                    Box(
-                                        Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(pal.line),
-                                        contentAlignment = if (s == 0) Alignment.CenterStart else Alignment.CenterEnd,
-                                    ) {
-                                        Box(Modifier.fillMaxWidth(fill.value).height(4.dp).background(Lavender))
-                                    }
-                                }
+                                ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth()) {
-                            Column(Modifier.width(16.dp)) {
-                                Spacer(Modifier.height(38.dp))
-                                for (side in 0..1) {
-                                    Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) { SideDot(side == 0) }
-                                }
-                            }
-                            Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { RatingIcon(r, 22.dp) }
-                                    Box(Modifier.height(14.dp), contentAlignment = Alignment.Center) {
-                                        val name = when (r) {
-                                            Rating.BRILLIANT -> "Brill."
-                                            Rating.EXCELLENT -> "Excel."
-                                            Rating.INACCURACY -> "Inacc."
-                                            else -> r.label
-                                        }
-                                        Text(name, color = pal.dim, fontSize = 9.sp, maxLines = 1, softWrap = false)
-                                    }
-                                    for (side in 0..1) {
-                                        val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                        Box(
-                                            Modifier.fillMaxWidth().height(30.dp).clickable(enabled = n > 0) { jump(side, r) },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            // counts that lead somewhere sit on a tinted chip
-                                            Box(
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 3.dp)
-                                                    .height(26.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(if (n > 0) r.color.copy(alpha = 0.16f) else r.color.copy(alpha = 0f)),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                            }
-                                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
+                        Spacer(Modifier.height(4.dp))
+                        Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
+                            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                                @Composable
+                                fun count(side: Int) {
+                                    val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                    Box(
+                                        Modifier.width(48.dp).height(24.dp).clickable(enabled = n > 0) { jump(side, r) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
+                                count(0)
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    // fixed width keeps every icon in one straight column
+                                    Row(Modifier.width(112.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        RatingIcon(r, 18.dp)
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(r.label, color = pal.fg, fontSize = 13.sp, maxLines = 1)
+                                    }
+                                }
+                                count(1)
                             }
                         }
-                        Text(
-                            "Tap a number to see that move",
-                            color = pal.dim,
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        )
                     }
                 } else {
                     Row(
