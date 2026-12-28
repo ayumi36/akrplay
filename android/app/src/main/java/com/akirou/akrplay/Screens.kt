@@ -475,9 +475,14 @@ fun GameScreen(id: String, onBack: () -> Unit) {
         )
     }
     if (replay && v != null) {
+        // names and avatars for the review header: AI vs AI, or the signed-in player against an AI or a person
+        val mine = ReplayPlayer(Store.playerName.ifBlank { "You" }, me = true)
+        val theirs = ReplayPlayer(aiName, ai = if (pvp) null else ai, photo = oppP.photo)
         ReplayScreen(
             moves = v.moves,
             humanWhite = v.human == "w" || ava0,
+            whitePlayer = if (ava0) ReplayPlayer(v.nameW, ai = aiKeyOf(v.nameW)) else if (v.human == "w") mine else theirs,
+            blackPlayer = if (ava0) ReplayPlayer(v.nameB, ai = aiKeyOf(v.nameB)) else if (v.human == "w") theirs else mine,
             onClose = {
                 replay = false
                 if (v.over) showStats = true
