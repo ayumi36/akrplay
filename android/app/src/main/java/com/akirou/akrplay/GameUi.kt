@@ -301,12 +301,17 @@ fun GameBottomBar(
     copyActions: List<Pair<String, () -> Unit>> = emptyList(),
     onReplay: (() -> Unit)? = null,
     keepOpenActions: List<Pair<String, () -> Unit>> = emptyList(),
+    onUndo: (() -> Unit)? = null,
 ) {
     val pal = LocalPal.current
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RoundBtn(onClick = onBack) { BackIcon(pal.fg) }
         Spacer(Modifier.weight(1f))
+        if (onUndo != null) {
+            RoundBtn(onClick = onUndo) { Text("\u21B6", color = pal.fg, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+            Spacer(Modifier.width(10.dp))
+        }
         Box {
             RoundBtn(onClick = { menu = true }) { MoreIcon(pal.fg) }
             CardMenu(expanded = menu, onDismiss = { menu = false }) {
