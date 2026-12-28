@@ -134,15 +134,22 @@ private val geminiBrush = Brush.linearGradient(
     end = Offset(52.153f, 15.004f),
 )
 
-private val stockfishImage: ImageBitmap by lazy {
-    val bytes = android.util.Base64.decode(STOCKFISH_ART, android.util.Base64.DEFAULT)
-    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
+private var stockfishArt: ImageBitmap? = null
+
+// res/drawable-nodpi/stockfish.webp, decoded at a quarter size so the small avatar stays clean
+@Composable
+private fun stockfishImage(): ImageBitmap {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    return stockfishArt ?: android.graphics.BitmapFactory.decodeResource(
+        res, R.drawable.stockfish,
+        android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 },
+    ).asImageBitmap().also { stockfishArt = it }
 }
 
 @Composable
 fun BrandIcon(ai: String, side: Dp, modifier: Modifier = Modifier) {
     if (ai == "stockfish") {
-        Image(stockfishImage, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.size(side))
+        Image(stockfishImage(), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.size(side))
         return
     }
     Canvas(modifier.size(side)) {
