@@ -485,17 +485,17 @@ fun ChessBoard(
             drawPath(flag, Color(0xFF9AA3AB).copy(alpha = ev), style = Stroke(width = s * 0.015f))
         }
 
-        // any other loss: a red "CAPTURED" stamp slammed across the king's square
+        // any other loss: a red "CHECKMATE" stamp slammed across the king's square
         if (loserKing != null && ev > 0f && loserStyle != "flag") {
             val red = th.check
             // measure once at a reference size, then rescale so the stamp fits inside one square
             val ref = measurer.measure(
-                AnnotatedString("CAPTURED"),
+                AnnotatedString("CHECKMATE"),
                 TextStyle(fontSize = (s * 0.2f).toSp(), fontWeight = FontWeight.Black, letterSpacing = (s * 0.006f).toSp()),
             )
             val fit = (s * 0.68f) / ref.size.width
             val t = measurer.measure(
-                AnnotatedString("CAPTURED"),
+                AnnotatedString("CHECKMATE"),
                 TextStyle(fontSize = (s * 0.2f * fit).toSp(), fontWeight = FontWeight.Black, letterSpacing = (s * 0.006f * fit).toSp()),
             )
             val padX = s * 0.05f
