@@ -133,7 +133,7 @@ fun GameReview(
 
             ReviewCard {
                 @Composable
-                fun line(name: String, a: String, b: String, header: Boolean = false) {
+                fun line(name: String, a: String, b: String, header: Boolean = false, lead: Int = -1) {
                     Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             name,
@@ -142,24 +142,31 @@ fun GameReview(
                             fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.weight(1f),
                         )
-                        listOf(a to Lavender, b to rival).forEach { (text, color) ->
-                            Text(
-                                text,
-                                color = color,
-                                fontSize = if (header) 12.sp else 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.End,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.width(64.dp),
-                            )
+                        listOf(a to Lavender, b to rival).forEachIndexed { side, (text, color) ->
+                            Box(Modifier.width(64.dp), contentAlignment = Alignment.CenterEnd) {
+                                Text(
+                                    text,
+                                    color = color,
+                                    fontSize = if (header) 12.sp else 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    // the better value of the row sits in a soft pill of its own colour
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(color.copy(alpha = if (side == lead) 0.2f else 0f))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
                         }
                     }
                 }
-                fun pct(v: Float) = "${(v * 100).roundToInt()}%"
                 line("PERFORMANCE", shortName(players[left]), shortName(players[right]), header = true)
                 STAT_NAMES.forEachIndexed { i, name ->
-                    line(name, pct(stats[left].values[i]), pct(stats[right].values[i]))
+                    val a = (stats[left].values[i] * 100).roundToInt()
+                    val b = (stats[right].values[i] * 100).roundToInt()
+                    // no pill on a tie
+                    line(name, "$a%", "$b%", lead = if (a > b) 0 else if (b > a) 1 else -1)
                 }
                 line("Total moves", "${stats[left].moves}", "${stats[right].moves}")
             }
