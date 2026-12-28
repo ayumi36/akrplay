@@ -357,7 +357,15 @@ fun ReplayScreen(
                             val row = if (humanWhite) 7 - (at shr 3) else at shr 3
                             val badge = cell * 0.46f
                             val x = (cell * (col + 1) - badge * 0.7f).coerceAtMost(maxWidth - badge)
-                            val y = (cell * row - badge * 0.3f).coerceAtLeast(0.dp)
+                            // if the best-move arrow leaves this square upwards, drop the badge to the bottom corner
+                            val best = review?.bestUci?.takeIf { showingBest }
+                            val arrowUp = best != null && uciSq(best, 0) == at && uciSq(best, 2).let { to ->
+                                val toRow = if (humanWhite) 7 - (to shr 3) else to shr 3
+                                val toCol = if (humanWhite) to and 7 else 7 - (to and 7)
+                                toRow < row && row - toRow >= kotlin.math.abs(toCol - col)
+                            }
+                            val y = if (arrowUp) (cell * (row + 1) - badge * 0.7f).coerceAtMost(maxHeight - badge)
+                            else (cell * row - badge * 0.3f).coerceAtLeast(0.dp)
                             Box(Modifier.offset(x, y)) { RatingIcon(mark.rating, badge) }
                         }
                     }
