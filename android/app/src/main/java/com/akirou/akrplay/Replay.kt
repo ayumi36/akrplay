@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,7 +107,7 @@ internal fun reaches(b: CharArray, from: Int, to: Int): Boolean {
     }
 }
 
-private fun inCheck(b: CharArray, white: Boolean): Boolean {
+internal fun inCheck(b: CharArray, white: Boolean): Boolean {
     val k = b.indexOf(if (white) 'K' else 'k')
     if (k < 0) return false
     for (i in 0 until 64) {
@@ -330,19 +332,30 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                 val done = reviews
                 val current = done?.getOrNull(idx - 1)
                 if (done != null) {
-                    // eval bar: the white part is White's winning chance
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF403D39)),
-                    ) {
-                        Box(
+                    // eval bar (White fill, Black dark) with the score next to it, from White's view
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        val shape = RoundedCornerShape(6.dp)
+                        BoxWithConstraints(
                             Modifier
-                                .fillMaxWidth((current?.whiteWin ?: 0.5f).coerceIn(0f, 1f))
-                                .height(8.dp)
-                                .background(Color.White),
+                                .weight(1f)
+                                .height(12.dp)
+                                .clip(shape)
+                                .background(Color(0xFF262421))
+                                .border(1.dp, pal.dim, shape),
+                        ) {
+                            // both sides keep at least one rounded end visible
+                            val share = (current?.whiteWin ?: 0.5f).coerceIn(0f, 1f)
+                            val white = (maxWidth * share).coerceIn(12.dp, maxWidth - 12.dp)
+                            Box(Modifier.width(white).height(12.dp).background(Color.White, shape))
+                        }
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            current?.eval ?: "",
+                            color = pal.fg,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.widthIn(min = 44.dp),
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -353,20 +366,27 @@ fun ReplayScreen(moves: List<String>, humanWhite: Boolean, onClose: () -> Unit) 
                     // totals for both players
                     listOf("White", "Black").forEachIndexed { side, name ->
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = 2.dp).horizontalScroll(rememberScrollState()),
+                            Modifier.fillMaxWidth().padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             val mine = done.indices.filter { it % 2 == side }.map { done[it].accuracy }
                             val acc = if (mine.isEmpty()) "" else " ${mine.average().roundToInt()}%"
-                            Text(name + acc, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Rating.values().forEach { r ->
-                                val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                if (n > 0) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        RatingIcon(r, 18.dp)
-                                        Spacer(Modifier.size(3.dp))
-                                        Text("$n", color = pal.fg, fontSize = 13.sp)
+                            // the name stays put, only the badges scroll
+                            Text(name + acc, color = pal.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.widthIn(min = 88.dp))
+                            Row(
+                                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Rating.values().forEach { r ->
+                                    val n = done.indices.count { it % 2 == side && done[it].rating == r }
+                                    if (n > 0) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            RatingIcon(r, 18.dp)
+                                            Spacer(Modifier.size(3.dp))
+                                            Text("$n", color = pal.fg, fontSize = 13.sp)
+                                        }
                                     }
                                 }
                             }
