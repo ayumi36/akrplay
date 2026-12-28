@@ -1,5 +1,7 @@
 package com.akirou.akrplay
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -178,29 +189,45 @@ fun EvalGraph(reviews: List<MoveReview>, idx: Int, onScrub: (Int) -> Unit, onDon
     val scrub by rememberUpdatedState(onScrub)
     val done by rememberUpdatedState(onDone)
     val n = reviews.size.coerceAtLeast(1)
+    val haptic = LocalHapticFeedback.current
+    // the cursor glides between moves instead of jumping
+    val cursor by animateFloatAsState(idx.toFloat(), tween(180), label = "cursor")
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(96.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFF151B1F))
             .semantics { contentDescription = "Winning chance graph" }
-            .pointerInput(n) {
+            .pointerInput(reviews) {
                 awaitEachGesture {
-                    val pad = 8.dp.toPx()
-                    fun at(x: Float) = ((x - pad) / (size.width - 2 * pad) * n).roundToInt().coerceIn(0, n)
+                    val pad = 10.dp.toPx()
+                    var last = -1
+                    fun pick(x: Float) {
+                        val gap = (size.width - 2 * pad) / n
+                        var to = ((x - pad) / gap).roundToInt().coerceIn(0, n)
+                        // a rating dot close to the finger pulls the cursor onto it
+                        val near = reviews.indices.filter { reviews[it].rating in DOTTED }
+                            .minByOrNull { abs(pad + gap * (it + 1) - x) }
+                        if (near != null && abs(pad + gap * (near + 1) - x) < 9.dp.toPx()) to = near + 1
+                        if (to == last) return
+                        last = to
+                        val r = reviews.getOrNull(to - 1)?.rating
+                        if (r != null && r in DOTTED) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        scrub(to)
+                    }
                     val down = awaitFirstDown()
                     down.consume()
-                    scrub(at(down.position.x))
+                    pick(down.position.x)
                     drag(down.id) {
-                        scrub(at(it.position.x))
+                        pick(it.position.x)
                         it.consume()
                     }
                     done()
                 }
             },
     ) {
-        val pad = 8.dp.toPx()
+        val pad = 10.dp.toPx()
         fun px(i: Int) = pad + (size.width - 2 * pad) * i / n
         // position 0 is the start of the game, position i is after move i
         fun py(i: Int) = pad + (size.height - 2 * pad) * (1f - (if (i == 0) 0.5f else reviews[i - 1].whiteWin))
@@ -218,21 +245,95 @@ fun EvalGraph(reviews: List<MoveReview>, idx: Int, onScrub: (Int) -> Unit, onDon
         area.lineTo(px(0), mid)
         area.close()
         // above the middle White is better (light), below it Black is better (purple)
-        clipRect(bottom = mid) { drawPath(area, Color.White.copy(alpha = 0.55f)) }
-        clipRect(top = mid) { drawPath(area, Lavender.copy(alpha = 0.55f)) }
+        clipRect(bottom = mid) {
+            drawPath(area, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.2f)), 0f, mid))
+        }
+        clipRect(top = mid) {
+            drawPath(area, Brush.verticalGradient(listOf(Lavender.copy(alpha = 0.25f), Lavender.copy(alpha = 0.8f)), mid, size.height))
+        }
         drawLine(Color.White.copy(alpha = 0.18f), Offset(px(0), mid), Offset(size.width - pad, mid), 1.dp.toPx())
         drawPath(line, Color.White, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-        val at = idx.coerceIn(0, reviews.size)
-        drawLine(Color.White.copy(alpha = 0.45f), Offset(px(at), 0f), Offset(px(at), size.height), 1.5.dp.toPx())
+        val t = cursor.coerceIn(0f, reviews.size.toFloat())
+        val lo = t.toInt()
+        val hi = (lo + 1).coerceAtMost(reviews.size)
+        val spot = Offset(
+            px(lo) + (px(hi) - px(lo)) * (t - lo),
+            py(lo) + (py(hi) - py(lo)) * (t - lo),
+        )
+        drawLine(Color.White.copy(alpha = 0.45f), Offset(spot.x, 0f), Offset(spot.x, size.height), 1.5.dp.toPx())
         reviews.forEachIndexed { i, r ->
             if (r.rating in DOTTED) {
                 val c = Offset(px(i + 1), py(i + 1))
-                drawCircle(Color(0xFF151B1F), 5.dp.toPx(), c)
-                drawCircle(r.rating.color, 3.5.dp.toPx(), c)
+                val picked = i + 1 == idx
+                if (picked) drawCircle(r.rating.color.copy(alpha = 0.35f), 11.dp.toPx(), c)
+                drawCircle(Color(0xFF151B1F), (if (picked) 7.5f else 6f).dp.toPx(), c)
+                drawCircle(r.rating.color, (if (picked) 6f else 4.5f).dp.toPx(), c)
             }
         }
-        drawCircle(Color.White, 6.dp.toPx(), Offset(px(at), py(at)))
-        drawCircle(Lavender, 4.dp.toPx(), Offset(px(at), py(at)))
+        // on a rated move the big dot above already marks the spot
+        if (reviews.getOrNull(idx - 1)?.rating?.let { it in DOTTED } != true) {
+            drawCircle(Color.White, 6.dp.toPx(), spot)
+            drawCircle(Lavender, 4.dp.toPx(), spot)
+        }
+    }
+}
+
+// Both players on one radar: accuracy by game phase, share of top moves and how rarely they slipped.
+@Composable
+fun ReviewRadar(reviews: List<MoveReview>) {
+    val pal = LocalPal.current
+    val measurer = rememberTextMeasurer()
+    val axes = remember(reviews) {
+        fun side(s: Int) = reviews.indices.filter { it % 2 == s }
+        fun phase(s: Int, range: IntRange): Float? {
+            val l = side(s).filter { it in range }
+            return if (l.isEmpty()) null else l.map { reviews[it].accuracy }.average().toFloat() / 100f
+        }
+        fun share(s: Int, set: List<Rating>): Float {
+            val l = side(s)
+            return if (l.isEmpty()) 0f else l.count { reviews[it].rating in set }.toFloat() / l.size
+        }
+        buildList {
+            for ((name, range) in listOf("Opening" to 0..19, "Middle" to 20..59, "Endgame" to 60..Int.MAX_VALUE)) {
+                val w = phase(0, range)
+                val b = phase(1, range)
+                if (w != null && b != null) add(Triple(name, w, b))
+            }
+            val top = listOf(Rating.BRILLIANT, Rating.GREAT, Rating.BEST)
+            add(Triple("Top moves", share(0, top), share(1, top)))
+            val bad = listOf(Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
+            add(Triple("Safety", 1f - share(0, bad), 1f - share(1, bad)))
+        }
+    }
+    if (axes.size < 3) return
+    Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = "Player comparison radar" }) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.height / 2f - 22.dp.toPx()
+        fun point(i: Int, v: Float): Offset {
+            val a = -Math.PI / 2 + 2 * Math.PI * i / axes.size
+            return Offset(center.x + (cos(a) * radius * v).toFloat(), center.y + (sin(a) * radius * v).toFloat())
+        }
+        fun shape(value: (Int) -> Float) = Path().apply {
+            axes.indices.forEach { i ->
+                val p = point(i, value(i))
+                if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+            }
+            close()
+        }
+        for (ring in 1..4) drawPath(shape { ring / 4f }, pal.line, style = Stroke(1.dp.toPx()))
+        axes.indices.forEach { drawLine(pal.line, center, point(it, 1f), 1.dp.toPx()) }
+        for ((values, color) in listOf(axes.map { it.second } to pal.fg, axes.map { it.third } to Lavender)) {
+            val s = shape { values[it].coerceIn(0.04f, 1f) }
+            drawPath(s, color.copy(alpha = 0.18f))
+            drawPath(s, color, style = Stroke(2.dp.toPx()))
+        }
+        axes.forEachIndexed { i, axis ->
+            val text = measurer.measure(axis.first, TextStyle(color = pal.dim, fontSize = 11.sp))
+            val p = point(i, 1f + 13.dp.toPx() / radius)
+            val dx = p.x - center.x
+            val x = if (abs(dx) < 1f) p.x - text.size.width / 2f else if (dx > 0) p.x else p.x - text.size.width
+            drawText(text, topLeft = Offset(x, p.y - text.size.height / 2f))
+        }
     }
 }
 
