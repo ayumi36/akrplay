@@ -60,9 +60,9 @@ import kotlin.math.roundToInt
 class ReplayPlayer(val name: String, val ai: String? = null, val photo: String = "", val me: Boolean = false)
 
 @Composable
-fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier: Modifier = Modifier) {
+fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier: Modifier = Modifier, mirror: Boolean = !white) {
     val pal = LocalPal.current
-    val mirror = !white // Black sits on the right with the avatar on the outside
+    // the right-hand head is mirrored, with the avatar on the outside
     val avatar: @Composable () -> Unit = {
         val ai = p.ai
         if (ai != null) AiAvatar(ai, 30.dp) else if (p.me) HumanAvatar(p.name, 30.dp) else PhotoAvatar(p.name, p.photo, 30.dp)
