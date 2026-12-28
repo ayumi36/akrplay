@@ -262,6 +262,13 @@ fun ChessBoard(
     val end = remember { Animatable(if (endOn) 1f else 0f) }
     val glow = remember { Animatable(0f) }
     val bloom = remember { Animatable(0f) }
+    // the suggested-move arrow grows out once the taken-back piece has settled
+    val grow = remember(arrow) { Animatable(0f) }
+    LaunchedEffect(arrow) {
+        if (arrow == null) return@LaunchedEffect
+        delay(280)
+        grow.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
+    }
     // the winner's king blooms stars, a resigned king waves a flag; both need a steady 0 -> 1 clock
     val flagOn = loserKing != null && loserStyle == "flag"
     LaunchedEffect(winnerKing != null, flagOn) {
@@ -538,25 +545,66 @@ fun ChessBoard(
         }
 
         // suggested move arrow (cxOf/cyOf already handle a flipped board)
-        if (arrow != null) {
+        val g = grow.value
+        if (arrow != null && g > 0f) {
             val a = Offset(cxOf(arrow.first), cyOf(arrow.first))
             val b = Offset(cxOf(arrow.second), cyOf(arrow.second))
-            val ang = kotlin.math.atan2(b.y - a.y, b.x - a.x)
-            val dx = cos(ang)
-            val dy = sin(ang)
-            val head = s * 0.42f
-            val half = s * 0.26f
-            val base = Offset(b.x - dx * head, b.y - dy * head)
+            val cols = kotlin.math.abs((arrow.first and 7) - (arrow.second and 7))
+            val rows = kotlin.math.abs((arrow.first shr 3) - (arrow.second shr 3))
+            val knight = cols * rows == 2
+            val short = maxOf(cols, rows) == 1
+            // knights bend: the long leg first, then the short one
+            val corner = if (!knight) null
+            else if (kotlin.math.abs(b.x - a.x) > kotlin.math.abs(b.y - a.y)) Offset(b.x, a.y) else Offset(a.x, b.y)
+            // start near the edge of the square, so the piece stays visible
+            val first = corner ?: b
+            val start = a + (first - a) * (s * 0.36f / (first - a).getDistance())
+            val leg1 = (first - start).getDistance()
+            val total = leg1 + if (corner != null) (b - corner).getDistance() else 0f
+            val head = s * if (short) 0.30f else 0.40f
+            val half = s * if (short) 0.20f else 0.25f
+            val width = s * if (short) 0.13f else 0.16f
+
+            val reach = maxOf(head, total * g) // distance of the tip from the start
+            fun at(d: Float): Offset =
+                if (corner == null || d <= leg1) start + (first - start) * (d / leg1)
+                else corner + (b - corner) * ((d - leg1) / (total - leg1))
+            val end = at(reach)
+            val base = at(reach - head)
+            val dir = (end - base) / (end - base).getDistance()
+            val side = Offset(-dir.y, dir.x) * half
             val tip = Path().apply {
-                moveTo(b.x, b.y)
-                lineTo(base.x - dy * half, base.y + dx * half)
-                lineTo(base.x + dy * half, base.y - dx * half)
+                moveTo(end.x, end.y)
+                lineTo(base.x + side.x, base.y + side.y)
+                lineTo(base.x - side.x, base.y - side.y)
                 close()
             }
-            val green = Color(0xFF5E9A32).copy(alpha = 0.88f)
-            drawLine(green, a, base, s * 0.17f, StrokeCap.Butt)
-            drawCircle(green, radius = s * 0.085f, center = a)
+            val shaft = Path().apply {
+                moveTo(start.x, start.y)
+                if (corner != null && reach - head > leg1) lineTo(corner.x, corner.y)
+                lineTo(base.x, base.y)
+            }
+            val green = Color(0xFF5E9A32)
+
+            // soft ring and tint on the target square
+            val inset = s * 0.05f
+            val tl = Offset(b.x - s / 2f + inset, b.y - s / 2f + inset)
+            val box = Size(s - inset * 2f, s - inset * 2f)
+            val round = CornerRadius(s * 0.14f, s * 0.14f)
+            drawRoundRect(green.copy(alpha = 0.16f * g), tl, box, round)
+            drawRoundRect(green.copy(alpha = 0.70f * g), tl, box, round, style = Stroke(width = s * 0.05f))
+
+            // one layer, so shaft and head stay evenly see-through where they overlap
+            drawContext.canvas.saveLayer(
+                androidx.compose.ui.geometry.Rect(Offset.Zero, size),
+                androidx.compose.ui.graphics.Paint().apply { alpha = 0.68f },
+            )
+            drawPath(
+                shaft, green,
+                style = Stroke(width = width, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round),
+            )
             drawPath(tip, green)
+            drawContext.canvas.restore()
         }
 
         // legal move hints
