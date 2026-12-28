@@ -173,7 +173,7 @@ private fun diffUndo(old: CharArray?, nw: CharArray, from: Int?, to: Int?): Move
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun DrawScope.drawPiece(
+internal fun DrawScope.drawPiece(
     m: TextMeasurer,
     p: Char,
     cx: Float,
