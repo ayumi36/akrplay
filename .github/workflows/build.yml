@@ -38,7 +38,7 @@ jobs:
           cp "$BIN" android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
       - name: Build APK
         working-directory: android
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon testReleaseUnitTest assembleRelease
       - name: Publish APK to GitHub Release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
