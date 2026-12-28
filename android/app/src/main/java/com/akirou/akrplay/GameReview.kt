@@ -1,0 +1,200 @@
+package com.akirou.akrplay
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+// Share of one side's moves (0 = White, 1 = Black) that fall in each group. Same numbers feed the radar and the table.
+class SideStats(reviews: List<MoveReview>, side: Int) {
+    private val mine = reviews.filterIndexed { i, _ -> i % 2 == side }
+    val moves = mine.size
+    val accuracy = if (mine.isEmpty()) 0f else mine.map { it.accuracy }.average().toFloat() / 100f
+    val best = share(Rating.BRILLIANT, Rating.GREAT, Rating.BEST)
+    val strong = share(Rating.BRILLIANT, Rating.GREAT, Rating.BEST, Rating.EXCELLENT)
+    val errorFree = 1f - share(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
+    val blunderFree = 1f - share(Rating.BLUNDER)
+    val values = listOf(accuracy, best, strong, errorFree, blunderFree)
+
+    private fun share(vararg set: Rating): Float =
+        if (mine.isEmpty()) 0f else mine.count { it.rating in set }.toFloat() / mine.size
+}
+
+val STAT_NAMES = listOf("Accuracy", "Best moves", "Strong", "Error-free", "Blunder-free")
+
+private fun shortName(p: ReplayPlayer): String =
+    if (p.me) "YOU" else p.name.replace("Stockfish", "SF").uppercase()
+
+@Composable
+private fun ReviewCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(LocalPal.current.soft)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        content = content,
+    )
+}
+
+// The whole review on one scrolling page. Tapping a count or a move opens it on the board.
+@Composable
+fun GameReview(
+    reviews: List<MoveReview>,
+    sans: List<String>,
+    whitePlayer: ReplayPlayer,
+    blackPlayer: ReplayPlayer,
+    scroll: ScrollState,
+    onClose: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    val pal = LocalPal.current
+    // the signed-in player is always on the left and in purple
+    val left = if (blackPlayer.me) 1 else 0
+    val right = 1 - left
+    val players = listOf(whitePlayer, blackPlayer)
+    val stats = remember(reviews) { listOf(SideStats(reviews, 0), SideStats(reviews, 1)) }
+    val src = remember { MutableInteractionSource() }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(pal.bg)
+            .clickable(interactionSource = src, indication = null, onClick = {})
+            .systemBarsPadding()
+            .padding(horizontal = 16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Game review", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose)
+                    .semantics { contentDescription = "Close review" },
+                contentAlignment = Alignment.Center,
+            ) { Text("\u2715", color = pal.fg, fontSize = 18.sp) }
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ReviewCard { ReviewRadar(stats[left], stats[right]) }
+
+            ReviewCard {
+                @Composable
+                fun line(name: String, a: String, b: String, header: Boolean = false) {
+                    Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            name,
+                            color = if (header) pal.fg else pal.dim,
+                            fontSize = if (header) 12.sp else 14.sp,
+                            fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f),
+                        )
+                        listOf(a to Lavender, b to pal.fg).forEach { (text, color) ->
+                            Text(
+                                text,
+                                color = color,
+                                fontSize = if (header) 12.sp else 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.width(64.dp),
+                            )
+                        }
+                    }
+                }
+                fun pct(v: Float) = "${(v * 100).roundToInt()}%"
+                line("PERFORMANCE", shortName(players[left]), shortName(players[right]), header = true)
+                STAT_NAMES.forEachIndexed { i, name ->
+                    line(name, pct(stats[left].values[i]), pct(stats[right].values[i]))
+                }
+                line("Total moves", "${stats[left].moves}", "${stats[right].moves}")
+            }
+
+            ReviewCard {
+                Rating.values().filter { r -> reviews.any { it.rating == r } }.forEach { r ->
+                    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+                        @Composable
+                        fun count(side: Int) {
+                            val first = reviews.indices.firstOrNull { it % 2 == side && reviews[it].rating == r }
+                            val n = reviews.indices.count { it % 2 == side && reviews[it].rating == r }
+                            Box(
+                                Modifier.width(40.dp).height(34.dp)
+                                    .clickable(enabled = first != null) { if (first != null) onPick(first + 1) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        count(left)
+                        Spacer(Modifier.width(8.dp))
+                        RatingIcon(r, 22.dp)
+                        Text(r.label, color = pal.fg, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                        RatingIcon(r, 22.dp)
+                        Spacer(Modifier.width(8.dp))
+                        count(right)
+                    }
+                }
+            }
+
+            ReviewCard {
+                Text("ALL MOVES", color = pal.fg, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                for (first in 0 until minOf(sans.size, reviews.size) step 2) {
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${first / 2 + 1}.", color = pal.dim, fontSize = 13.sp, modifier = Modifier.width(34.dp))
+                        for (i in first..first + 1) {
+                            if (i > first) Spacer(Modifier.width(6.dp))
+                            if (i < minOf(sans.size, reviews.size)) {
+                                Row(
+                                    Modifier.weight(1f).height(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color.Black.copy(alpha = 0.14f))
+                                        .clickable { onPick(i + 1) }
+                                        .padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(sans[i], color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    RatingIcon(reviews[i].rating, 22.dp)
+                                }
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
