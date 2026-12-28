@@ -234,6 +234,7 @@ fun ChessBoard(
     undoFrom: Int? = null,
     undoTo: Int? = null,
     loserStyle: String = "stamp",
+    arrow: Pair<Int, Int>? = null, // suggested move, drawn as from -> to
 ) {
     val measurer = rememberTextMeasurer()
     val board = remember(fen) { parseFen(fen) }
@@ -534,6 +535,28 @@ fun ChessBoard(
                     center = Offset(c.x + cos(pt[0]) * d, c.y + sin(pt[0]) * d),
                 )
             }
+        }
+
+        // suggested move arrow (cxOf/cyOf already handle a flipped board)
+        if (arrow != null) {
+            val a = Offset(cxOf(arrow.first), cyOf(arrow.first))
+            val b = Offset(cxOf(arrow.second), cyOf(arrow.second))
+            val ang = kotlin.math.atan2(b.y - a.y, b.x - a.x)
+            val dx = cos(ang)
+            val dy = sin(ang)
+            val head = s * 0.42f
+            val half = s * 0.26f
+            val base = Offset(b.x - dx * head, b.y - dy * head)
+            val tip = Path().apply {
+                moveTo(b.x, b.y)
+                lineTo(base.x - dy * half, base.y + dx * half)
+                lineTo(base.x + dy * half, base.y - dx * half)
+                close()
+            }
+            val green = Color(0xFF5E9A32).copy(alpha = 0.88f)
+            drawLine(green, a, base, s * 0.17f, StrokeCap.Butt)
+            drawCircle(green, radius = s * 0.085f, center = a)
+            drawPath(tip, green)
         }
 
         // legal move hints
