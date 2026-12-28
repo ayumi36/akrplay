@@ -100,7 +100,6 @@ private val GameFilters = listOf(
     "all" to "All Games",
     "chess" to "Chess",
     "ttt" to "Tic-Tac-Toe",
-    "checkers" to "Checkers",
 )
 
 private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
