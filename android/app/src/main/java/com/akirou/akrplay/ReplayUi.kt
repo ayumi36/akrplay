@@ -14,6 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -70,6 +76,93 @@ fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier
         if (mirror) {
             Spacer(Modifier.size(8.dp))
             avatar()
+        }
+    }
+}
+
+// One side of the board: who plays it, the pieces they have taken and how far ahead they are.
+@Composable
+fun PlayerStrip(p: ReplayPlayer, white: Boolean, fen: String) {
+    val pal = LocalPal.current
+    val measurer = rememberTextMeasurer()
+    val placed = fen.substringBefore(' ')
+    // the opponent's pieces that are gone from the board (promotions never push a count below zero)
+    val taken = buildList {
+        for ((kind, start) in listOf('q' to 1, 'r' to 2, 'b' to 2, 'n' to 2, 'p' to 8)) {
+            val c = if (white) kind else kind.uppercaseChar()
+            repeat((start - placed.count { it == c }).coerceAtLeast(0)) { add(c) }
+        }
+    }
+    val worth = mapOf('p' to 1, 'n' to 3, 'b' to 3, 'r' to 5, 'q' to 9)
+    val lead = placed.sumOf { c ->
+        val v = worth[c.lowercaseChar()] ?: 0
+        if (c.isUpperCase() == white) v else -v
+    }
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        val ai = p.ai
+        if (ai != null) AiAvatar(ai, 28.dp) else if (p.me) HumanAvatar(p.name, 28.dp) else PhotoAvatar(p.name, p.photo, 28.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            p.name,
+            color = pal.fg,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (taken.isNotEmpty()) {
+            // a light tray, so black pieces stay readable on the dark screen
+            val step = 11
+            Canvas(
+                Modifier.clip(RoundedCornerShape(8.dp)).background(Store.boardTheme.light)
+                    .padding(horizontal = 4.dp)
+                    .width((step * (taken.size - 1) + 18).dp).height(22.dp),
+            ) {
+                val s = 18.dp.toPx()
+                taken.forEachIndexed { i, c ->
+                    drawPiece(measurer, c, s / 2f + i * step.dp.toPx(), size.height / 2f, s, Color.Black, 1f, 1f, 0f)
+                }
+            }
+        }
+        if (lead > 0) {
+            Spacer(Modifier.width(6.dp))
+            Text("+$lead", color = pal.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+// The game's moves in one scrolling line. Tap one to jump to it.
+@Composable
+fun MoveStrip(sans: List<String>, ratings: List<Rating>?, idx: Int, onPick: (Int) -> Unit) {
+    val pal = LocalPal.current
+    val state = rememberLazyListState()
+    LaunchedEffect(idx) { state.animateScrollToItem((idx - 3).coerceAtLeast(0)) }
+    LazyRow(
+        Modifier.fillMaxWidth().height(34.dp),
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(sans.size) { i ->
+            val current = i == idx - 1
+            val rating = ratings?.getOrNull(i)?.takeIf { it in DOTTED }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (i % 2 == 0) {
+                    Text("${i / 2 + 1}.", color = pal.dim, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
+                }
+                Text(
+                    sans[i],
+                    color = if (current) Color.Black else rating?.color ?: pal.fg,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (current) Lavender else pal.soft)
+                        .clickable { onPick(i + 1) }
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                )
+            }
         }
     }
 }
