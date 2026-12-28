@@ -50,11 +50,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 object Ai {
-    val all = listOf("claude", "gemini", "gpt")
+    val all = listOf("claude", "gemini", "gpt", "grok")
 
     fun label(k: String): String = when (k) {
         "gemini" -> "Gemini"
         "gpt" -> "GPT"
+        "grok" -> "Grok"
         "stockfish" -> "Stockfish"
         else -> "Claude"
     }
@@ -118,6 +119,8 @@ private const val GEMINI_STAR = "M32.447 0c.68 0 1.273.465 1.439 1.125a38.904 38
 
 private val claudeTile by lazy { svgPath(CLAUDE_TILE) }
 private val claudeMark by lazy { svgPath(CLAUDE_MARK) }
+private const val GROK_MARK = "M213.235 306.019l178.976-180.002v.169l51.695-51.763c-.924 1.32-1.86 2.605-2.785 3.89-39.281 54.164-58.46 80.649-43.07 146.922l-.09-.101c10.61 45.11-.744 95.137-37.398 131.836-46.216 46.306-120.167 56.611-181.063 14.928l42.462-19.675c38.863 15.278 81.392 8.57 111.947-22.03 30.566-30.6 37.432-75.159 22.065-112.252-2.92-7.025-11.67-8.795-17.792-4.263l-124.947 92.341zm-25.786 22.437l-.033.034L68.094 435.217c7.565-10.429 16.957-20.294 26.327-30.149 26.428-27.803 52.653-55.359 36.654-94.302-21.422-52.112-8.952-113.177 30.724-152.898 41.243-41.254 101.98-51.661 152.706-30.758 11.23 4.172 21.016 10.114 28.638 15.639l-42.359 19.584c-39.44-16.563-84.629-5.299-112.207 22.313-37.298 37.308-44.84 102.003-1.128 143.81z"
+private val grokMark by lazy { svgPath(GROK_MARK) }
 private val gptTile by lazy { svgPath(GPT_TILE) }
 private val gptMark by lazy { svgPath(GPT_MARK) }
 private val geminiStar by lazy { svgPath(GEMINI_STAR) }
@@ -154,6 +157,14 @@ fun BrandIcon(ai: String, side: Dp, modifier: Modifier = Modifier) {
                     }) {
                         drawPath(geminiStar, geminiBrush)
                     }
+                }
+            }
+            "grok" -> {
+                // black rounded tile, white mark
+                val k = this.size.width / 512f
+                scale(k, Offset.Zero) {
+                    drawRoundRect(Color.Black, size = Size(512f, 512f), cornerRadius = CornerRadius(115.6f, 115.6f))
+                    drawPath(grokMark, Color.White)
                 }
             }
             "gpt" -> {
