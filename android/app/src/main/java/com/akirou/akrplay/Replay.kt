@@ -241,6 +241,8 @@ fun ReplayScreen(
     var reviewOn by remember { mutableStateOf(false) }
     var reviews by remember(moves) { mutableStateOf<List<MoveReview>?>(null) }
     var reviewStatus by remember(moves) { mutableStateOf("") }
+    var sheetOn by remember { mutableStateOf(false) } // the full review page, over the board
+    val sheetScroll = rememberScrollState()
 
     LaunchedEffect(reviewOn, moves) {
         if (!reviewOn || reviews != null) return@LaunchedEffect
@@ -312,6 +314,7 @@ fun ReplayScreen(
                 )
                 Chip("Review", reviewOn) {
                     reviewOn = !reviewOn
+                    sheetOn = reviewOn
                     if (reviewOn) {
                         playing = false
                         idx = 0
@@ -326,9 +329,7 @@ fun ReplayScreen(
             // the board takes the full width, and shrinks only when the screen is too short for what's below it
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val full = maxWidth + 14.dp
-            // the summary card needs room below the board; on moves the board can be full width
-            val summary = reviewOn && step == null && reviews != null
-            val reserve = if (reviewOn) 150.dp else 124.dp // the summary card scrolls instead of shrinking the board
+            val reserve = if (reviewOn) 150.dp else 124.dp // room for the player strips and the move line
             val shownFen = if (showingBest) before?.fen ?: START_FEN else step?.fen ?: START_FEN
             val side = minOf(full, maxOf(maxHeight - reserve, 200.dp))
             // glide between sizes; at full size the board reaches nearly to the screen edges
@@ -337,22 +338,14 @@ fun ReplayScreen(
                 androidx.compose.animation.core.tween(320),
                 label = "board",
             )
-            // scrolling up glides the board out of the way to show the rest of the card
             val scroll = rememberScrollState()
-            LaunchedEffect(summary) { if (!summary) scroll.animateScrollTo(0) }
             Column(
                 Modifier.fillMaxSize().verticalScroll(scroll),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-            // the far side's player sits above the board (the summary card already names both)
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !summary,
-                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320)) +
-                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320)),
-                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(320)) +
-                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320)),
-            ) { PlayerStrip(if (humanWhite) blackPlayer else whitePlayer, !humanWhite, shownFen) }
+            // the far side's player sits above the board
+            PlayerStrip(if (humanWhite) blackPlayer else whitePlayer, !humanWhite, shownFen)
             BoardFrame(
                 Modifier.layout { measurable, c ->
                     val w = boardWidth.roundToPx()
@@ -399,20 +392,14 @@ fun ReplayScreen(
                     }
                 }
             }
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !summary,
-                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320)) +
-                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320)),
-                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(320)) +
-                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320)),
-            ) { PlayerStrip(if (humanWhite) whitePlayer else blackPlayer, humanWhite, shownFen) }
+            PlayerStrip(if (humanWhite) whitePlayer else blackPlayer, humanWhite, shownFen)
 
             Spacer(Modifier.height(10.dp))
             Box(
                 // on a bad move, tapping this line switches between the move played and the best move
-                Modifier.fillMaxWidth().clickable(enabled = badMove) {
+                Modifier.fillMaxWidth().clickable(enabled = badMove || (step == null && reviewOn && reviews != null)) {
                     playing = false
-                    bestAt = if (showingBest) 0 else idx
+                    if (step == null) sheetOn = true else bestAt = if (showingBest) 0 else idx
                 },
                 contentAlignment = Alignment.Center,
             ) {
@@ -421,7 +408,7 @@ fun ReplayScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (steps.isEmpty()) "No moves to replay"
-                    else if (step == null) (if (reviewOn && reviews != null) "Game review" else "Start")
+                    else if (step == null) (if (reviewOn && reviews != null) "Game review \u00B7 tap to open" else "Start")
                     else if (showingBest) "Best move instead of ${step.san} \u00B7 tap to see it played"
                     else if (badMove) "Move $idx / ${steps.size} \u00B7 ${step.san} \u00B7 tap for best"
                     else "Move $idx / ${steps.size} \u00B7 ${step.san}",
@@ -459,64 +446,8 @@ fun ReplayScreen(
                 }
                 val showBest = current != null && current.best != null &&
                     current.rating in listOf(Rating.INACCURACY, Rating.MISTAKE, Rating.MISS, Rating.BLUNDER)
-                if (done != null && current == null) {
-                    // totals, read top down: who played and how well, then one row per rating
-                    // (White's count on the left, Black's on the right). Tap a count to see that move.
-                    // the card fades and rises in while the board makes room for it
-                    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(Unit) { shown.animateTo(1f, androidx.compose.animation.core.tween(320)) }
-                    Column(
-                        Modifier
-                            .graphicsLayer {
-                                alpha = shown.value
-                                translationY = (1f - shown.value) * 24.dp.toPx()
-                            }
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(pal.soft)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            listOf(whitePlayer, blackPlayer).forEachIndexed { s, p ->
-                                val mine = done.indices.filter { it % 2 == s }.map { done[it].accuracy }
-                                val acc = if (mine.isEmpty()) "" else "${mine.average().roundToInt()}%"
-                                ReplayPlayerHead(p, s == 0, acc, Modifier.weight(1f))
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        ReviewRadar(done)
-                        Spacer(Modifier.height(4.dp))
-                        // one row per rating: White's count and icon, the name, Black's icon and count
-                        Rating.values().filter { r -> done.any { it.rating == r } }.forEach { r ->
-                            Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                                @Composable
-                                fun count(side: Int) {
-                                    val n = done.indices.count { it % 2 == side && done[it].rating == r }
-                                    Box(
-                                        Modifier.width(40.dp).height(32.dp).clickable(enabled = n > 0) { jump(side, r) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text("$n", color = if (n > 0) r.color else pal.dim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                count(0)
-                                Spacer(Modifier.width(8.dp))
-                                RatingIcon(r, 20.dp)
-                                Text(
-                                    r.label,
-                                    color = pal.fg,
-                                    fontSize = 13.sp,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                RatingIcon(r, 20.dp)
-                                Spacer(Modifier.width(8.dp))
-                                count(1)
-                            }
-                        }
-                    }
-                } else {
+                // at the start position the totals live on the review page, so nothing extra shows here
+                if (done == null || current != null) {
                     Row(
                         // tap to go to this player's next move with the same rating
                         Modifier.fillMaxWidth().clickable(enabled = current != null) {
@@ -610,6 +541,23 @@ fun ReplayScreen(
                 IconPill("close", "Close", Modifier.weight(0.8f), onClick = onClose)
             }
             Spacer(Modifier.height(12.dp))
+        }
+        val full = reviews
+        if (reviewOn && sheetOn && full != null) {
+            BackHandler { sheetOn = false }
+            GameReview(
+                full,
+                steps.map { it.san },
+                whitePlayer,
+                blackPlayer,
+                sheetScroll,
+                onClose = { sheetOn = false },
+                onPick = {
+                    sheetOn = false
+                    playing = false
+                    idx = it.coerceIn(0, steps.size)
+                },
+            )
         }
     }
 }
