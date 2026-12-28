@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
@@ -96,8 +98,20 @@ fun RatingIcon(r: Rating, side: Dp = 20.dp) {
     }
 }
 
-// whiteWin: White's winning chance after the move (0..1). accuracy: 0..100 for the mover.
-class MoveReview(val rating: Rating, val best: String?, val whiteWin: Float, val accuracy: Double)
+// whiteWin: White's winning chance after the move (0..1). eval: the score text, White's view.
+// accuracy: 0..100 for the mover.
+class MoveReview(val rating: Rating, val best: String?, val whiteWin: Float, val eval: String, val accuracy: Double)
+
+// cp and mate come from the engine for the side to move; whiteMoved says White just played.
+private fun evalText(cp: Int, mate: Int?, whiteMoved: Boolean): String {
+    val sign = if (whiteMoved) -1 else 1
+    return when {
+        mate == 0 -> if (whiteMoved) "1-0" else "0-1"
+        mate != null -> (if (sign * mate < 0) "-M" else "M") + abs(mate)
+        abs(cp) < 5 -> "0.0"
+        else -> String.format(Locale.US, "%+.1f", sign * cp / 100.0)
+    }
+}
 
 // Short main lines; a move counts as "Book" while the whole game so far follows one of them.
 private val BOOK = listOf(
@@ -156,53 +170,6 @@ private fun moveWords(b: CharArray, uci: String): String {
 private fun winChance(cp: Int, mate: Int?): Double =
     if (mate != null) (if (mate > 0) 1.0 else 0.0) else 1.0 / (1.0 + exp(-0.00368208 * cp))
 
-private fun value(p: Char): Int = when (p.uppercaseChar()) {
-    'P' -> 1
-    'N', 'B' -> 3
-    'R' -> 5
-    'Q' -> 9
-    else -> 0
-}
-
-// Can the other side win the piece on `sq`?
-private fun hangs(b: CharArray, sq: Int): Boolean {
-    val piece = b[sq]
-    var cheapest = Int.MAX_VALUE
-    var defended = false
-    for (i in 0 until 64) {
-        val p = b[i]
-        if (p == ' ' || i == sq || !reaches(b, i, sq)) continue
-        if (p.isUpperCase() == piece.isUpperCase()) {
-            defended = true
-        } else {
-            cheapest = minOf(cheapest, if (p.uppercaseChar() == 'K') 100 else value(p))
-        }
-    }
-    if (cheapest == Int.MAX_VALUE) return false
-    // a king can't capture a defended piece
-    if (cheapest == 100) return !defended
-    return !defended || cheapest < value(piece)
-}
-
-// A piece (not a pawn or king) can be won after the move, giving up at least 2 points.
-// It may be the piece that moved, or another one left behind (so pawn and king moves count too).
-private fun isSacrifice(before: CharArray, after: CharArray, s: ReplayStep): Boolean {
-    val moved = before[s.from]
-    val taken = value(before[s.to])
-    val white = moved.isUpperCase()
-    fun offered(b: CharArray, sq: Int) =
-        b[sq] != ' ' && b[sq].isUpperCase() == white && value(b[sq]) >= 3 && hangs(b, sq)
-
-    if (offered(after, s.to) && value(after[s.to]) == value(moved) && value(moved) - taken >= 2) return true
-
-    // Getting out of check or a fork often loses a piece by force: that is not a sacrifice.
-    val king = before.indexOf(if (white) 'K' else 'k')
-    val inCheck = (0 until 64).any { before[it] != ' ' && before[it].isUpperCase() != white && reaches(before, it, king) }
-    if (inCheck || (0 until 64).count { offered(before, it) } > 1) return false
-
-    return (0 until 64).any { it != s.to && offered(after, it) && value(after[it]) - taken >= 2 }
-}
-
 // Rates every move. Returns null if the engine isn't available.
 suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) -> Unit): List<MoveReview>? {
     val uci = steps.map { uciOf(it) }
@@ -230,7 +197,7 @@ suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) 
         val recapture = s.to == prevCaptureSq
         val rating = when {
             inBook -> Rating.BOOK
-            loss <= 0.02 && after >= 0.45 && before < 0.95 && isSacrifice(b0, b1, s) -> Rating.BRILLIANT
+            loss <= 0.02 && after >= 0.45 && before < 0.95 && isSacrifice(b0, b1, s.from, s.to) -> Rating.BRILLIANT
             isBest && !recapture && e.second != null && before - winChance(e.second.first, e.second.second) >= 0.2 -> Rating.GREAT
             isBest -> Rating.BEST
             loss <= 0.02 -> Rating.EXCELLENT
@@ -243,7 +210,8 @@ suspend fun reviewGame(ctx: Context, steps: List<ReplayStep>, onProgress: (Int) 
         val whiteWin = (if (i % 2 == 0) after else 1.0 - after).toFloat()
         // same accuracy curve Lichess uses, from the winning chance lost
         val accuracy = if (rating == Rating.BOOK) 100.0 else (103.1668 * exp(-0.04354 * loss * 100) - 3.1669).coerceIn(0.0, 100.0)
-        out.add(MoveReview(rating, e.best?.let { moveWords(b0, it) }, whiteWin, accuracy))
+        val eval = evalText(next.cp, next.mate, i % 2 == 0)
+        out.add(MoveReview(rating, e.best?.let { moveWords(b0, it) }, whiteWin, eval, accuracy))
         prevLoss = loss
         prevCaptureSq = if (b0[s.to] != ' ') s.to else -1
     }
