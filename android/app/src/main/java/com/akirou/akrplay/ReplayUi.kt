@@ -77,13 +77,12 @@ fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier
             Spacer(Modifier.size(8.dp))
         }
         Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (mirror) Alignment.End else Alignment.Start) {
-            Text(p.name, color = pal.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (white) "White \u2022 $accuracy" else "$accuracy \u2022 Black",
-                    color = pal.fg,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    color = pal.dim,
+                    fontSize = 13.sp,
                 )
             }
         }
