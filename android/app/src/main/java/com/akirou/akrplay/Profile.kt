@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +60,9 @@ private class Stats(
     val lost: Int,
     val draws: Int,
     val rate: String,
-    val rateF: Float,
     val moves: Int,
+    val recent: List<Char>, // last five results, oldest first
+    val streak: Int, // wins in a row up to the latest game
 )
 
 private val GameFilters = listOf(
@@ -73,13 +73,19 @@ private val GameFilters = listOf(
 
 private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
     val done = games.orEmpty().filter { it.over && it.mode != "ava" && (kind == "all" || it.kind == kind) }
-    val won = done.count { (it.result == "1-0" && it.human == "w") || (it.result == "0-1" && it.human == "b") }
+    fun isWin(g: GameSummary) = (g.result == "1-0" && g.human == "w") || (g.result == "0-1" && g.human == "b")
+    val won = done.count { isWin(it) }
     val draws = done.count { it.result != "1-0" && it.result != "0-1" }
     // Win rate: a draw counts as a win but costs 1%, so 8 wins + 2 draws in 10 games = 100% - 2% = 98%.
     // Losses are the only games that pull it down. Whole numbers (hundredths of a percent, rounded down).
     val bp = if (done.isEmpty()) 0 else ((won + draws) * 10000 / done.size - draws * 100).coerceIn(0, 10000)
     val rate = if (done.isEmpty()) "\u2013" else "${bp / 100}%"
-    return Stats(done.size, won, done.size - won - draws, draws, rate, bp / 10000f, done.sumOf { it.n })
+    val latest = done.sortedByDescending { it.u }
+    val recent = latest.take(5).reversed().map {
+        if (isWin(it)) 'W' else if (it.result == "1-0" || it.result == "0-1") 'L' else 'D'
+    }
+    val streak = latest.takeWhile { isWin(it) }.size
+    return Stats(done.size, won, done.size - won - draws, draws, rate, done.sumOf { it.n }, recent, streak)
 }
 
 private fun copyId(ctx: Context, text: String) {
@@ -179,11 +185,47 @@ private fun Figure(label: String, value: String, modifier: Modifier) {
     }
 }
 
-// One quiet card: the win rate large, its bar, then won / drawn / lost.
+private val LostRed = Color(0xFFFF5470)
+
+// Won, drawn and lost as shares of one thin bar.
+@Composable
+private fun ResultBar(st: Stats) {
+    val pal = LocalPal.current
+    Row(
+        Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(pal.line),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        listOf(st.won to Lavender, st.draws to Lavender.copy(alpha = 0.4f), st.lost to LostRed).forEach { (count, color) ->
+            if (count > 0) Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(color))
+        }
+    }
+}
+
+// The last five results as small round chips, newest on the right.
+@Composable
+private fun RecentForm(recent: List<Char>) {
+    val pal = LocalPal.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        recent.forEach { r ->
+            val color = when (r) {
+                'W' -> Lavender
+                'L' -> LostRed
+                else -> pal.dim
+            }
+            Box(
+                Modifier.size(24.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(r.toString(), color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+// One quiet card: the win rate large, its bar, won / drawn / lost, then recent form.
 @Composable
 private fun StatsCard(st: Stats) {
     val pal = LocalPal.current
-    val shown by animateFloatAsState(st.rateF.coerceIn(0f, 1f), label = "winRate")
     Column(
         Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -191,18 +233,20 @@ private fun StatsCard(st: Stats) {
         Text(st.rate, color = pal.fg, fontSize = 44.sp, fontWeight = FontWeight.Light)
         Text("Win rate", color = pal.dim, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(pal.line)) {
-            Box(Modifier.fillMaxWidth(shown).fillMaxHeight().background(Lavender))
-        }
+        ResultBar(st)
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth()) {
             Figure("Won", "${st.won}", Modifier.weight(1f))
             Figure("Draws", "${st.draws}", Modifier.weight(1f))
             Figure("Lost", "${st.lost}", Modifier.weight(1f))
         }
-        Spacer(Modifier.height(16.dp))
+        if (st.recent.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            RecentForm(st.recent)
+        }
+        Spacer(Modifier.height(12.dp))
         Text(
-            "${st.played} played \u00B7 ${st.moves} moves",
+            "${st.played} played \u00B7 ${st.moves} moves" + if (st.streak >= 2) " \u00B7 ${st.streak} win streak" else "",
             color = pal.dim,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
