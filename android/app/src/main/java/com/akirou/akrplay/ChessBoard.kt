@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -68,15 +67,6 @@ private fun toSq(col: Int, row: Int, white: Boolean): Int =
 private fun toCol(sq: Int, white: Boolean): Int = if (white) sq and 7 else 7 - (sq and 7)
 
 private fun toRow(sq: Int, white: Boolean): Int = if (white) 7 - (sq shr 3) else sq shr 3
-
-fun glyph(p: Char): String = when (p.uppercaseChar()) {
-    'K' -> "\u265A"
-    'Q' -> "\u265B"
-    'R' -> "\u265C"
-    'B' -> "\u265D"
-    'N' -> "\u265E"
-    else -> "\u265F"
-} + "\uFE0E"
 
 private fun mix(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 
@@ -173,14 +163,11 @@ private fun diffUndo(old: CharArray?, nw: CharArray, from: Int?, to: Int?): Move
     return MoveAnim(to, from, q, -1, ' ', rf, rt, r)
 }
 
-@OptIn(ExperimentalTextApi::class)
 internal fun DrawScope.drawPiece(
-    m: TextMeasurer,
     p: Char,
     cx: Float,
     cy: Float,
     s: Float,
-    ink: Color,
     alpha: Float,
     sc: Float,
     rot: Float,
@@ -188,48 +175,17 @@ internal fun DrawScope.drawPiece(
 ) {
     if (alpha <= 0f) return
     val th = Store.boardTheme
-    if (isRoyal(p)) {
-        val white = p.isUpperCase()
-        val fill = if (white) th.whiteFill else th.blackInk
-        val edge = if (white) th.whiteEdge
-        else if (th.blackEdge != Color.Unspecified) th.blackEdge
-        else lerp(th.blackInk, Color.Black, 0.6f)
-        val c = Offset(cx, cy)
-        withTransform({
-            scale(sc, sc, c)
-            rotate(rot, c)
-        }) {
-            drawRoyal(p, cx, cy, s, fill, edge, alpha, shine)
-        }
-        return
-    }
-    val t = m.measure(AnnotatedString(glyph(p)), TextStyle(fontSize = (s * 0.78f).toSp()))
-    val tl = Offset(cx - t.size.width / 2f, cy - t.size.height / 2f)
+    val white = p.isUpperCase()
+    val fill = if (white) th.whiteFill else th.blackInk
+    val edge = if (white) th.whiteEdge
+    else if (th.blackEdge != Color.Unspecified) th.blackEdge
+    else lerp(th.blackInk, Color.Black, 0.6f)
     val c = Offset(cx, cy)
     withTransform({
         scale(sc, sc, c)
         rotate(rot, c)
     }) {
-        // soft drop shadow under every piece
-        drawText(t, color = Color.Black.copy(alpha = 0.22f * alpha), topLeft = tl + Offset(0f, s * 0.035f))
-        if (p.isUpperCase()) {
-            // solid outline: draw the glyph shifted in 8 directions, then the fill on top
-            val o = s * 0.032f
-            for (k in 0 until 8) {
-                val ang = k * (PI / 4).toFloat()
-                drawText(t, color = th.whiteEdge.copy(alpha = alpha), topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
-            }
-            drawText(t, color = th.whiteFill.copy(alpha = alpha), topLeft = tl)
-        } else {
-            if (th.blackEdge != Color.Unspecified) {
-                val o = s * 0.026f
-                for (k in 0 until 8) {
-                    val ang = k * (PI / 4).toFloat()
-                    drawText(t, color = th.blackEdge.copy(alpha = alpha), topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
-                }
-            }
-            drawText(t, color = th.blackInk.copy(alpha = alpha), topLeft = tl)
-        }
+        drawChessPiece(p, cx, cy, s, fill, edge, alpha, shine)
     }
 }
 
@@ -253,7 +209,7 @@ fun ChessBoard(
     loserStyle: String = "stamp",
     arrow: Pair<Int, Int>? = null, // suggested move, drawn as from -> to
 ) {
-    // coordinates and piece glyphs are measured again on every shine frame, so keep them all cached
+    // coordinates are measured again on every shine frame, so keep them all cached
     val measurer = rememberTextMeasurer(cacheSize = 32)
     // the gems catch the light now and then; the board only redraws while the sweep runs
     val shine = remember { Animatable(-1f) }
@@ -470,27 +426,27 @@ fun ChessBoard(
                 // the king stays where it is, but dims (a little less when it resigned next to its flag)
                 al = if (loserStyle == "flag") 1f - 0.35f * ev else 1f - 0.5f * ev
             }
-            drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, sc, rot, shine.value)
+            drawPiece(pc, cxOf(sq), cy, s, al, sc, rot, shine.value)
         }
 
         if (an != null) {
             // captured piece shrinks and fades as the attacker lands
             if (an.capSq >= 0) {
                 val cp = ((e - 0.6f) / 0.4f).coerceIn(0f, 1f)
-                drawPiece(measurer, an.capPiece, cxOf(an.capSq), cyOf(an.capSq), s, ink, 1f - cp, 1f - 0.45f * cp, 40f * cp)
+                drawPiece(an.capPiece, cxOf(an.capSq), cyOf(an.capSq), s, 1f - cp, 1f - 0.45f * cp, 40f * cp)
             }
             if (an.rookFrom >= 0) {
                 drawPiece(
-                    measurer, an.rook,
+                    an.rook,
                     mix(cxOf(an.rookFrom), cxOf(an.rookTo), e), mix(cyOf(an.rookFrom), cyOf(an.rookTo), e),
-                    s, ink, 1f, 1f, 0f,
+                    s, 1f, 1f, 0f,
                 )
             }
             val lift = 1f + 0.16f * sin(PI.toFloat() * e)
             drawPiece(
-                measurer, an.piece,
+                an.piece,
                 mix(cxOf(an.from), cxOf(an.to), e), mix(cyOf(an.from), cyOf(an.to), e),
-                s, ink, 1f, lift, 0f, shine.value,
+                s, 1f, lift, 0f, shine.value,
             )
         }
 
