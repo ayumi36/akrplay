@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -101,9 +102,24 @@ private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C
 private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 L122 330 L132 434 H-132 L-122 330 L-165 285 Z")
 private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
 private val MitreSlit = path("M38 262 L-22 345")
-private val Horse = path("M-105 440 C-105 390 -70 355 -20 315 C-55 330 -85 325 -105 340 C-125 355 -130 385 -160 380 C-195 372 -215 345 -200 315 C-180 280 -135 245 -112 210 C-105 198 -98 190 -85 185 L-80 148 L-42 180 L-8 148 L10 188 C105 205 170 295 148 440 Z")
-private val Mane = path("M28 222 C95 262 122 335 116 420")
-private val Mouth = path("M-192 350 Q-165 342 -140 354")
+// the classic set's own knight glyph, cut above its base: top at 148 like the rook and bishop
+private val Horse: Path by lazy {
+    val glyph = android.graphics.Path()
+    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f }
+        .getTextPath("\u265E", 0, 1, 0f, 0f, glyph)
+    val box = android.graphics.RectF()
+    glyph.computeBounds(box, true)
+    // the lowest part of the glyph is its own base
+    val k = (440f - 148f) / (box.height() * 0.82f)
+    glyph.transform(android.graphics.Matrix().apply {
+        setTranslate(-box.centerX(), -box.top)
+        postScale(k, k)
+        postTranslate(0f, 148f)
+    })
+    val keep = android.graphics.Path().apply { addRect(-260f, 0f, 260f, 440f, android.graphics.Path.Direction.CW) }
+    glyph.op(keep, android.graphics.Path.Op.INTERSECT)
+    glyph.asComposePath()
+}
 
 // pawn
 private val PawnBody = path("M-75 385 Q-66 515 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q66 515 75 385 Z")
@@ -197,12 +213,7 @@ internal fun DrawScope.drawChessPiece(
                 shape(Mitre, fill, edge)
                 drawPath(MitreSlit, mark, style = line(12f))
             }
-            'N' -> {
-                shape(Horse, fill, edge)
-                drawCircle(if (white) edge else lerp(fill, Color.White, 0.75f), 15f, Offset(-64f, 240f))
-                drawPath(Mouth, mark, style = line(8f))
-                drawPath(Mane, mark, style = line(8f))
-            }
+            'N' -> shape(Horse, fill, edge)
             else -> {
                 ball(Offset(0f, 270f), 82f, fill, edge)
                 shape(PawnBody, fill, edge)
