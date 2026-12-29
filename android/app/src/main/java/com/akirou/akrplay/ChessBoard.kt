@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -183,9 +184,25 @@ internal fun DrawScope.drawPiece(
     alpha: Float,
     sc: Float,
     rot: Float,
+    shine: Float = -1f,
 ) {
     if (alpha <= 0f) return
     val th = Store.boardTheme
+    if (isRoyal(p)) {
+        val white = p.isUpperCase()
+        val fill = if (white) th.whiteFill else th.blackInk
+        val edge = if (white) th.whiteEdge
+        else if (th.blackEdge != Color.Unspecified) th.blackEdge
+        else lerp(th.blackInk, Color.Black, 0.6f)
+        val c = Offset(cx, cy)
+        withTransform({
+            scale(sc, sc, c)
+            rotate(rot, c)
+        }) {
+            drawRoyal(p, cx, cy, s, fill, edge, alpha, shine)
+        }
+        return
+    }
     val t = m.measure(AnnotatedString(glyph(p)), TextStyle(fontSize = (s * 0.78f).toSp()))
     val tl = Offset(cx - t.size.width / 2f, cy - t.size.height / 2f)
     val c = Offset(cx, cy)
@@ -236,7 +253,18 @@ fun ChessBoard(
     loserStyle: String = "stamp",
     arrow: Pair<Int, Int>? = null, // suggested move, drawn as from -> to
 ) {
-    val measurer = rememberTextMeasurer()
+    // coordinates and piece glyphs are measured again on every shine frame, so keep them all cached
+    val measurer = rememberTextMeasurer(cacheSize = 32)
+    // the gems catch the light now and then; the board only redraws while the sweep runs
+    val shine = remember { Animatable(-1f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2200)
+            shine.snapTo(0f)
+            shine.animateTo(1f, tween(900, easing = LinearEasing))
+            shine.snapTo(-1f)
+        }
+    }
     val board = remember(fen) { parseFen(fen) }
     val tap by rememberUpdatedState(onTap)
 
@@ -442,7 +470,7 @@ fun ChessBoard(
                 // the king stays where it is, but dims (a little less when it resigned next to its flag)
                 al = if (loserStyle == "flag") 1f - 0.35f * ev else 1f - 0.5f * ev
             }
-            drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, sc, rot)
+            drawPiece(measurer, pc, cxOf(sq), cy, s, ink, al, sc, rot, shine.value)
         }
 
         if (an != null) {
@@ -462,7 +490,7 @@ fun ChessBoard(
             drawPiece(
                 measurer, an.piece,
                 mix(cxOf(an.from), cxOf(an.to), e), mix(cyOf(an.from), cyOf(an.to), e),
-                s, ink, 1f, lift, 0f,
+                s, ink, 1f, lift, 0f, shine.value,
             )
         }
 
