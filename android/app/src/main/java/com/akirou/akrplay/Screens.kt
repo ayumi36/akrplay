@@ -479,7 +479,30 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             v.result == "1-0" -> v.nameW + " won"
             else -> v.nameB + " won"
         }
-        StatsCard(
+        if (!ttt) {
+            ResultScreen(
+                outcome = when {
+                    humanLost -> Outcome.LOST
+                    humanWon || decisive -> Outcome.WON
+                    else -> Outcome.DRAW
+                },
+                title = when (head) {
+                    "Victory" -> "You Won!"
+                    "Defeat" -> "You Lost"
+                    else -> head
+                },
+                reason = if (v.reason.equals(head, ignoreCase = true)) "" else v.reason,
+                moves = v.moves,
+                side = if (ava0) (if (v.result == "0-1") 1 else 0) else if (v.human == "w") 0 else 1,
+                stats = gameStats(v.moves, v.human == "w" || ava0),
+                onReview = {
+                    showStats = false
+                    replay = true
+                },
+                onBack = onBack,
+                onClose = { showStats = false },
+            )
+        } else StatsCard(
             title = head,
             sub = if (v.reason.equals(head, ignoreCase = true)) "" else v.reason.replaceFirstChar { it.uppercase() },
             win = humanWon || (ava0 && decisive),
@@ -510,7 +533,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             },
         )
     }
-    if (party) Confetti()
+    if (party && ttt) Confetti()
     }
     }
 
