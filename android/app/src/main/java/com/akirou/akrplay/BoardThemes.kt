@@ -394,10 +394,8 @@ fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
         )
         fun pc(ch: Char, c: Int, r: Int) {
             val white = ch.isUpperCase()
-            val edge = if (white) t.whiteEdge
-            else if (t.blackEdge != Color.Unspecified) t.blackEdge
-            else lerp(t.blackInk, Color.Black, 0.6f)
-            drawChessPiece(ch, c * s + s / 2f, r * s + s / 2f, s, if (white) t.whiteFill else t.blackInk, edge)
+            val edge = if (white) t.whiteEdge else t.blackEdge
+            drawSetPiece(ch, c * s + s / 2f, r * s + s / 2f, s, if (white) t.whiteFill else t.blackInk, edge)
         }
         pc('k', 3, 0)
         pc('p', 3, 2)
