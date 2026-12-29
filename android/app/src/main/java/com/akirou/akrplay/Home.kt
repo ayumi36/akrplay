@@ -218,18 +218,18 @@ fun EmptyState(modifier: Modifier = Modifier) {
 @Composable
 fun OpponentChip(ai: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val pal = LocalPal.current
-    Row(
+    // icon over name, so four of them fit in a row without cutting the names off
+    Column(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(if (on) Lavender else pal.soft)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+            .padding(horizontal = 2.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AiAvatar(ai, 22.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(Ai.label(ai), color = if (on) Color.Black else pal.fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        AiAvatar(ai, 34.dp)
+        Spacer(Modifier.height(8.dp))
+        Text(Ai.label(ai), color = if (on) Color.Black else pal.fg, fontSize = 12.5f.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
