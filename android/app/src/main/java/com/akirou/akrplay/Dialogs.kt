@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +34,7 @@ fun AppDialog(
     @Suppress("UNUSED_PARAMETER") containerColor: Color = Color.Unspecified,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    confirmButton: @Composable () -> Unit = {},
+    confirmButton: (@Composable () -> Unit)? = null,
     dismissButton: (@Composable () -> Unit)? = null,
 ) {
     val pal = LocalPal.current
@@ -48,7 +52,9 @@ fun AppDialog(
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (title != null) title()
+            if (title != null) {
+                ProvideTextStyle(TextStyle(fontSize = 21.sp, textAlign = TextAlign.Center)) { title() }
+            }
             if (text != null) {
                 Spacer(Modifier.height(14.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { text() }
@@ -59,16 +65,13 @@ fun AppDialog(
                 if (dismissButton != null) {
                     Box(Modifier.weight(1f), propagateMinConstraints = true) { dismissButton() }
                 }
-                // an empty confirm slot must not hold half of the row
-                if (confirmButton !== NoButton) {
+                if (confirmButton != null) {
                     Box(Modifier.weight(1f), propagateMinConstraints = true) { confirmButton() }
                 }
             }
         }
     }
 }
-
-val NoButton: @Composable () -> Unit = {}
 
 @Composable
 fun DialogCancel(onClick: () -> Unit) {
