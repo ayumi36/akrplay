@@ -230,6 +230,8 @@ fun ReplayScreen(
     whitePlayer: ReplayPlayer,
     blackPlayer: ReplayPlayer,
     onClose: () -> Unit,
+    result: String = "",
+    reason: String = "",
 ) {
     val pal = LocalPal.current
     val steps = remember(moves) { buildReplay(moves) }
@@ -351,6 +353,8 @@ fun ReplayScreen(
                         idx = it.coerceIn(0, steps.size)
                     },
                     modifier = Modifier.fillMaxSize(),
+                    result = result,
+                    reason = reason,
                 )
             } else Column(
                 Modifier.fillMaxSize().verticalScroll(scroll),
