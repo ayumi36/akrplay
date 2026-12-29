@@ -183,10 +183,10 @@ private fun MiniBoard(modifier: Modifier) {
                                 if (p != ' ') {
                                     val white = p.isUpperCase()
                                     Canvas(Modifier.fillMaxSize()) {
-                                        drawChessPiece(
+                                        drawSetPiece(
                                             p, size.width / 2f, size.height / 2f, size.width,
                                             if (white) Color.White else Color(0xFF1B1530),
-                                            if (white) ArtInk else Color(0xFF07050F),
+                                            if (white) ArtInk else Color.Unspecified,
                                         )
                                     }
                                 }
