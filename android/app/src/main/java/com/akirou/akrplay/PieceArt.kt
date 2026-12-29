@@ -111,8 +111,8 @@ private val Mitre = path("M0 182 C25 200 45 218 60 236 L2 318 L26 336 L88 270 C1
 private val BishopBody = path("M-64 410 C-62 500 -90 565 -158 612 L-166 634 H166 L158 612 C90 565 62 500 64 410 Z")
 private val BishopCollar = path("M-108 388 Q0 372 108 388 Q122 405 108 422 Q0 406 -108 422 Q-122 405 -108 388 Z")
 
-// the classic knight glyph with its neck centred on the foot; it reaches under the foot's curved top
-private val Horse: Path by lazy {
+// the classic knight glyph, centred as a whole, with how far its neck sits off centre so the base can go there
+private val Knight: Pair<Path, Float> by lazy {
     val glyph = android.graphics.Path()
     android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f }
         .getTextPath("\u265E", 0, 1, 0f, 0f, glyph)
@@ -127,11 +127,11 @@ private val Horse: Path by lazy {
     band.computeBounds(neck, true)
     val k = (636f - 185f) / box.height()
     glyph.transform(android.graphics.Matrix().apply {
-        setTranslate(-neck.centerX(), -box.top)
+        setTranslate(-box.centerX(), -box.top)
         postScale(k, k)
         postTranslate(0f, 185f)
     })
-    glyph.asComposePath()
+    glyph.asComposePath() to (neck.centerX() - box.centerX()) * k
 }
 
 // pawn
@@ -175,6 +175,8 @@ internal fun DrawScope.drawChessPiece(
     val k = s / 720f * 0.94f
     // inner lines and highlights: the outline colour on white, lighter shades of the body on black
     val mark = if (white) edge else lerp(fill, Color.White, 0.45f)
+    // the knight's base sits under its neck, every other piece's in the middle
+    val baseX = if (kind == 'N') Knight.second else 0f
     withTransform({
         translate(cx, cy)
         scale(k, k, Offset.Zero)
@@ -195,10 +197,11 @@ internal fun DrawScope.drawChessPiece(
                 'Q' -> listOf(Crown, Waist, Collar, Foot)
                 'R' -> listOf(Tower, Foot)
                 'B' -> listOf(Mitre, BishopBody, BishopCollar, Foot)
-                'N' -> listOf(Horse, Foot)
+                'N' -> listOf(Knight.first)
                 else -> listOf(PawnBody, PawnCollar, Foot)
             }
             for (part in parts) drawPath(part, sh)
+            if (kind == 'N') withTransform({ translate(baseX, 0f) }) { drawPath(Foot, sh) }
             if (kind == 'Q') for (c in Pearls) drawCircle(sh, 30f, c)
             if (kind == 'P') drawCircle(sh, 82f, Offset(0f, 270f))
         }
@@ -232,9 +235,9 @@ internal fun DrawScope.drawChessPiece(
                 shape(BishopCollar, fill, edge)
             }
             'N' -> {
-                shape(Horse, fill, edge)
+                shape(Knight.first, fill, edge)
                 // the eye: blue for white, purple for black
-                val eye = Offset(-89f, 332f)
+                val eye = Offset(Knight.second - 89f, 332f)
                 rotate(-12f, eye) {
                     drawOval(
                         if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0),
@@ -261,13 +264,13 @@ internal fun DrawScope.drawChessPiece(
             drawPath(TowerStripeTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(TowerStripeLow, mark, style = line(8f))
         }
-        shape(Foot, fill, edge)
+        withTransform({ translate(baseX, 0f) }) { shape(Foot, fill, edge) }
         if (!white) {
             if (kind == 'K' || kind == 'Q') {
                 drawPath(TrimCollar, mark, style = line(9f))
                 drawPath(TrimBase, mark, style = line(9f))
             }
-            drawPath(TrimFoot, mark, style = line(9f))
+            withTransform({ translate(baseX, 0f) }) { drawPath(TrimFoot, mark, style = line(9f)) }
         }
 
         if (kind == 'P') {
@@ -277,7 +280,7 @@ internal fun DrawScope.drawChessPiece(
                 scale(0.8f, 0.8f, Offset(0f, 530f))
             }) { drawGem(white, edge, shine) }
         } else {
-            drawGem(white, edge, shine)
+            withTransform({ translate(baseX, 0f) }) { drawGem(white, edge, shine) }
         }
 
         if (layered) drawContext.canvas.restore()
