@@ -154,6 +154,9 @@ private val Knight: KnightShape by lazy {
 // the knight's eye around its own centre: a sharp front and a long pointed tail that fades out
 private val KnightEye = path("M-34 6 C-22 -17 10 -23 52 -14 C28 -8 14 17 -12 17 C-23 17 -30 13 -34 6 Z")
 
+// the eye's reflections: a curved glint under the upper lid and a small bounce light opposite it
+private val KnightGlint = path("M-24 0 C-20 -11 -7 -15 8 -13 C-3 -9 -10 -4 -14 3 C-18 8 -25 6 -24 0 Z")
+
 // pawn
 private val PawnBody = path("M-75 385 Q-66 515 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q66 515 75 385 Z")
 private val PawnCollar = path("M-112 355 Q0 337 112 355 Q128 373 112 393 Q0 375 -112 393 Q-128 373 -112 355 Z")
@@ -273,7 +276,8 @@ internal fun DrawScope.drawChessPiece(
                                 startX = -34f, endX = 52f,
                             ),
                         )
-                        drawCircle(Color.White, 6.5f, Offset(-8f, -5f))
+                        drawPath(KnightGlint, Color.White)
+                        drawCircle(Color.White.copy(alpha = 0.75f), 4.5f, Offset(6f, 7f))
                     }
                 }
             }
