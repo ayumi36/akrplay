@@ -15,11 +15,71 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
-// Vector chess pieces. Units: x is measured from the centre of a 720-unit square, y from its top.
+// The two piece sets: the font glyphs and the vector pieces with a gem. Keys are what gets saved.
+object PieceSets {
+    const val CLASSIC = "classic"
+    const val GEM = "gem"
+}
+
+// Draws one piece in the chosen set. An unspecified edge means the theme gives black pieces no outline.
+internal fun DrawScope.drawSetPiece(
+    p: Char,
+    cx: Float,
+    cy: Float,
+    s: Float,
+    fill: Color,
+    edge: Color,
+    alpha: Float = 1f,
+    shine: Float = -1f,
+) {
+    if (Store.pieceSet == PieceSets.GEM) {
+        val rim = if (edge != Color.Unspecified) edge else lerp(fill, Color.Black, 0.6f)
+        drawChessPiece(p, cx, cy, s, fill, rim, alpha, shine)
+    } else {
+        drawClassicPiece(p, cx, cy, s, fill, edge, alpha)
+    }
+}
+
+private val GlyphPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    textAlign = android.graphics.Paint.Align.CENTER
+}
+
+private fun DrawScope.drawClassicPiece(p: Char, cx: Float, cy: Float, s: Float, fill: Color, edge: Color, alpha: Float) {
+    val glyph = when (p.uppercaseChar()) {
+        'K' -> "\u265A"
+        'Q' -> "\u265B"
+        'R' -> "\u265C"
+        'B' -> "\u265D"
+        'N' -> "\u265E"
+        else -> "\u265F"
+    } + "\uFE0E"
+    GlyphPaint.textSize = s * 0.78f
+    val base = cy - (GlyphPaint.ascent() + GlyphPaint.descent()) / 2f
+    fun put(color: Color, dx: Float, dy: Float) {
+        GlyphPaint.color = color.toArgb()
+        drawContext.canvas.nativeCanvas.drawText(glyph, cx + dx, base + dy, GlyphPaint)
+    }
+    // soft drop shadow
+    put(Color.Black.copy(alpha = 0.22f * alpha), 0f, s * 0.035f)
+    if (edge != Color.Unspecified) {
+        // solid outline: the glyph shifted in 8 directions, then the fill on top
+        val o = s * if (p.isUpperCase()) 0.032f else 0.026f
+        for (k in 0 until 8) {
+            val ang = k * (PI / 4).toFloat()
+            put(edge.copy(alpha = alpha), cos(ang) * o, sin(ang) * o)
+        }
+    }
+    put(fill.copy(alpha = alpha), 0f, 0f)
+}
+
+// Vector pieces of the gem set. Units: x is measured from the centre of a 720-unit square, y from its top.
 private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
 
 // shared base
