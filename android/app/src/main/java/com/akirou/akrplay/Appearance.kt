@@ -159,6 +159,17 @@ private fun OptionItem(title: String, sub: String?, sel: Boolean, onClick: () ->
     }
 }
 
+// A piece set choice, led by its own king on the current board's light square.
+@Composable
+private fun PieceSetItem(title: String, sub: String, key: String) {
+    OptionItem(title, sub, Store.pieceSet == key, { Store.changePieceSet(key) }) {
+        val th = Store.boardTheme
+        Canvas(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(th.light)) {
+            drawSetPiece('K', size.width / 2f, size.height / 2f, size.width, th.whiteFill, th.whiteEdge, set = key)
+        }
+    }
+}
+
 @Composable
 fun AppearanceScreen(onBack: () -> Unit) {
     val pal = LocalPal.current
@@ -223,6 +234,14 @@ fun AppearanceScreen(onBack: () -> Unit) {
         SectionHead("palette", "Chess Board", "Pick how your board looks")
         Spacer(Modifier.height(16.dp))
         BoardCarousel()
+
+        Spacer(Modifier.height(28.dp))
+        SectionHead("palette", "Chess Pieces", "Pick your piece set")
+        Spacer(Modifier.height(6.dp))
+        OptionCard {
+            PieceSetItem("Classic", "The original pieces", PieceSets.CLASSIC)
+            PieceSetItem("Gem", "Outlined pieces with a glossy stone", PieceSets.GEM)
+        }
 
         Spacer(Modifier.height(40.dp))
     }
