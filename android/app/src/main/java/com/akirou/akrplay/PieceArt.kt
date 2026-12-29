@@ -98,16 +98,17 @@ private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 20
 private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
 private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
 private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
-private val Tower = path("M-165 225 H-102 V272 H-42 V225 H42 V272 H102 V225 H165 V345 L128 434 H-128 L-165 345 Z")
+private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 L122 330 L132 434 H-132 L-122 330 L-165 285 Z")
 private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
 private val MitreSlit = path("M38 262 L-22 345")
-private val Horse = path("M-118 440 C-122 385 -75 355 -35 325 C-75 335 -105 350 -135 385 C-165 415 -215 385 -195 345 L-115 228 C-95 200 -75 192 -55 186 L-40 115 L5 172 L48 122 L62 188 C145 225 185 330 140 440 Z")
-private val Mane = path("M45 215 C105 260 125 335 108 405")
+private val Horse = path("M-105 440 C-105 390 -70 355 -20 315 C-55 330 -85 325 -105 340 C-125 355 -130 385 -160 380 C-195 372 -215 345 -200 315 C-180 280 -135 245 -112 210 C-105 198 -98 190 -85 185 L-80 148 L-42 180 L-8 148 L10 188 C105 205 170 295 148 440 Z")
+private val Mane = path("M28 222 C95 262 122 335 116 420")
+private val Mouth = path("M-192 350 Q-165 342 -140 354")
 
 // pawn
-private val PawnBody = path("M-75 410 Q-70 520 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q70 520 75 410 Z")
-private val PawnCollar = path("M-112 380 Q0 362 112 380 Q128 398 112 418 Q0 400 -112 418 Q-128 398 -112 380 Z")
-private val PawnShine = path("M-48 280 Q-35 245 0 240")
+private val PawnBody = path("M-75 385 Q-66 515 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q66 515 75 385 Z")
+private val PawnCollar = path("M-112 355 Q0 337 112 355 Q128 373 112 393 Q0 375 -112 393 Q-128 373 -112 355 Z")
+private val PawnShine = path("M-48 255 Q-35 220 0 215")
 
 private val Pearls = listOf(Offset(-204f, 254f), Offset(-112f, 200f), Offset(0f, 176f), Offset(108f, 198f), Offset(204f, 250f))
 
@@ -169,7 +170,7 @@ internal fun DrawScope.drawChessPiece(
             }
             for (part in parts) drawPath(part, sh)
             if (kind == 'Q') for (c in Pearls) drawCircle(sh, 30f, c)
-            if (kind == 'P') drawCircle(sh, 82f, Offset(0f, 295f))
+            if (kind == 'P') drawCircle(sh, 82f, Offset(0f, 270f))
         }
 
         when (kind) {
@@ -198,11 +199,12 @@ internal fun DrawScope.drawChessPiece(
             }
             'N' -> {
                 shape(Horse, fill, edge)
-                drawCircle(if (white) edge else lerp(fill, Color.White, 0.75f), 15f, Offset(-62f, 260f))
+                drawCircle(if (white) edge else lerp(fill, Color.White, 0.75f), 15f, Offset(-64f, 240f))
+                drawPath(Mouth, mark, style = line(8f))
                 drawPath(Mane, mark, style = line(8f))
             }
             else -> {
-                ball(Offset(0f, 295f), 82f, fill, edge)
+                ball(Offset(0f, 270f), 82f, fill, edge)
                 shape(PawnBody, fill, edge)
                 shape(PawnCollar, fill, edge)
                 if (!white) drawPath(PawnShine, mark, style = line(9f))
