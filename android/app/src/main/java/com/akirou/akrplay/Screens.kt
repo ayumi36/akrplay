@@ -521,13 +521,10 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             containerColor = pal.bg,
             title = { Text("Promote to", color = pal.fg, fontWeight = FontWeight.Bold) },
             text = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("q" to "Queen", "r" to "Rook", "b" to "Bishop", "n" to "Knight").forEach { (c, label) ->
-                        Chip(label, false) {
-                            promo = null
-                            send(pr + c)
-                        }
-                    }
+                // pr is the move in from-to form: rank 8 as the target means White is promoting
+                PromoChoices(white = pr.getOrNull(3) == '8', textColor = pal.fg) { c ->
+                    promo = null
+                    send(pr + c)
                 }
             },
             confirmButton = {},
