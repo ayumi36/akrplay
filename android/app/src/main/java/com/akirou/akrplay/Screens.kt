@@ -528,6 +528,8 @@ fun GameScreen(id: String, onBack: () -> Unit) {
             whitePlayer = if (ava0) ReplayPlayer(v.nameW, ai = aiKeyOf(v.nameW)) else if (v.human == "w") mine else theirs,
             blackPlayer = if (ava0) ReplayPlayer(v.nameB, ai = aiKeyOf(v.nameB)) else if (v.human == "w") theirs else mine,
             onClose = { replay = false },
+            result = v.result,
+            reason = v.reason,
         )
     }
     if (party && ttt) Confetti()
