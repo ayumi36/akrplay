@@ -275,15 +275,25 @@ private fun Highlights(st: Stats) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSheet(onDismiss: () -> Unit, onAppearance: () -> Unit, onSignOut: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -> Unit) {
     val pal = LocalPal.current
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = pal.bg, contentColor = pal.fg) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
-            Text("Settings", color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(14.dp))
+    var confirmOut by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(CircleShape).noRipple(onBack), contentAlignment = Alignment.Center) {
+                    AkIcon("back", pal.fg, 24.dp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("Settings", color = pal.fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Lavender.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AkIcon("gear", Lavender, 24.dp)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
             Group {
                 Line("palette", "Appearance", pal.fg, onAppearance) { AkIcon("chevron", pal.dim, 18.dp) }
                 Line("sound", "Sound", pal.fg, { Store.changeSound(!Store.sound) }) {
@@ -303,15 +313,29 @@ private fun SettingsSheet(onDismiss: () -> Unit, onAppearance: () -> Unit, onSig
             }
             Spacer(Modifier.height(12.dp))
             Group {
-                Line("logout", "Sign out", LostRed, onSignOut)
+                Line("logout", "Sign out", LostRed, { confirmOut = true })
             }
             Text(
                 "AKR Play 1.1",
                 color = pal.dim,
                 fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 20.dp),
             )
-        }
+    }
+
+    if (confirmOut) {
+        AppDialog(
+            onDismissRequest = { confirmOut = false },
+            title = { Text("Sign out?", color = pal.fg, fontWeight = FontWeight.Bold) },
+            text = { Text("You will need to sign in again to play.", color = pal.dim) },
+            confirmButton = {
+                AppButton("Sign out", onClick = {
+                    confirmOut = false
+                    onSignOut()
+                })
+            },
+            dismissButton = { DialogCancel { confirmOut = false } },
+        )
     }
 }
 
@@ -334,13 +358,11 @@ private fun Line(icon: String, title: String, color: Color, onClick: () -> Unit,
 }
 
 @Composable
-fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconnect: () -> Unit) {
+fun ProfileScreen(games: List<GameSummary>?, onSettings: () -> Unit) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
     var filter by remember { mutableStateOf("all") }
-    var confirmOut by remember { mutableStateOf(false) }
     var nameSheet by remember { mutableStateOf(false) }
-    var settings by remember { mutableStateOf(false) }
     val st = remember(games, filter) { statsOf(games, filter) }
     val uid = AuthRepo.auth.currentUser?.uid.orEmpty()
     val playerId = if (uid.isBlank()) "#AKR" else "#AKR" + uid.take(5).uppercase()
@@ -367,7 +389,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                 )
             }
             Box(
-                Modifier.align(Alignment.TopEnd).size(42.dp).glass(CircleShape).noRipple { settings = true },
+                Modifier.align(Alignment.TopEnd).size(42.dp).glass(CircleShape).noRipple(onSettings),
                 contentAlignment = Alignment.Center,
             ) {
                 AkIcon("gear", pal.fg, 21.dp)
@@ -382,36 +404,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
         Spacer(Modifier.height(130.dp))
     }
 
-    if (settings) {
-        SettingsSheet(
-            onDismiss = { settings = false },
-            onAppearance = {
-                settings = false
-                onAppearance()
-            },
-            onSignOut = {
-                settings = false
-                confirmOut = true
-            },
-        )
-    }
-
     if (nameSheet) NameSheet(onDismiss = { nameSheet = false })
-
-    if (confirmOut) {
-        AppDialog(
-            onDismissRequest = { confirmOut = false },
-            title = { Text("Sign out?", color = pal.fg, fontWeight = FontWeight.Bold) },
-            text = { Text("You will need to sign in again to play.", color = pal.dim) },
-            confirmButton = {
-                AppButton("Sign out", onClick = {
-                    confirmOut = false
-                    onDisconnect()
-                })
-            },
-            dismissButton = { DialogCancel { confirmOut = false } },
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
