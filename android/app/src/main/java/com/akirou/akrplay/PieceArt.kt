@@ -85,11 +85,9 @@ private fun DrawScope.drawClassicPiece(p: Char, cx: Float, cy: Float, s: Float, 
 private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
 
 // shared base
-private val Waist = path("M-130 460 Q-108 522 -141 576 L-168 605 L-168 622 L168 622 L168 605 L141 576 Q108 522 130 460 Z")
+private val Waist = path("M-92 460 C-90 525 -115 575 -158 612 L-166 634 H166 L158 612 C115 575 90 525 92 460 Z")
 private val Collar = path("M-146 431 Q0 409 146 431 Q157 438 157 450 Q156 462 148 469 Q0 449 -148 469 Q-156 462 -157 450 Q-157 438 -146 431 Z")
 private val Foot = path("M-168 621 Q0 643 168 621 Q190 626 189 645 Q189 660 180 664 Q150 677 0 677 Q-150 677 -180 664 Q-189 660 -189 645 Q-190 626 -168 621 Z")
-private val LineTop = path("M-121 523 Q0 502 121 523")
-private val LineLow = path("M-141 576 Q0 552 141 576")
 private val TrimCollar = path("M-140 449 Q0 427 140 449")
 private val TrimBase = path("M-134 601 Q0 620 134 601")
 private val TrimFoot = path("M-160 642 Q0 662 160 642")
@@ -99,12 +97,12 @@ private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 20
 private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
 private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
 private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
-private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 122 330 L150 622 H-150 L-122 330 Q-162 318 -165 285 Z")
+private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 118 330 C92 450 96 545 158 612 L166 634 H-166 L-158 612 C-96 545 -92 450 -118 330 Q-162 318 -165 285 Z")
 // the single line between the rook's head and its body
-private val TowerLine = path("M-122 330 H122")
+private val TowerLine = path("M-118 330 H118")
 // two curved stripes across the body, level with the other pieces' stripes
-private val TowerStripeTop = path("M-140 523 Q0 502 140 523")
-private val TowerStripeLow = path("M-146 576 Q0 552 146 576")
+private val TowerStripeTop = path("M-101 523 Q0 505 101 523")
+private val TowerStripeLow = path("M-122 576 Q0 556 122 576")
 // slim mitre with a notch cut into its right side
 private val Mitre = path("M0 182 C25 200 45 218 60 236 L2 318 L26 336 L88 270 C101 295 108 318 108 340 C108 372 93 390 80 400 H-80 C-93 390 -108 372 -108 340 C-108 285 -62 225 0 182 Z")
 // flared waist with a slim collar, like a tall pawn
@@ -194,7 +192,7 @@ internal fun DrawScope.drawChessPiece(
     val kind = p.uppercaseChar()
     val k = s / 720f * 0.94f
     // inner lines and highlights: the outline colour on white, lighter shades of the body on black
-    val mark = if (white) edge else lerp(fill, Color.White, 0.45f)
+    lerp(fill, Color.White, 0.65f)
     // the knight's base sits under its neck and is only as wide as the neck
     val baseX = if (kind == 'N') Knight.neckX else 0f
     val baseScale = if (kind == 'N') (Knight.neckHalf + 4f) / 189f else 1f
@@ -202,19 +200,11 @@ internal fun DrawScope.drawChessPiece(
         translate(baseX, 0f)
         scale(baseScale, 1f, Offset.Zero)
     }
-    // each piece's highest point, so that every one sits in the middle of its square
-    val top = when (kind) {
-        'K' -> 92f
-        'Q', 'R' -> 150f
-        'B' -> 134f
-        'N' -> 185f
-        else -> 188f
-    }
     withTransform({
         translate(cx, cy)
         scale(k, k, Offset.Zero)
-        // the middle between the piece's top and the bottom of the base (677)
-        translate(0f, -(top + 677f) / 2f)
+        // one baseline per row: the back-rank pieces share a centre, the pawns have their own
+        translate(0f, if (kind == 'P') -432.5f else -413.5f)
     }) {
         // fade the whole piece as one image, so its parts never show through each other
         val layered = alpha < 1f
@@ -296,8 +286,6 @@ internal fun DrawScope.drawChessPiece(
         // only the king and queen have the collared base
         if (kind == 'K' || kind == 'Q') {
             shape(Waist, fill, edge)
-            drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
-            drawPath(LineLow, mark, style = line(8f))
             shape(Collar, fill, edge)
         }
         if (kind == 'R') {
