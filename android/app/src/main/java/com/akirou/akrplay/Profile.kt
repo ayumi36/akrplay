@@ -46,10 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,46 +88,9 @@ private fun copyId(ctx: Context, text: String) {
     Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
 }
 
-// First drawable that exists out of the given names, or 0.
-@Composable
-private fun assetRes(vararg names: String): Int {
-    val ctx = LocalContext.current
-    val key = names.joinToString("|")
-    return remember(key) {
-        names.firstNotNullOfOrNull { n ->
-            ctx.resources.getIdentifier(n, "drawable", ctx.packageName).takeIf { it != 0 }
-        } ?: 0
-    }
-}
-
-// Average color of the hero picture's bottom row.
-@Composable
-private fun heroEdgeColor(res: Int, fallback: Color): Color {
-    if (res == 0) return fallback
-    val bmp = ImageBitmap.imageResource(res)
-    return remember(res) {
-        val w = bmp.width
-        val px = IntArray(w)
-        bmp.readPixels(px, startX = 0, startY = bmp.height - 1, width = w, height = 1)
-        var r = 0L
-        var g = 0L
-        var b = 0L
-        for (p in px) {
-            r += (p shr 16) and 0xFF
-            g += (p shr 8) and 0xFF
-            b += p and 0xFF
-        }
-        Color((r / w).toInt(), (g / w).toInt(), (b / w).toInt())
-    }
-}
-
 // The page tint shared by every screen, so all tabs match.
 @Composable
-fun rememberPageBg(): Color {
-    val pal = LocalPal.current
-    val res = assetRes(if (isDarkTheme()) "profile_top_dark" else "profile_top_light", "profile_top")
-    return heroEdgeColor(res, pal.bg)
-}
+fun rememberPageBg(): Color = LocalPal.current.bg
 
 // Frosted card: white glass with a soft lavender shadow in light, faint white glass in dark.
 @Composable
