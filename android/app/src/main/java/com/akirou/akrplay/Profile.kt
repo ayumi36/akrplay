@@ -600,7 +600,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
     if (nameSheet) NameSheet(onDismiss = { nameSheet = false })
 
     if (confirmOut) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { confirmOut = false },
             containerColor = pal.bg,
             title = { Text("Sign out?", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -611,7 +611,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
                     onDisconnect()
                 })
             },
-            dismissButton = { TextButton(onClick = { confirmOut = false }) { Text("Cancel", color = pal.dim) } },
+            dismissButton = { DialogCancel { confirmOut = false } },
         )
     }
 }
