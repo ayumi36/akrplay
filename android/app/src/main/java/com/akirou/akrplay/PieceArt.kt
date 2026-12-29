@@ -143,19 +143,12 @@ internal fun DrawScope.drawChessPiece(
     val white = p.isUpperCase()
     val kind = p.uppercaseChar()
     val k = s / 720f * 0.94f
-    // drawn taller than wide; the shorter pieces get a bit more
-    val tall = k * when (kind) {
-        'K', 'Q' -> 1.15f
-        'R' -> 1.25f
-        else -> 1.18f
-    }
     // inner lines and highlights: the outline colour on white, lighter shades of the body on black
     val mark = if (white) edge else lerp(fill, Color.White, 0.45f)
     withTransform({
-        // stand the base near the bottom of the square, so the extra height goes upwards
-        translate(cx, cy + s * 0.42f)
-        scale(k, tall, Offset.Zero)
-        translate(0f, -677f)
+        translate(cx, cy)
+        scale(k, k, Offset.Zero)
+        translate(0f, -384f)
     }) {
         // fade the whole piece as one image, so its parts never show through each other
         val layered = alpha < 1f
