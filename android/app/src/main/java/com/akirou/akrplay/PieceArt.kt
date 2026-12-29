@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -40,25 +41,11 @@ internal fun DrawScope.drawSetPiece(
     shine: Float = -1f,
     set: String = Store.pieceSet,
 ) {
-    // the gem set's knight is the classic knight exactly, with a coloured eye and no base
-    if (set == PieceSets.GEM && p.uppercaseChar() != 'N') {
+    if (set == PieceSets.GEM) {
         val rim = if (edge != Color.Unspecified) edge else lerp(fill, Color.Black, 0.6f)
         drawChessPiece(p, cx, cy, s, fill, rim, alpha, shine)
     } else {
         drawClassicPiece(p, cx, cy, s, fill, edge, alpha)
-        if (set == PieceSets.GEM) drawKnightEye(p.isUpperCase(), cx, cy, s, alpha)
-    }
-}
-
-// sits over the eye of the knight glyph: blue for white, purple for black
-private fun DrawScope.drawKnightEye(white: Boolean, cx: Float, cy: Float, s: Float, alpha: Float) {
-    val c = Offset(cx - s * 0.102f, cy - s * 0.138f)
-    val size = Size(s * 0.08f, s * 0.042f)
-    rotate(-12f, c) {
-        drawOval(
-            if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0),
-            c - Offset(size.width / 2f, size.height / 2f), size, alpha = alpha,
-        )
     }
 }
 
@@ -118,8 +105,25 @@ private val TowerLine = path("M-122 330 H122")
 // two curved stripes across the body, level with the other pieces' stripes
 private val TowerStripeTop = path("M-140 523 Q0 502 140 523")
 private val TowerStripeLow = path("M-146 576 Q0 552 146 576")
-private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
-private val MitreSlit = path("M38 262 L-22 345")
+// slim mitre with a notch cut into its right side
+private val Mitre = path("M0 182 C25 200 45 218 60 236 L2 318 L26 336 L88 270 C101 295 108 318 108 340 C108 372 93 390 80 400 H-80 C-93 390 -108 372 -108 340 C-108 285 -62 225 0 182 Z")
+private val BishopBody = path("M-120 400 H120 L150 622 H-150 Z")
+
+// the classic knight glyph, sized to stand straight on the foot (top 170, bottom 621)
+private val Horse: Path by lazy {
+    val glyph = android.graphics.Path()
+    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f }
+        .getTextPath("\u265E", 0, 1, 0f, 0f, glyph)
+    val box = android.graphics.RectF()
+    glyph.computeBounds(box, true)
+    val k = (621f - 170f) / box.height()
+    glyph.transform(android.graphics.Matrix().apply {
+        setTranslate(-box.centerX(), -box.top)
+        postScale(k, k)
+        postTranslate(0f, 170f)
+    })
+    glyph.asComposePath()
+}
 
 // pawn
 private val PawnBody = path("M-75 385 Q-66 515 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q66 515 75 385 Z")
@@ -181,7 +185,8 @@ internal fun DrawScope.drawChessPiece(
                 'K' -> listOf(Cross, Head, Waist, Collar, Foot)
                 'Q' -> listOf(Crown, Waist, Collar, Foot)
                 'R' -> listOf(Tower, Foot)
-                'B' -> listOf(Mitre, Waist, Collar, Foot)
+                'B' -> listOf(Mitre, BishopBody, Foot)
+                'N' -> listOf(Horse, Foot)
                 else -> listOf(PawnBody, PawnCollar, Foot)
             }
             for (part in parts) drawPath(part, sh)
@@ -212,9 +217,20 @@ internal fun DrawScope.drawChessPiece(
                 drawPath(TowerLine, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(9f))
             }
             'B' -> {
-                ball(Offset(0f, 178f), 30f, fill, edge)
+                ball(Offset(0f, 160f), 26f, fill, edge)
                 shape(Mitre, fill, edge)
-                drawPath(MitreSlit, mark, style = line(12f))
+                shape(BishopBody, fill, edge)
+            }
+            'N' -> {
+                shape(Horse, fill, edge)
+                // the eye: blue for white, purple for black
+                val eye = Offset(-77f, 318f)
+                rotate(-12f, eye) {
+                    drawOval(
+                        if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0),
+                        eye - Offset(30f, 16f), Size(60f, 32f),
+                    )
+                }
             }
             else -> {
                 ball(Offset(0f, 270f), 82f, fill, edge)
@@ -224,20 +240,20 @@ internal fun DrawScope.drawChessPiece(
             }
         }
 
-        // the rook has a plain body: no waist, collar or stripes
-        if (kind != 'P' && kind != 'R') {
+        // only the king and queen have the collared base
+        if (kind == 'K' || kind == 'Q') {
             shape(Waist, fill, edge)
             drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(LineLow, mark, style = line(8f))
             shape(Collar, fill, edge)
         }
-        if (kind == 'R') {
+        if (kind == 'R' || kind == 'B') {
             drawPath(TowerStripeTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(TowerStripeLow, mark, style = line(8f))
         }
         shape(Foot, fill, edge)
         if (!white) {
-            if (kind != 'P' && kind != 'R') {
+            if (kind == 'K' || kind == 'Q') {
                 drawPath(TrimCollar, mark, style = line(9f))
                 drawPath(TrimBase, mark, style = line(9f))
             }
