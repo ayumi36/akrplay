@@ -85,7 +85,9 @@ private fun DrawScope.drawClassicPiece(p: Char, cx: Float, cy: Float, s: Float, 
 private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
 
 // shared base
-private val Waist = path("M-92 460 C-90 525 -115 575 -158 612 L-166 634 H166 L158 612 C115 575 90 525 92 460 Z")
+private val Waist = path("M-130 460 Q-108 522 -141 576 L-168 605 L-168 622 L168 622 L168 605 L141 576 Q108 522 130 460 Z")
+private val LineTop = path("M-121 523 Q0 502 121 523")
+private val LineLow = path("M-141 576 Q0 552 141 576")
 private val Collar = path("M-146 431 Q0 409 146 431 Q157 438 157 450 Q156 462 148 469 Q0 449 -148 469 Q-156 462 -157 450 Q-157 438 -146 431 Z")
 private val Foot = path("M-168 621 Q0 643 168 621 Q190 626 189 645 Q189 660 180 664 Q150 677 0 677 Q-150 677 -180 664 Q-189 660 -189 645 Q-190 626 -168 621 Z")
 private val TrimCollar = path("M-140 449 Q0 427 140 449")
@@ -286,6 +288,8 @@ internal fun DrawScope.drawChessPiece(
         // only the king and queen have the collared base
         if (kind == 'K' || kind == 'Q') {
             shape(Waist, fill, edge)
+            drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
+            drawPath(LineLow, mark, style = line(8f))
             shape(Collar, fill, edge)
         }
         if (kind == 'R') {
