@@ -48,7 +48,7 @@ class Pal(val bg: Color, val fg: Color) {
     val line = fg.copy(alpha = 0.14f)
 }
 
-val LightPal = Pal(Color.White, Color.Black)
+val LightPal = Pal(Color(0xFFF4EEFC), Color.Black)
 val DarkPal = Pal(Color.Black, Color.White)
 val LocalPal = staticCompositionLocalOf { LightPal }
 
