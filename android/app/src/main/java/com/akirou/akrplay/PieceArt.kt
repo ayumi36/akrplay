@@ -107,20 +107,29 @@ private val TowerStripeTop = path("M-140 523 Q0 502 140 523")
 private val TowerStripeLow = path("M-146 576 Q0 552 146 576")
 // slim mitre with a notch cut into its right side
 private val Mitre = path("M0 182 C25 200 45 218 60 236 L2 318 L26 336 L88 270 C101 295 108 318 108 340 C108 372 93 390 80 400 H-80 C-93 390 -108 372 -108 340 C-108 285 -62 225 0 182 Z")
-private val BishopBody = path("M-120 400 H120 L150 622 H-150 Z")
+// flared waist with a slim collar, like a tall pawn
+private val BishopBody = path("M-64 410 C-62 500 -90 565 -158 612 L-166 634 H166 L158 612 C90 565 62 500 64 410 Z")
+private val BishopCollar = path("M-108 388 Q0 372 108 388 Q122 405 108 422 Q0 406 -108 422 Q-122 405 -108 388 Z")
 
-// the classic knight glyph, sized to stand straight on the foot (top 170, bottom 621)
+// the classic knight glyph with its neck centred on the foot; it reaches under the foot's curved top
 private val Horse: Path by lazy {
     val glyph = android.graphics.Path()
     android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f }
         .getTextPath("\u265E", 0, 1, 0f, 0f, glyph)
     val box = android.graphics.RectF()
     glyph.computeBounds(box, true)
-    val k = (621f - 170f) / box.height()
+    // the neck's own middle, which is not the middle of the whole head
+    val band = android.graphics.Path().apply {
+        addRect(box.left, box.bottom - box.height() * 0.04f, box.right, box.bottom, android.graphics.Path.Direction.CW)
+    }
+    band.op(glyph, android.graphics.Path.Op.INTERSECT)
+    val neck = android.graphics.RectF()
+    band.computeBounds(neck, true)
+    val k = (636f - 185f) / box.height()
     glyph.transform(android.graphics.Matrix().apply {
-        setTranslate(-box.centerX(), -box.top)
+        setTranslate(-neck.centerX(), -box.top)
         postScale(k, k)
-        postTranslate(0f, 170f)
+        postTranslate(0f, 185f)
     })
     glyph.asComposePath()
 }
@@ -185,7 +194,7 @@ internal fun DrawScope.drawChessPiece(
                 'K' -> listOf(Cross, Head, Waist, Collar, Foot)
                 'Q' -> listOf(Crown, Waist, Collar, Foot)
                 'R' -> listOf(Tower, Foot)
-                'B' -> listOf(Mitre, BishopBody, Foot)
+                'B' -> listOf(Mitre, BishopBody, BishopCollar, Foot)
                 'N' -> listOf(Horse, Foot)
                 else -> listOf(PawnBody, PawnCollar, Foot)
             }
@@ -220,11 +229,12 @@ internal fun DrawScope.drawChessPiece(
                 ball(Offset(0f, 160f), 26f, fill, edge)
                 shape(Mitre, fill, edge)
                 shape(BishopBody, fill, edge)
+                shape(BishopCollar, fill, edge)
             }
             'N' -> {
                 shape(Horse, fill, edge)
                 // the eye: blue for white, purple for black
-                val eye = Offset(-77f, 318f)
+                val eye = Offset(-89f, 332f)
                 rotate(-12f, eye) {
                     drawOval(
                         if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0),
@@ -247,7 +257,7 @@ internal fun DrawScope.drawChessPiece(
             drawPath(LineLow, mark, style = line(8f))
             shape(Collar, fill, edge)
         }
-        if (kind == 'R' || kind == 'B') {
+        if (kind == 'R') {
             drawPath(TowerStripeTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(TowerStripeLow, mark, style = line(8f))
         }
