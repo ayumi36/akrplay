@@ -201,7 +201,7 @@ fun NewTttDialog(onDismiss: () -> Unit, onCreate: (ai: String, side: String, nam
     var ai by remember { mutableStateOf("claude") }
     var side by remember { mutableStateOf("w") }
     var name by remember { mutableStateOf("") }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         containerColor = pal.bg,
         title = { Text("New Tic-Tac-Toe", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -225,7 +225,7 @@ fun NewTttDialog(onDismiss: () -> Unit, onCreate: (ai: String, side: String, nam
             }
         },
         confirmButton = { AppButton("Start", onClick = { onCreate(ai, side, name.trim()) }) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = pal.dim) } },
+        dismissButton = { DialogCancel(onDismiss) },
     )
 }
 
