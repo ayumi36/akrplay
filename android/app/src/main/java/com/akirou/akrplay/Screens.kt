@@ -372,7 +372,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                 v.legal.filter { it.startsWith(pre) }.map { uciSq(it, 2) }.toSet()
             } ?: emptySet()
             val kingSq = if (v.check) parseFen(v.fen).indexOf(if (v.turn == "w") 'K' else 'k') else -1
-            BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth().boardGlow(look.glow)) {
+            BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth().boardGlow(glowTone(look.deep))) {
             if (ttt) {
                 TttBoard(
                     fen = v.fen,
