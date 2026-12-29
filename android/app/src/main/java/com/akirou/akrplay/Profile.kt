@@ -63,6 +63,7 @@ private class Stats(
     val moves: Int,
     val recent: List<Char>, // last five results, oldest first
     val streak: Int, // wins in a row up to the latest game
+    val best: Int, // longest winning run
 )
 
 private val GameFilters = listOf(
@@ -85,7 +86,13 @@ private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
         if (isWin(it)) 'W' else if (it.result == "1-0" || it.result == "0-1") 'L' else 'D'
     }
     val streak = latest.takeWhile { isWin(it) }.size
-    return Stats(done.size, won, done.size - won - draws, draws, rate, done.sumOf { it.n }, recent, streak)
+    var run = 0
+    var best = 0
+    latest.forEach {
+        run = if (isWin(it)) run + 1 else 0
+        best = maxOf(best, run)
+    }
+    return Stats(done.size, won, done.size - won - draws, draws, rate, done.sumOf { it.n }, recent, streak, best)
 }
 
 private fun copyId(ctx: Context, text: String) {
@@ -158,7 +165,7 @@ private fun Identity(playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit) 
 @Composable
 private fun FilterTabs(selected: String, onPick: (String) -> Unit) {
     val pal = LocalPal.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+    Row(Modifier.fillMaxWidth().glass(CircleShape).padding(4.dp)) {
         GameFilters.forEach { (key, label) ->
             val on = key == selected
             Text(
@@ -166,11 +173,14 @@ private fun FilterTabs(selected: String, onPick: (String) -> Unit) {
                 color = if (on) Lavender else pal.dim,
                 fontSize = 13.sp,
                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
                 modifier = Modifier
+                    .weight(1f)
                     .clip(CircleShape)
-                    .background(if (on) Lavender.copy(alpha = 0.14f) else Color.Transparent)
+                    .background(if (on) Lavender.copy(alpha = 0.18f) else Color.Transparent)
                     .noRipple { onPick(key) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(vertical = 9.dp),
             )
         }
     }
@@ -246,11 +256,62 @@ private fun StatsCard(st: Stats) {
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            "${st.played} played \u00B7 ${st.moves} moves" + if (st.streak >= 2) " \u00B7 ${st.streak} win streak" else "",
+            "${st.played} played \u00B7 ${st.moves} moves",
             color = pal.dim,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+// Three small cards under the main one.
+@Composable
+private fun Highlights(st: Stats) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val tile = Modifier.weight(1f).glass(RoundedCornerShape(18.dp)).padding(vertical = 14.dp)
+        Figure("Streak", "${st.streak}", tile)
+        Figure("Best streak", "${st.best}", tile)
+        Figure("Avg moves", if (st.played == 0) "\u2013" else "${st.moves / st.played}", tile)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(onDismiss: () -> Unit, onAppearance: () -> Unit, onSignOut: () -> Unit) {
+    val pal = LocalPal.current
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = pal.bg, contentColor = pal.fg) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
+            Text("Settings", color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(14.dp))
+            Group {
+                Line("palette", "Appearance", pal.fg, onAppearance) { AkIcon("chevron", pal.dim, 18.dp) }
+                Line("sound", "Sound", pal.fg, { Store.changeSound(!Store.sound) }) {
+                    Switch(
+                        checked = Store.sound,
+                        onCheckedChange = { Store.changeSound(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Lavender,
+                            checkedBorderColor = Lavender,
+                            uncheckedThumbColor = pal.dim,
+                            uncheckedTrackColor = pal.soft,
+                            uncheckedBorderColor = pal.line,
+                        ),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Group {
+                Line("logout", "Sign out", LostRed, onSignOut)
+            }
+            Text(
+                "AKR Play 1.1",
+                color = pal.dim,
+                fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp),
+            )
+        }
     }
 }
 
@@ -279,6 +340,7 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
     var filter by remember { mutableStateOf("all") }
     var confirmOut by remember { mutableStateOf(false) }
     var nameSheet by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(false) }
     val st = remember(games, filter) { statsOf(games, filter) }
     val uid = AuthRepo.auth.currentUser?.uid.orEmpty()
     val playerId = if (uid.isBlank()) "#AKR" else "#AKR" + uid.take(5).uppercase()
@@ -295,40 +357,42 @@ fun ProfileScreen(games: List<GameSummary>?, onAppearance: () -> Unit, onDisconn
             .statusBarsPadding()
             .padding(horizontal = 24.dp),
     ) {
-        Spacer(Modifier.height(36.dp))
-        Identity(
-            playerId = playerId,
-            onEdit = { nameSheet = true },
-            onPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                Identity(
+                    playerId = playerId,
+                    onEdit = { nameSheet = true },
+                    onPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                )
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).size(42.dp).glass(CircleShape).noRipple { settings = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                AkIcon("gear", pal.fg, 21.dp)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
         FilterTabs(filter) { filter = it }
         Spacer(Modifier.height(12.dp))
         StatsCard(st)
-        Spacer(Modifier.height(16.dp))
-        Group {
-            Line("palette", "Appearance", pal.fg, onAppearance) { AkIcon("chevron", pal.dim, 18.dp) }
-            Line("sound", "Sound", pal.fg, { Store.changeSound(!Store.sound) }) {
-                Switch(
-                    checked = Store.sound,
-                    onCheckedChange = { Store.changeSound(it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Lavender,
-                        checkedBorderColor = Lavender,
-                        uncheckedThumbColor = pal.dim,
-                        uncheckedTrackColor = pal.soft,
-                        uncheckedBorderColor = pal.line,
-                    ),
-                )
-            }
-            Line("logout", "Sign out", Color(0xFFFF5470), { confirmOut = true })
-        }
-        Text(
-            "AKR Play 1.1",
-            color = pal.dim,
-            fontSize = 12.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp, bottom = 130.dp),
+        Spacer(Modifier.height(10.dp))
+        Highlights(st)
+        Spacer(Modifier.height(130.dp))
+    }
+
+    if (settings) {
+        SettingsSheet(
+            onDismiss = { settings = false },
+            onAppearance = {
+                settings = false
+                onAppearance()
+            },
+            onSignOut = {
+                settings = false
+                confirmOut = true
+            },
         )
     }
 
