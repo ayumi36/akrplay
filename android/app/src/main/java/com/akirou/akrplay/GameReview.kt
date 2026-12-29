@@ -88,6 +88,8 @@ fun GameReview(
     scroll: ScrollState,
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    result: String = "",
+    reason: String = "",
 ) {
     val pal = LocalPal.current
     val rival = rivalColor()
@@ -122,10 +124,65 @@ fun GameReview(
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+            val winner = when (result) {
+                "1-0" -> whitePlayer
+                "0-1" -> blackPlayer
+                else -> null
+            }
+            val outcome = when {
+                winner != null -> if (winner.me) "You won" else "${winner.name} won"
+                result.isNotBlank() && result != "*" -> "Draw"
+                else -> ""
+            }
+            val summary = listOf(outcome, reason.replaceFirstChar { it.uppercase() }, "${sans.size} moves")
+                .filter { it.isNotBlank() }.joinToString(" \u00B7 ")
+            val opening = remember(sans) { openingName(sans) }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(summary, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                if (opening != null) Text(opening, color = pal.dim, fontSize = 13.sp, textAlign = TextAlign.Center)
+            }
+
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(left, right).forEach { s ->
                     val acc = if (stats[s].moves == 0) "" else "${(stats[s].accuracy * 100).roundToInt()}%"
                     ReplayPlayerHead(players[s], s == 0, acc, Modifier.weight(1f), mirror = s == right)
+                }
+            }
+
+            // the three moves that changed the winning chance the most, in game order
+            val moments = remember(reviews) {
+                fun before(i: Int) = if (i == 0) 0.5f else reviews[i - 1].whiteWin
+                reviews.indices
+                    .filter { it < sans.size && kotlin.math.abs(reviews[it].whiteWin - before(it)) >= 0.08f }
+                    .sortedByDescending { kotlin.math.abs(reviews[it].whiteWin - before(it)) }
+                    .take(3)
+                    .sorted()
+            }
+            if (moments.isNotEmpty()) ReviewCard {
+                Row(Modifier.fillMaxWidth()) {
+                    Text("KEY MOMENTS", color = pal.fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("${shortName(players[left])} WIN CHANCE", color = pal.dim, fontSize = 11.sp, maxLines = 1)
+                }
+                Spacer(Modifier.height(4.dp))
+                moments.forEach { i ->
+                    fun pct(white: Float) = ((if (left == 0) white else 1f - white) * 100).roundToInt()
+                    val from = pct(if (i == 0) 0.5f else reviews[i - 1].whiteWin)
+                    val to = pct(reviews[i].whiteWin)
+                    Row(
+                        Modifier.fillMaxWidth().height(36.dp).clickable { onPick(i + 1) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RatingIcon(reviews[i].rating, 22.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "${i / 2 + 1}${if (i % 2 == 0) "." else "\u2026"} ${sans[i]}",
+                            color = pal.fg,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("$from% \u2192 $to%", color = pal.dim, fontSize = 13.sp)
+                    }
                 }
             }
 
