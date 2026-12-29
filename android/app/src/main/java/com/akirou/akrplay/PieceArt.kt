@@ -111,8 +111,10 @@ private val Mitre = path("M0 182 C25 200 45 218 60 236 L2 318 L26 336 L88 270 C1
 private val BishopBody = path("M-64 410 C-62 500 -90 565 -158 612 L-166 634 H166 L158 612 C90 565 62 500 64 410 Z")
 private val BishopCollar = path("M-108 388 Q0 372 108 388 Q122 405 108 422 Q0 406 -108 422 Q-122 405 -108 388 Z")
 
-// the classic knight glyph, centred as a whole, with how far its neck sits off centre so the base can go there
-private val Knight: Pair<Path, Float> by lazy {
+// the classic knight glyph, centred as a whole, with its own eye hole filled in so only the coloured eye shows
+private class KnightShape(val path: Path, val neckX: Float, val neckHalf: Float, val eye: Offset)
+
+private val Knight: KnightShape by lazy {
     val glyph = android.graphics.Path()
     android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f }
         .getTextPath("\u265E", 0, 1, 0f, 0f, glyph)
@@ -125,13 +127,28 @@ private val Knight: Pair<Path, Float> by lazy {
     band.op(glyph, android.graphics.Path.Op.INTERSECT)
     val neck = android.graphics.RectF()
     band.computeBounds(neck, true)
-    val k = (636f - 185f) / box.height()
+    val w = box.width()
+    val h = box.height()
+    // the glyph's eye is a hole around (0.306, 0.327) of its box: fill it, then draw ours in that spot
+    val hole = android.graphics.Path().apply {
+        addOval(
+            box.left + w * 0.206f, box.top + h * 0.277f, box.left + w * 0.406f, box.top + h * 0.377f,
+            android.graphics.Path.Direction.CW,
+        )
+    }
+    glyph.op(hole, android.graphics.Path.Op.UNION)
+    val k = (636f - 185f) / h
     glyph.transform(android.graphics.Matrix().apply {
         setTranslate(-box.centerX(), -box.top)
         postScale(k, k)
         postTranslate(0f, 185f)
     })
-    glyph.asComposePath() to (neck.centerX() - box.centerX()) * k
+    KnightShape(
+        glyph.asComposePath(),
+        neckX = (neck.centerX() - box.centerX()) * k,
+        neckHalf = neck.width() / 2f * k,
+        eye = Offset((0.306f - 0.5f) * w * k, 185f + 0.327f * h * k),
+    )
 }
 
 // the knight's eye around its own centre: a sharp front and a long pointed tail that fades out
@@ -178,13 +195,26 @@ internal fun DrawScope.drawChessPiece(
     val k = s / 720f * 0.94f
     // inner lines and highlights: the outline colour on white, lighter shades of the body on black
     val mark = if (white) edge else lerp(fill, Color.White, 0.45f)
-    // the knight's base sits under its neck, every other piece's in the middle
-    val baseX = if (kind == 'N') Knight.second else 0f
+    // the knight's base sits under its neck and is only as wide as the neck
+    val baseX = if (kind == 'N') Knight.neckX else 0f
+    val baseScale = if (kind == 'N') (Knight.neckHalf + 4f) / 189f else 1f
+    val underNeck: androidx.compose.ui.graphics.drawscope.DrawTransform.() -> Unit = {
+        translate(baseX, 0f)
+        scale(baseScale, 1f, Offset.Zero)
+    }
+    // each piece's highest point, so that every one sits in the middle of its square
+    val top = when (kind) {
+        'K' -> 92f
+        'Q', 'R' -> 150f
+        'B' -> 134f
+        'N' -> 185f
+        else -> 188f
+    }
     withTransform({
         translate(cx, cy)
         scale(k, k, Offset.Zero)
-        // the pawn is shorter, so it is centred on its own middle (top 188, bottom 677)
-        translate(0f, if (kind == 'P') -432.5f else -384f)
+        // the middle between the piece's top and the bottom of the base (677)
+        translate(0f, -(top + 677f) / 2f)
     }) {
         // fade the whole piece as one image, so its parts never show through each other
         val layered = alpha < 1f
@@ -200,11 +230,11 @@ internal fun DrawScope.drawChessPiece(
                 'Q' -> listOf(Crown, Waist, Collar, Foot)
                 'R' -> listOf(Tower, Foot)
                 'B' -> listOf(Mitre, BishopBody, BishopCollar, Foot)
-                'N' -> listOf(Knight.first)
+                'N' -> listOf(Knight.path)
                 else -> listOf(PawnBody, PawnCollar, Foot)
             }
             for (part in parts) drawPath(part, sh)
-            if (kind == 'N') withTransform({ translate(baseX, 0f) }) { drawPath(Foot, sh) }
+            if (kind == 'N') withTransform(underNeck) { drawPath(Foot, sh) }
             if (kind == 'Q') for (c in Pearls) drawCircle(sh, 30f, c)
             if (kind == 'P') drawCircle(sh, 82f, Offset(0f, 270f))
         }
@@ -238,11 +268,11 @@ internal fun DrawScope.drawChessPiece(
                 shape(BishopCollar, fill, edge)
             }
             'N' -> {
-                shape(Knight.first, fill, edge)
+                shape(Knight.path, fill, edge)
                 // the eye: blue for white, purple for black
-                val eye = Offset(Knight.second - 89f, 332f)
+                val eye = Knight.eye
                 rotate(-12f, eye) {
-                    withTransform({ translate(eye.x, eye.y) }) {
+                    withTransform({ translate(eye.x - 8f, eye.y) }) {
                         val iris = if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0)
                         drawPath(
                             KnightEye,
@@ -274,13 +304,13 @@ internal fun DrawScope.drawChessPiece(
             drawPath(TowerStripeTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(TowerStripeLow, mark, style = line(8f))
         }
-        withTransform({ translate(baseX, 0f) }) { shape(Foot, fill, edge) }
+        withTransform(underNeck) { shape(Foot, fill, edge) }
         if (!white) {
             if (kind == 'K' || kind == 'Q') {
                 drawPath(TrimCollar, mark, style = line(9f))
                 drawPath(TrimBase, mark, style = line(9f))
             }
-            withTransform({ translate(baseX, 0f) }) { drawPath(TrimFoot, mark, style = line(9f)) }
+            withTransform(underNeck) { drawPath(TrimFoot, mark, style = line(9f)) }
         }
 
         if (kind == 'P') {
