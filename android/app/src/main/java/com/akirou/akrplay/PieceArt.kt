@@ -99,7 +99,7 @@ private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 20
 private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
 private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
 private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
-private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 122 330 L132 434 H-132 L-122 330 Q-162 318 -165 285 Z")
+private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 122 330 L150 622 H-150 L-122 330 Q-162 318 -165 285 Z")
 // the single line between the rook's head and its body
 private val TowerLine = path("M-122 330 H122")
 private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
@@ -182,7 +182,7 @@ internal fun DrawScope.drawChessPiece(
             val parts = when (kind) {
                 'K' -> listOf(Cross, Head, Waist, Collar, Foot)
                 'Q' -> listOf(Crown, Waist, Collar, Foot)
-                'R' -> listOf(Tower, Waist, Collar, Foot)
+                'R' -> listOf(Tower, Foot)
                 'B' -> listOf(Mitre, Waist, Collar, Foot)
                 'N' -> listOf(Horse, Waist, Collar, Foot)
                 else -> listOf(PawnBody, PawnCollar, Foot)
@@ -228,7 +228,8 @@ internal fun DrawScope.drawChessPiece(
             }
         }
 
-        if (kind != 'P') {
+        // the rook has a plain body: no waist, collar or stripes
+        if (kind != 'P' && kind != 'R') {
             shape(Waist, fill, edge)
             drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(LineLow, mark, style = line(8f))
@@ -236,7 +237,7 @@ internal fun DrawScope.drawChessPiece(
         }
         shape(Foot, fill, edge)
         if (!white) {
-            if (kind != 'P') {
+            if (kind != 'P' && kind != 'R') {
                 drawPath(TrimCollar, mark, style = line(9f))
                 drawPath(TrimBase, mark, style = line(9f))
             }
