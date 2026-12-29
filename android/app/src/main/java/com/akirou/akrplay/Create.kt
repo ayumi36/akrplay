@@ -184,7 +184,7 @@ private fun DialPill(text: String, progress: () -> Float, delay: Float, onClick:
 fun JoinDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
     val pal = LocalPal.current
     var code by remember { mutableStateOf("") }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         containerColor = pal.bg,
         title = { Text("Join game", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -196,7 +196,7 @@ fun JoinDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
             }
         },
         confirmButton = { AppButton("Join", onClick = { onJoin(code) }, enabled = code.length >= 4) },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = pal.dim) } },
+        dismissButton = { DialogCancel(onDismiss) },
     )
 }
 
@@ -725,7 +725,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     }
 
     if (sfPick) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { sfPick = false },
             containerColor = pal.bg,
             title = { Text("Stockfish level", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -742,17 +742,17 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                AppButton("Play", onClick = {
                     sfPick = false
                     chooseStockfish(sfLevelSel)
-                }) { Text("Play", color = Lavender) }
+                })
             },
-            dismissButton = { TextButton(onClick = { sfPick = false }) { Text("Cancel", color = pal.dim) } },
+            dismissButton = { DialogCancel { sfPick = false } },
         )
     }
 
     if (picker.isNotBlank()) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { picker = "" },
             containerColor = pal.bg,
             title = { Text(if (picker == "me") "Which AI plays for you?" else "Which AI will play?", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -767,8 +767,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     }
                 }
             },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { picker = "" }) { Text("Cancel", color = pal.dim) } },
+            dismissButton = { DialogCancel { picker = "" } },
         )
     }
 }
