@@ -2,6 +2,7 @@ package com.akirou.akrplay
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -130,16 +131,47 @@ fun GameReview(
                 else -> null
             }
             val outcome = when {
-                winner != null -> if (winner.me) "You won" else "${winner.name} won"
+                winner != null -> if (winner.me) "You Won!" else "${winner.name} Won"
                 result.isNotBlank() && result != "*" -> "Draw"
-                else -> ""
+                else -> "Match Review"
             }
-            val summary = listOf(outcome, reason.replaceFirstChar { it.uppercase() }, "${sans.size} moves")
-                .filter { it.isNotBlank() }.joinToString(" \u00B7 ")
             val opening = remember(sans) { openingName(sans) }
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(summary, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                if (opening != null) Text(opening, color = pal.dim, fontSize = 13.sp, textAlign = TextAlign.Center)
+            val light = pal.bg.luminance() > 0.5f
+            // gold for a win, red for a loss, quiet grey for a draw or a game between others
+            val tone = when {
+                winner?.me == true -> if (light) Color(0xFF9A6B00) else Color(0xFFF2C75C)
+                winner != null && (whitePlayer.me || blackPlayer.me) -> Color(0xFFF06A6A)
+                else -> pal.dim
+            }
+            val shape = RoundedCornerShape(24.dp)
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(shape)
+                    .background(pal.soft)
+                    .background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.22f), Color.Transparent)))
+                    .border(1.dp, tone.copy(alpha = 0.35f), shape)
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    outcome,
+                    color = pal.fg,
+                    fontSize = 32.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                if (reason.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(reason.uppercase(), color = tone, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp, textAlign = TextAlign.Center)
+                }
+                Spacer(Modifier.height(14.dp))
+                Box(Modifier.width(48.dp).height(1.dp).background(tone.copy(alpha = 0.5f)))
+                Spacer(Modifier.height(12.dp))
+                if (opening != null) Text(opening, color = pal.fg, fontSize = 14.sp, textAlign = TextAlign.Center)
+                // a move is one turn by each side
+                Text("${(sans.size + 1) / 2} moves", color = pal.dim, fontSize = 13.sp)
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -161,7 +193,7 @@ fun GameReview(
             if (moments.isNotEmpty()) ReviewCard {
                 Row(Modifier.fillMaxWidth()) {
                     Text("KEY MOMENTS", color = pal.fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("${shortName(players[left])} WIN CHANCE", color = pal.dim, fontSize = 11.sp, maxLines = 1)
+                    Text(if (players[left].me) "YOUR WIN CHANCE" else "${shortName(players[left])} WIN CHANCE", color = pal.dim, fontSize = 11.sp, maxLines = 1)
                 }
                 Spacer(Modifier.height(4.dp))
                 moments.forEach { i ->
