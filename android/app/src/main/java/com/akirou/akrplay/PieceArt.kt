@@ -99,7 +99,9 @@ private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 20
 private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
 private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
 private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
-private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 L122 330 L132 434 H-132 L-122 330 L-165 285 Z")
+private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 122 330 L132 434 H-132 L-122 330 Q-162 318 -165 285 Z")
+// the single line between the rook's head and its body
+private val TowerLine = path("M-122 330 H122")
 private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
 private val MitreSlit = path("M38 262 L-22 345")
 // the classic set's own knight glyph, cut above its base: top at 148 like the rook and bishop
@@ -165,7 +167,8 @@ internal fun DrawScope.drawChessPiece(
     withTransform({
         translate(cx, cy)
         scale(k, k, Offset.Zero)
-        translate(0f, -384f)
+        // the pawn is shorter, so it is centred on its own middle (top 188, bottom 677)
+        translate(0f, if (kind == 'P') -432.5f else -384f)
     }) {
         // fade the whole piece as one image, so its parts never show through each other
         val layered = alpha < 1f
@@ -207,7 +210,10 @@ internal fun DrawScope.drawChessPiece(
                     }
                 }
             }
-            'R' -> shape(Tower, fill, edge)
+            'R' -> {
+                shape(Tower, fill, edge)
+                drawPath(TowerLine, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(9f))
+            }
             'B' -> {
                 ball(Offset(0f, 178f), 30f, fill, edge)
                 shape(Mitre, fill, edge)
