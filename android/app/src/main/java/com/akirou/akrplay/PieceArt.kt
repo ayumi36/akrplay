@@ -134,6 +134,9 @@ private val Knight: Pair<Path, Float> by lazy {
     glyph.asComposePath() to (neck.centerX() - box.centerX()) * k
 }
 
+// the knight's eye around its own centre: a sharp front and a long pointed tail that fades out
+private val KnightEye = path("M-34 6 C-22 -17 10 -23 52 -14 C28 -8 14 17 -12 17 C-23 17 -30 13 -34 6 Z")
+
 // pawn
 private val PawnBody = path("M-75 385 Q-66 515 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q66 515 75 385 Z")
 private val PawnCollar = path("M-112 355 Q0 337 112 355 Q128 373 112 393 Q0 375 -112 393 Q-128 373 -112 355 Z")
@@ -239,10 +242,17 @@ internal fun DrawScope.drawChessPiece(
                 // the eye: blue for white, purple for black
                 val eye = Offset(Knight.second - 89f, 332f)
                 rotate(-12f, eye) {
-                    drawOval(
-                        if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0),
-                        eye - Offset(30f, 16f), Size(60f, 32f),
-                    )
+                    withTransform({ translate(eye.x, eye.y) }) {
+                        val iris = if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0)
+                        drawPath(
+                            KnightEye,
+                            Brush.horizontalGradient(
+                                0f to iris, 0.6f to iris, 1f to iris.copy(alpha = 0.1f),
+                                startX = -34f, endX = 52f,
+                            ),
+                        )
+                        drawCircle(Color.White, 6.5f, Offset(-8f, -5f))
+                    }
                 }
             }
             else -> {
@@ -279,8 +289,8 @@ internal fun DrawScope.drawChessPiece(
                 translate(0f, 8f)
                 scale(0.8f, 0.8f, Offset(0f, 530f))
             }) { drawGem(white, edge, shine) }
-        } else {
-            withTransform({ translate(baseX, 0f) }) { drawGem(white, edge, shine) }
+        } else if (kind != 'N') {
+            drawGem(white, edge, shine)
         }
 
         if (layered) drawContext.canvas.restore()
