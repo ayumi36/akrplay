@@ -115,6 +115,9 @@ private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C
 private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 122 330 L150 622 H-150 L-122 330 Q-162 318 -165 285 Z")
 // the single line between the rook's head and its body
 private val TowerLine = path("M-122 330 H122")
+// two curved stripes across the body, level with the other pieces' stripes
+private val TowerStripeTop = path("M-140 523 Q0 502 140 523")
+private val TowerStripeLow = path("M-146 576 Q0 552 146 576")
 private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
 private val MitreSlit = path("M38 262 L-22 345")
 
@@ -227,6 +230,10 @@ internal fun DrawScope.drawChessPiece(
             drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
             drawPath(LineLow, mark, style = line(8f))
             shape(Collar, fill, edge)
+        }
+        if (kind == 'R') {
+            drawPath(TowerStripeTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
+            drawPath(TowerStripeLow, mark, style = line(8f))
         }
         shape(Foot, fill, edge)
         if (!white) {
