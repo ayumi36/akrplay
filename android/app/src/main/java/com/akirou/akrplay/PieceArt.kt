@@ -192,7 +192,7 @@ internal fun DrawScope.drawChessPiece(
     val kind = p.uppercaseChar()
     val k = s / 720f * 0.94f
     // inner lines and highlights: the outline colour on white, lighter shades of the body on black
-    lerp(fill, Color.White, 0.65f)
+    val mark = if (white) edge else lerp(fill, Color.White, 0.65f)
     // the knight's base sits under its neck and is only as wide as the neck
     val baseX = if (kind == 'N') Knight.neckX else 0f
     val baseScale = if (kind == 'N') (Knight.neckHalf + 4f) / 189f else 1f
