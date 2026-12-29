@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -260,7 +262,7 @@ fun Confetti(modifier: Modifier = Modifier) {
         List(130) {
             Bit(
                 x = r.nextFloat(),
-                delay = r.nextFloat() * 0.35f,
+                delay = r.nextFloat() * 0.18f,
                 speed = 0.75f + r.nextFloat() * 0.6f,
                 wob = 1f + r.nextFloat() * 2.5f,
                 size = 0.014f + r.nextFloat() * 0.016f,
@@ -277,9 +279,19 @@ fun Confetti(modifier: Modifier = Modifier) {
         for (b in bits) {
             val lt = ((t.value - b.delay) / (1f - b.delay)).coerceIn(0f, 1f)
             if (lt <= 0f) continue
-            val y = (-0.06f + lt * b.speed * 1.2f) * size.height
+            // two cannons in the lower corners: a fast burst upwards, air drag, then a slow flutter down
+            val secs = lt * (1f - b.delay) * 4.2f
+            val left = b.x < 0.5f
+            val u = (b.x * 2f) % 1f
+            val drag = 1.6f
+            val glide = (1f - kotlin.math.exp(-drag * secs)) / drag
+            val vx = (0.2f + 1.2f * u) * size.width * (if (left) 1f else -1f)
+            val up = 1.5f + (b.speed - 0.75f) / 0.6f * 1.2f
+            val g = 0.9f
+            val y = (0.82f - up * glide + g / drag * (secs - glide)) * size.height
             if (y > size.height + 20f) continue
-            val x = b.x * size.width + sin(lt * b.wob * 2f * PI.toFloat()) * size.width * 0.035f
+            val x = (if (left) 0f else size.width) + vx * glide +
+                sin(secs * b.wob * 2f) * size.width * 0.025f
             val a = if (lt > 0.85f) (1f - lt) / 0.15f else 1f
             val sz = b.size * size.width
             rotate(b.rot0 + lt * b.spin, Offset(x, y)) {
@@ -310,10 +322,10 @@ fun gameStats(moves: List<String>, aIsWhite: Boolean): GameStats {
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(pal.soft).padding(vertical = 14.dp, horizontal = 6.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).background(pal.soft).padding(vertical = 8.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.height(2.dp))
         Text(label, color = pal.dim, fontSize = 12.sp)
     }
@@ -361,18 +373,17 @@ fun StatsCard(
                 }
                 .clip(shape)
                 .background(pal.bg)
-                .border(1.5.dp, Lavender.copy(alpha = 0.7f), shape)
-                .padding(24.dp),
+                .border(1.5.dp, if (win) WinGold.copy(alpha = 0.8f) else Lavender.copy(alpha = 0.7f), shape)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(if (!chess) (if (win) "\u2713" else "\u2715") else if (win) "\u265B\uFE0E" else "\u265A\uFE0E", color = if (win) Lavender else pal.dim, fontSize = 46.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(title, color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            ResultHeader(win, chess, title)
             if (sub.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(sub, color = pal.dim, fontSize = 15.sp, textAlign = TextAlign.Center)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(10.dp))
             Text("$left  vs  $right", color = pal.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
             val c = count.value
