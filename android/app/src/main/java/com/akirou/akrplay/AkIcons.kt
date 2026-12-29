@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -24,6 +25,39 @@ import androidx.compose.ui.unit.Dp
 @Composable
 fun Modifier.noRipple(onClick: () -> Unit): Modifier =
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+
+// Solid eight-tooth gear with a round hole, on the 24x24 grid.
+// One tooth is described around the centre (tip radius 255 units) and rotated eight times.
+private fun gearPath(): Path {
+    val k = 11f / 255f
+    fun at(x: Float, y: Float, i: Int): Offset {
+        val a = Math.toRadians(i * 45.0)
+        val c = kotlin.math.cos(a).toFloat()
+        val s = kotlin.math.sin(a).toFloat()
+        return Offset(12f + (x * c - y * s) * k, 12f + (x * s + y * c) * k)
+    }
+    return Path().apply {
+        fillType = PathFillType.EvenOdd
+        val start = at(-61f, -188f, 0)
+        moveTo(start.x, start.y)
+        for (i in 0 until 8) {
+            fun line(x: Float, y: Float) = at(x, y, i).let { lineTo(it.x, it.y) }
+            fun curve(cx: Float, cy: Float, x: Float, y: Float, endTooth: Int = i) {
+                val m = at(cx, cy, i)
+                val e = at(x, y, endTooth)
+                quadraticBezierTo(m.x, m.y, e.x, e.y)
+            }
+            line(-55f, -232f)
+            curve(-51f, -255f, -28f, -255f)
+            line(28f, -255f)
+            curve(51f, -255f, 55f, -232f)
+            line(61f, -188f)
+            curve(76f, -183f, -61f, -188f, i + 1)
+        }
+        close()
+        addOval(Rect(Offset(12f - 106f * k, 12f - 106f * k), Size(212f * k, 212f * k)))
+    }
+}
 
 // Small line icons drawn in code (24x24 design grid), so no icon library is needed.
 @Composable
@@ -265,16 +299,7 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, s
                     }
                     drawPath(p, tint, style = st)
                 }
-                "gear" -> {
-                    drawCircle(tint, 3f, Offset(12f, 12f), style = st)
-                    drawCircle(tint, 6.6f, Offset(12f, 12f), style = st)
-                    for (i in 0 until 8) {
-                        val a = Math.toRadians(i * 45.0)
-                        val c = kotlin.math.cos(a).toFloat()
-                        val s = kotlin.math.sin(a).toFloat()
-                        drawLine(tint, Offset(12f + 6.6f * c, 12f + 6.6f * s), Offset(12f + 9.4f * c, 12f + 9.4f * s), 2.6f, StrokeCap.Round)
-                    }
-                }
+                "gear" -> drawPath(gearPath(), tint)
                 "sliders" -> {
                     drawLine(tint, Offset(4f, 6f), Offset(20f, 6f), w, StrokeCap.Round)
                     drawLine(tint, Offset(4f, 12f), Offset(20f, 12f), w, StrokeCap.Round)
