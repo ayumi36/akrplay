@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -159,14 +162,48 @@ private fun OptionItem(title: String, sub: String?, sel: Boolean, onClick: () ->
     }
 }
 
-// A piece set choice, led by its own king on the current board's light square.
+// A piece set choice: a card with a small two-row board showing both colours in that set.
 @Composable
-private fun PieceSetItem(title: String, sub: String, key: String) {
-    OptionItem(title, sub, Store.pieceSet == key, { Store.changePieceSet(key) }) {
+private fun PieceSetItem(title: String, sub: String, key: String, modifier: Modifier = Modifier) {
+    val pal = LocalPal.current
+    val sel = Store.pieceSet == key
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(if (sel) Lavender.copy(alpha = 0.14f) else pal.soft)
+            .border(if (sel) 2.dp else 1.dp, if (sel) Lavender else pal.line, shape)
+            .noRipple { Store.changePieceSet(key) }
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         val th = Store.boardTheme
-        Canvas(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(th.light)) {
-            drawSetPiece('K', size.width / 2f, size.height / 2f, size.width, th.whiteFill, th.whiteEdge, set = key)
+        Canvas(Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(12.dp))) {
+            val s = size.width / 4f
+            listOf("kqnp", "KQNP").forEachIndexed { row, pieces ->
+                pieces.forEachIndexed { col, p ->
+                    val white = p.isUpperCase()
+                    drawRect(if ((row + col) % 2 == 0) th.light else th.dark, Offset(col * s, row * s), Size(s + 0.5f, s + 0.5f))
+                    drawSetPiece(
+                        p, (col + 0.5f) * s, (row + 0.5f) * s, s,
+                        if (white) th.whiteFill else th.blackInk,
+                        if (white) th.whiteEdge else th.blackEdge,
+                        set = key,
+                    )
+                }
+            }
         }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = pal.fg, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (sel) {
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(18.dp).clip(CircleShape).background(Lavender), contentAlignment = Alignment.Center) {
+                    AkIcon("check", Color.White, 11.dp)
+                }
+            }
+        }
+        Text(sub, color = pal.dim, fontSize = 12.sp, textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
     }
 }
 
@@ -237,10 +274,10 @@ fun AppearanceScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(28.dp))
         SectionHead("palette", "Chess Pieces", "Pick your piece set")
-        Spacer(Modifier.height(6.dp))
-        OptionCard {
-            PieceSetItem("Classic", "The original pieces", PieceSets.CLASSIC)
-            PieceSetItem("Gem", "Outlined pieces with a glossy stone", PieceSets.GEM)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PieceSetItem("Classic", "The original pieces", PieceSets.CLASSIC, Modifier.weight(1f))
+            PieceSetItem("Gem", "Outlined pieces with a glossy stone", PieceSets.GEM, Modifier.weight(1f))
         }
 
         Spacer(Modifier.height(40.dp))
