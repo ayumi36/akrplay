@@ -19,13 +19,10 @@ import androidx.compose.ui.graphics.vector.PathParser
 import kotlin.math.PI
 import kotlin.math.sin
 
-// Vector king and queen. Units: x is measured from the centre of a 720-unit square, y from its top.
+// Vector chess pieces. Units: x is measured from the centre of a 720-unit square, y from its top.
 private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
 
-private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 200 L40 347 L108 224 L101 355 L196 278 L142 434 Q0 410 -142 434 Z")
-private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
-private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
-private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
+// shared base
 private val Waist = path("M-130 460 Q-108 522 -141 576 L-168 605 L-168 622 L168 622 L168 605 L141 576 Q108 522 130 460 Z")
 private val Collar = path("M-146 431 Q0 409 146 431 Q157 438 157 450 Q156 462 148 469 Q0 449 -148 469 Q-156 462 -157 450 Q-157 438 -146 431 Z")
 private val Foot = path("M-168 621 Q0 643 168 621 Q190 626 189 645 Q189 660 180 664 Q150 677 0 677 Q-150 677 -180 664 Q-189 660 -189 645 Q-190 626 -168 621 Z")
@@ -35,6 +32,22 @@ private val TrimCollar = path("M-140 449 Q0 427 140 449")
 private val TrimBase = path("M-134 601 Q0 620 134 601")
 private val TrimFoot = path("M-160 642 Q0 662 160 642")
 
+// tops
+private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 200 L40 347 L108 224 L101 355 L196 278 L142 434 Q0 410 -142 434 Z")
+private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
+private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
+private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
+private val Tower = path("M-165 225 H-102 V272 H-42 V225 H42 V272 H102 V225 H165 V345 L128 434 H-128 L-165 345 Z")
+private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
+private val MitreSlit = path("M38 262 L-22 345")
+private val Horse = path("M-118 440 C-122 385 -75 355 -35 325 C-75 335 -105 350 -135 385 C-165 415 -215 385 -195 345 L-115 228 C-95 200 -75 192 -55 186 L-40 115 L5 172 L48 122 L62 188 C145 225 185 330 140 440 Z")
+private val Mane = path("M45 215 C105 260 125 335 108 405")
+
+// pawn
+private val PawnBody = path("M-75 410 Q-70 520 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q70 520 75 410 Z")
+private val PawnCollar = path("M-112 380 Q0 362 112 380 Q128 398 112 418 Q0 400 -112 418 Q-128 398 -112 380 Z")
+private val PawnShine = path("M-48 280 Q-35 245 0 240")
+
 private val Pearls = listOf(Offset(-204f, 254f), Offset(-112f, 200f), Offset(0f, 176f), Offset(108f, 198f), Offset(204f, 250f))
 
 private val Gem = path("M0 472 L48 530 L0 588 L-48 530 Z")
@@ -43,8 +56,6 @@ private val FacetTopRight = path("M0 472 L48 530 L0 530 Z")
 private val FacetLowLeft = path("M0 588 L-48 530 L0 530 Z")
 private val FacetLowRight = path("M0 588 L48 530 L0 530 Z")
 
-fun isRoyal(p: Char): Boolean = p.uppercaseChar() == 'K' || p.uppercaseChar() == 'Q'
-
 private fun line(w: Float) = Stroke(width = w, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 private fun DrawScope.shape(p: Path, fill: Color, edge: Color) {
@@ -52,20 +63,27 @@ private fun DrawScope.shape(p: Path, fill: Color, edge: Color) {
     drawPath(p, edge, style = line(9f))
 }
 
-// shine: 0..1 while the light sweeps across the gem, negative when it is resting.
-internal fun DrawScope.drawRoyal(
+private fun DrawScope.ball(c: Offset, r: Float, fill: Color, edge: Color) {
+    drawCircle(fill, r, c)
+    drawCircle(edge, r, c, style = Stroke(9f))
+}
+
+// p is a FEN letter (uppercase = white). shine: 0..1 while the light sweeps across the gem, negative when it is resting.
+internal fun DrawScope.drawChessPiece(
     p: Char,
     cx: Float,
     cy: Float,
     s: Float,
     fill: Color,
     edge: Color,
-    alpha: Float,
+    alpha: Float = 1f,
     shine: Float = -1f,
 ) {
     val white = p.isUpperCase()
-    val queen = p.uppercaseChar() == 'Q'
+    val kind = p.uppercaseChar()
     val k = s / 720f * 0.94f
+    // inner lines and highlights: the outline colour on white, lighter shades of the body on black
+    val mark = if (white) edge else lerp(fill, Color.White, 0.45f)
     withTransform({
         translate(cx, cy)
         scale(k, k, Offset.Zero)
@@ -80,40 +98,80 @@ internal fun DrawScope.drawRoyal(
         // soft drop shadow
         withTransform({ translate(0f, 18f) }) {
             val sh = Color.Black.copy(alpha = 0.18f)
-            val parts = if (queen) listOf(Crown, Waist, Collar, Foot) else listOf(Cross, Head, Waist, Collar, Foot)
+            val parts = when (kind) {
+                'K' -> listOf(Cross, Head, Waist, Collar, Foot)
+                'Q' -> listOf(Crown, Waist, Collar, Foot)
+                'R' -> listOf(Tower, Waist, Collar, Foot)
+                'B' -> listOf(Mitre, Waist, Collar, Foot)
+                'N' -> listOf(Horse, Waist, Collar, Foot)
+                else -> listOf(PawnBody, PawnCollar, Foot)
+            }
             for (part in parts) drawPath(part, sh)
-            if (queen) for (c in Pearls) drawCircle(sh, 30f, c)
+            if (kind == 'Q') for (c in Pearls) drawCircle(sh, 30f, c)
+            if (kind == 'P') drawCircle(sh, 82f, Offset(0f, 295f))
         }
 
-        if (queen) {
-            shape(Crown, fill, edge)
-            for (c in Pearls) {
-                drawCircle(fill, 26f, c)
-                drawCircle(edge, 26f, c, style = Stroke(9f))
-                if (!white) {
-                    drawArc(
-                        lerp(fill, Color.White, 0.5f), 180f, 90f, false,
-                        topLeft = c - Offset(14f, 14f), size = Size(28f, 28f), style = line(8f),
-                    )
+        when (kind) {
+            'K' -> {
+                shape(Cross, fill, edge)
+                shape(Neck, fill, edge)
+                shape(Head, fill, edge)
+            }
+            'Q' -> {
+                shape(Crown, fill, edge)
+                for (c in Pearls) {
+                    ball(c, 26f, fill, edge)
+                    if (!white) {
+                        drawArc(
+                            mark, 180f, 90f, false,
+                            topLeft = c - Offset(14f, 14f), size = Size(28f, 28f), style = line(8f),
+                        )
+                    }
                 }
             }
-        } else {
-            shape(Cross, fill, edge)
-            shape(Neck, fill, edge)
-            shape(Head, fill, edge)
+            'R' -> shape(Tower, fill, edge)
+            'B' -> {
+                ball(Offset(0f, 178f), 30f, fill, edge)
+                shape(Mitre, fill, edge)
+                drawPath(MitreSlit, mark, style = line(12f))
+            }
+            'N' -> {
+                shape(Horse, fill, edge)
+                drawCircle(if (white) edge else lerp(fill, Color.White, 0.75f), 15f, Offset(-62f, 260f))
+                drawPath(Mane, mark, style = line(8f))
+            }
+            else -> {
+                ball(Offset(0f, 295f), 82f, fill, edge)
+                shape(PawnBody, fill, edge)
+                shape(PawnCollar, fill, edge)
+                if (!white) drawPath(PawnShine, mark, style = line(9f))
+            }
         }
-        shape(Waist, fill, edge)
-        drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
-        drawPath(LineLow, if (white) edge else lerp(fill, Color.White, 0.45f), style = line(8f))
-        shape(Collar, fill, edge)
+
+        if (kind != 'P') {
+            shape(Waist, fill, edge)
+            drawPath(LineTop, if (white) edge else lerp(fill, Color.White, 0.75f), style = line(8f))
+            drawPath(LineLow, mark, style = line(8f))
+            shape(Collar, fill, edge)
+        }
         shape(Foot, fill, edge)
         if (!white) {
-            val trim = lerp(fill, Color.White, 0.45f)
-            drawPath(TrimCollar, trim, style = line(9f))
-            drawPath(TrimBase, trim, style = line(9f))
-            drawPath(TrimFoot, trim, style = line(9f))
+            if (kind != 'P') {
+                drawPath(TrimCollar, mark, style = line(9f))
+                drawPath(TrimBase, mark, style = line(9f))
+            }
+            drawPath(TrimFoot, mark, style = line(9f))
         }
-        drawGem(white, edge, shine)
+
+        if (kind == 'P') {
+            // the pawn carries a smaller stone
+            withTransform({
+                translate(0f, 8f)
+                scale(0.8f, 0.8f, Offset(0f, 530f))
+            }) { drawGem(white, edge, shine) }
+        } else {
+            drawGem(white, edge, shine)
+        }
 
         if (layered) drawContext.canvas.restore()
     }
