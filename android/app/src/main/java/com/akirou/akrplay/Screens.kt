@@ -516,7 +516,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
 
     val pr = promo
     if (pr != null) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { promo = null },
             containerColor = pal.bg,
             title = { Text("Promote to", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -527,14 +527,13 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     send(pr + c)
                 }
             },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { promo = null }) { Text("Cancel", color = pal.dim) } },
+            dismissButton = { DialogCancel { promo = null } },
         )
     }
 
     val cf = confirm
     if (cf != null) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { confirm = null },
             containerColor = pal.bg,
             title = { Text(if (cf == "resign") "Resign this game?" else "Delete this game?", color = pal.fg, fontWeight = FontWeight.Bold) },
@@ -558,7 +557,7 @@ fun GameScreen(id: String, onBack: () -> Unit) {
                     }
                 })
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel", color = pal.dim) } },
+            dismissButton = { DialogCancel { confirm = null } },
         )
     }
 }
