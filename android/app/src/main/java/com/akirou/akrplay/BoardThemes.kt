@@ -39,12 +39,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -386,10 +380,8 @@ fun ThemedFrame(
 }
 
 // Small board used in the Appearance picker.
-@OptIn(ExperimentalTextApi::class)
 @Composable
 fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
-    val m = rememberTextMeasurer()
     Canvas(modifier.aspectRatio(1f)) {
         val n = 5
         val s = size.width / n
@@ -405,27 +397,11 @@ fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
             size = size,
         )
         fun pc(ch: Char, c: Int, r: Int) {
-            if (isRoyal(ch)) {
-                val white = ch.isUpperCase()
-                val edge = if (white) t.whiteEdge
-                else if (t.blackEdge != Color.Unspecified) t.blackEdge
-                else lerp(t.blackInk, Color.Black, 0.6f)
-                drawRoyal(ch, c * s + s / 2f, r * s + s / 2f, s, if (white) t.whiteFill else t.blackInk, edge, 1f)
-                return
-            }
-            val tr = m.measure(AnnotatedString(glyph(ch)), TextStyle(fontSize = (s * 0.8f).toSp()))
-            val tl = Offset(c * s + s / 2f - tr.size.width / 2f, r * s + s / 2f - tr.size.height / 2f)
-            drawText(tr, color = Color.Black.copy(alpha = 0.22f), topLeft = tl + Offset(0f, s * 0.035f))
-            if (ch.isUpperCase()) {
-                val o = s * 0.032f
-                for (k in 0 until 8) {
-                    val ang = k * (PI / 4).toFloat()
-                    drawText(tr, color = t.whiteEdge, topLeft = tl + Offset(cos(ang) * o, sin(ang) * o))
-                }
-                drawText(tr, color = t.whiteFill, topLeft = tl)
-            } else {
-                drawText(tr, color = t.blackInk, topLeft = tl)
-            }
+            val white = ch.isUpperCase()
+            val edge = if (white) t.whiteEdge
+            else if (t.blackEdge != Color.Unspecified) t.blackEdge
+            else lerp(t.blackInk, Color.Black, 0.6f)
+            drawChessPiece(ch, c * s + s / 2f, r * s + s / 2f, s, if (white) t.whiteFill else t.blackInk, edge)
         }
         pc('k', 3, 0)
         pc('p', 3, 2)
