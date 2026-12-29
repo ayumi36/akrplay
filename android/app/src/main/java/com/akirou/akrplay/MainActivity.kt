@@ -64,6 +64,7 @@ fun Root() {
     var tttOpen by remember { mutableStateOf(false) }
     var createOpen by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(false) }
     var games by remember { mutableStateOf<List<GameSummary>?>(Api.cachedList()) }
     var feedError by remember { mutableStateOf<String?>(null) }
     var user by remember { mutableStateOf(AuthRepo.auth.currentUser) }
@@ -76,6 +77,7 @@ fun Root() {
                 tttOpen = false
                 createOpen = false
                 appearance = false
+                settings = false
                 tab = 0
                 games = null
             }
@@ -134,7 +136,7 @@ fun Root() {
 
     // The game screen paints its own backdrop under the system bars and pads itself.
     // The Profile tab paints its own backdrop edge to edge (hero under the status bar), so the root adds no padding for it.
-    val profileTab = openId == null && !appearance && !createOpen && !tttOpen && !chessOpen && tab >= 2
+    val profileTab = openId == null && !appearance && !settings && !createOpen && !tttOpen && !chessOpen && tab >= 2
     val barsPad = when {
         openId != null || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
@@ -150,6 +152,14 @@ fun Root() {
             appearance -> {
                 BackHandler { appearance = false }
                 AppearanceScreen(onBack = { appearance = false })
+            }
+            settings -> {
+                BackHandler { settings = false }
+                SettingsScreen(
+                    onBack = { settings = false },
+                    onAppearance = { appearance = true },
+                    onSignOut = { AuthRepo.signOut() },
+                )
             }
             createOpen -> {
                 BackHandler { createOpen = false }
@@ -185,7 +195,7 @@ fun Root() {
                 when (tab) {
                     0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true })
                     1 -> HistoryScreen(games, onOpen = { openId = it })
-                    else -> ProfileScreen(games, onAppearance = { appearance = true }, onDisconnect = { AuthRepo.signOut() })
+                    else -> ProfileScreen(games, onSettings = { settings = true })
                 }
                 PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).then(if (profileTab) Modifier.navigationBarsPadding() else Modifier).padding(bottom = 20.dp))
             }
