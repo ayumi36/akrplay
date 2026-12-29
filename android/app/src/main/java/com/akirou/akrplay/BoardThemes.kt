@@ -405,6 +405,14 @@ fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
             size = size,
         )
         fun pc(ch: Char, c: Int, r: Int) {
+            if (isRoyal(ch)) {
+                val white = ch.isUpperCase()
+                val edge = if (white) t.whiteEdge
+                else if (t.blackEdge != Color.Unspecified) t.blackEdge
+                else lerp(t.blackInk, Color.Black, 0.6f)
+                drawRoyal(ch, c * s + s / 2f, r * s + s / 2f, s, if (white) t.whiteFill else t.blackInk, edge, 1f)
+                return
+            }
             val tr = m.measure(AnnotatedString(glyph(ch)), TextStyle(fontSize = (s * 0.8f).toSp()))
             val tl = Offset(c * s + s / 2f - tr.size.width / 2f, r * s + s / 2f - tr.size.height / 2f)
             drawText(tr, color = Color.Black.copy(alpha = 0.22f), topLeft = tl + Offset(0f, s * 0.035f))
