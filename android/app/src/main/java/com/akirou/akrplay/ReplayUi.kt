@@ -97,7 +97,6 @@ fun ReplayPlayerHead(p: ReplayPlayer, white: Boolean, accuracy: String, modifier
 @Composable
 fun PlayerStrip(p: ReplayPlayer, white: Boolean, fen: String) {
     val pal = LocalPal.current
-    val measurer = rememberTextMeasurer()
     val placed = fen.substringBefore(' ')
     // the opponent's pieces that are gone from the board (promotions never push a count below zero)
     val taken = buildList {
@@ -134,7 +133,7 @@ fun PlayerStrip(p: ReplayPlayer, white: Boolean, fen: String) {
             ) {
                 val s = 18.dp.toPx()
                 taken.forEachIndexed { i, c ->
-                    drawPiece(measurer, c, s / 2f + i * step.dp.toPx(), size.height / 2f, s, Color.Black, 1f, 1f, 0f)
+                    drawPiece(c, s / 2f + i * step.dp.toPx(), size.height / 2f, s, 1f, 1f, 0f)
                 }
             }
         }
