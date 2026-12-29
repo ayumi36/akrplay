@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -177,15 +176,13 @@ internal fun DrawScope.drawPiece(
     val th = Store.boardTheme
     val white = p.isUpperCase()
     val fill = if (white) th.whiteFill else th.blackInk
-    val edge = if (white) th.whiteEdge
-    else if (th.blackEdge != Color.Unspecified) th.blackEdge
-    else lerp(th.blackInk, Color.Black, 0.6f)
+    val edge = if (white) th.whiteEdge else th.blackEdge
     val c = Offset(cx, cy)
     withTransform({
         scale(sc, sc, c)
         rotate(rot, c)
     }) {
-        drawChessPiece(p, cx, cy, s, fill, edge, alpha, shine)
+        drawSetPiece(p, cx, cy, s, fill, edge, alpha, shine)
     }
 }
 
@@ -213,8 +210,9 @@ fun ChessBoard(
     val measurer = rememberTextMeasurer(cacheSize = 32)
     // the gems catch the light now and then; the board only redraws while the sweep runs
     val shine = remember { Animatable(-1f) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(Store.pieceSet) {
+        shine.snapTo(-1f)
+        while (Store.pieceSet == PieceSets.GEM) {
             delay(2200)
             shine.snapTo(0f)
             shine.animateTo(1f, tween(900, easing = LinearEasing))
