@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -41,11 +40,25 @@ internal fun DrawScope.drawSetPiece(
     shine: Float = -1f,
     set: String = Store.pieceSet,
 ) {
-    if (set == PieceSets.GEM) {
+    // the gem set's knight is the classic knight exactly, with a coloured eye and no base
+    if (set == PieceSets.GEM && p.uppercaseChar() != 'N') {
         val rim = if (edge != Color.Unspecified) edge else lerp(fill, Color.Black, 0.6f)
         drawChessPiece(p, cx, cy, s, fill, rim, alpha, shine)
     } else {
         drawClassicPiece(p, cx, cy, s, fill, edge, alpha)
+        if (set == PieceSets.GEM) drawKnightEye(p.isUpperCase(), cx, cy, s, alpha)
+    }
+}
+
+// sits over the eye of the knight glyph: blue for white, purple for black
+private fun DrawScope.drawKnightEye(white: Boolean, cx: Float, cy: Float, s: Float, alpha: Float) {
+    val c = Offset(cx - s * 0.102f, cy - s * 0.138f)
+    val size = Size(s * 0.08f, s * 0.042f)
+    rotate(-12f, c) {
+        drawOval(
+            if (white) Color(0xFF2F95E8) else Color(0xFF8B45F0),
+            c - Offset(size.width / 2f, size.height / 2f), size, alpha = alpha,
+        )
     }
 }
 
@@ -104,24 +117,6 @@ private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165
 private val TowerLine = path("M-122 330 H122")
 private val Mitre = path("M0 205 C75 250 150 312 132 378 C125 408 108 425 100 440 H-100 C-108 425 -125 408 -132 378 C-150 312 -75 250 0 205 Z")
 private val MitreSlit = path("M38 262 L-22 345")
-// the classic set's own knight glyph, cut above its base: top at 148 like the rook and bishop
-private val Horse: Path by lazy {
-    val glyph = android.graphics.Path()
-    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 1000f }
-        .getTextPath("\u265E", 0, 1, 0f, 0f, glyph)
-    val box = android.graphics.RectF()
-    glyph.computeBounds(box, true)
-    // the lowest part of the glyph is its own base
-    val k = (440f - 148f) / (box.height() * 0.82f)
-    glyph.transform(android.graphics.Matrix().apply {
-        setTranslate(-box.centerX(), -box.top)
-        postScale(k, k)
-        postTranslate(0f, 148f)
-    })
-    val keep = android.graphics.Path().apply { addRect(-260f, 0f, 260f, 440f, android.graphics.Path.Direction.CW) }
-    glyph.op(keep, android.graphics.Path.Op.INTERSECT)
-    glyph.asComposePath()
-}
 
 // pawn
 private val PawnBody = path("M-75 385 Q-66 515 -141 590 L-168 610 L-168 622 L168 622 L168 610 L141 590 Q66 515 75 385 Z")
@@ -184,7 +179,6 @@ internal fun DrawScope.drawChessPiece(
                 'Q' -> listOf(Crown, Waist, Collar, Foot)
                 'R' -> listOf(Tower, Foot)
                 'B' -> listOf(Mitre, Waist, Collar, Foot)
-                'N' -> listOf(Horse, Waist, Collar, Foot)
                 else -> listOf(PawnBody, PawnCollar, Foot)
             }
             for (part in parts) drawPath(part, sh)
@@ -219,7 +213,6 @@ internal fun DrawScope.drawChessPiece(
                 shape(Mitre, fill, edge)
                 drawPath(MitreSlit, mark, style = line(12f))
             }
-            'N' -> shape(Horse, fill, edge)
             else -> {
                 ball(Offset(0f, 270f), 82f, fill, edge)
                 shape(PawnBody, fill, edge)
