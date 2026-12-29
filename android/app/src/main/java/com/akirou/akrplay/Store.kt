@@ -28,6 +28,8 @@ object Store {
         private set
     var boardKey by mutableStateOf("glass")
         private set
+    var pieceSet by mutableStateOf(PieceSets.CLASSIC)
+        private set
     val boardTheme: BoardTheme
         get() = BoardThemes.get(boardKey)
 
@@ -43,6 +45,7 @@ object Store {
         playerName = sp.getString("name", "") ?: ""
         sound = sp.getBoolean("sound", true)
         boardKey = sp.getString("board", "glass") ?: "glass"
+        pieceSet = sp.getString("pieces", PieceSets.CLASSIC) ?: PieceSets.CLASSIC
         dpVersion = if (dpFile.exists()) 1 else 0
     }
 
@@ -59,6 +62,11 @@ object Store {
     fun changeSound(v: Boolean) {
         sound = v
         sp.edit().putBoolean("sound", v).apply()
+    }
+
+    fun changePieceSet(v: String) {
+        pieceSet = v
+        sp.edit().putString("pieces", v).apply()
     }
 
     fun changeBoard(v: String) {
