@@ -38,8 +38,9 @@ internal fun DrawScope.drawSetPiece(
     edge: Color,
     alpha: Float = 1f,
     shine: Float = -1f,
+    set: String = Store.pieceSet,
 ) {
-    if (Store.pieceSet == PieceSets.GEM) {
+    if (set == PieceSets.GEM) {
         val rim = if (edge != Color.Unspecified) edge else lerp(fill, Color.Black, 0.6f)
         drawChessPiece(p, cx, cy, s, fill, rim, alpha, shine)
     } else {
