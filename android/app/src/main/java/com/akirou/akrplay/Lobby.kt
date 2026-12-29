@@ -43,12 +43,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -174,7 +172,6 @@ private fun MiniBoard(modifier: Modifier) {
     Box(modifier.softShadow(14.dp, frame).clip(frame).background(ArtMid).padding(3.dp)) {
         BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))) {
             val cell = maxWidth / 8
-            val fs = (cell * 0.82f).fit()
             Column {
                 rows.forEachIndexed { r, row ->
                     Row {
@@ -185,12 +182,13 @@ private fun MiniBoard(modifier: Modifier) {
                             ) {
                                 if (p != ' ') {
                                     val white = p.isUpperCase()
-                                    Text(
-                                        glyph(p),
-                                        fontSize = fs,
-                                        color = if (white) Color.White else Color(0xFF1B1530),
-                                        style = if (white) TextStyle(shadow = Shadow(color = ArtInk, blurRadius = 4f)) else TextStyle.Default,
-                                    )
+                                    Canvas(Modifier.fillMaxSize()) {
+                                        drawChessPiece(
+                                            p, size.width / 2f, size.height / 2f, size.width,
+                                            if (white) Color.White else Color(0xFF1B1530),
+                                            if (white) ArtInk else Color(0xFF07050F),
+                                        )
+                                    }
                                 }
                             }
                         }
