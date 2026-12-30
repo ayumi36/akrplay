@@ -99,12 +99,12 @@ private val Crown = path("M-142 434 L-196 280 L-100 355 L-112 226 L-40 347 L0 20
 private val Cross = path("M-26 92 H26 V130 H73 V178 H26 V250 H-26 V178 H-73 V130 H-26 Z")
 private val Neck = path("M0 208 L54 270 L0 350 L-54 270 Z")
 private val Head = path("M0 380 C0 312 45 243 123 243 C180 243 210 285 210 332 C210 373 185 402 150 434 Q0 408 -150 434 C-185 402 -210 373 -210 332 C-210 285 -180 243 -123 243 C-45 243 0 312 0 380 Z")
-private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 118 330 C92 450 96 545 158 612 L166 634 H-166 L-158 612 C-96 545 -92 450 -118 330 Q-162 318 -165 285 Z")
+private val Tower = path("M-165 150 H-102 V200 H-42 V150 H42 V200 H102 V150 H165 V285 Q162 318 104 330 L150 612 L166 634 H-166 L-150 612 L-104 330 Q-162 318 -165 285 Z")
 // the single line between the rook's head and its body
-private val TowerLine = path("M-118 330 H118")
+private val TowerLine = path("M-104 330 H104")
 // two curved stripes across the body, level with the other pieces' stripes
-private val TowerStripeTop = path("M-101 523 Q0 505 101 523")
-private val TowerStripeLow = path("M-122 576 Q0 556 122 576")
+private val TowerStripeTop = path("M-135 523 Q0 505 135 523")
+private val TowerStripeLow = path("M-144 576 Q0 556 144 576")
 // slim mitre with a notch cut into its right side
 private val Mitre = path("M0 182 C25 200 45 218 60 236 L2 318 L26 336 L88 270 C101 295 108 318 108 340 C108 372 93 390 80 400 H-80 C-93 390 -108 372 -108 340 C-108 285 -62 225 0 182 Z")
 // flared waist with a slim collar, like a tall pawn
