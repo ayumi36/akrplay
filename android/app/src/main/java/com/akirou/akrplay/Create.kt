@@ -9,7 +9,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -353,6 +357,41 @@ private fun SeatFrame(
     }
 }
 
+// White / Black / Random as one full-width control with a pill that slides to the choice.
+@Composable
+private fun SidePicker(selected: String, onPick: (String) -> Unit) {
+    val pal = LocalPal.current
+    val sides = listOf("w" to "White", "b" to "Black", "r" to "Random")
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(CircleShape).background(pal.fg.copy(alpha = 0.09f)).padding(4.dp)) {
+        val unit = maxWidth / 3
+        val index = sides.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+        val x by animateDpAsState(unit * index, spring(dampingRatio = 0.8f, stiffness = 420f), label = "side")
+        Box(Modifier.offset(x = x).width(unit).height(42.dp).clip(CircleShape).background(Lavender))
+        Row(Modifier.fillMaxWidth()) {
+            sides.forEach { (key, label) ->
+                val color = if (key == selected) Color.White else pal.fg
+                Row(
+                    Modifier.width(unit).height(42.dp).clip(CircleShape).rippleClick { onPick(key) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (key == "r") {
+                        AkIcon("swap", color, 16.dp)
+                    } else {
+                        Box(
+                            Modifier.size(14.dp).clip(CircleShape)
+                                .background(if (key == "w") Color.White else Color.Black)
+                                .border(1.dp, Color.Gray, CircleShape),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
 // ---------- Create page ----------
 
 @Composable
@@ -509,24 +548,19 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "\u2039",
-                    color = pal.fg,
-                    fontSize = 34.sp,
-                    modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 14.dp),
-                )
+                Box(Modifier.size(40.dp).clip(CircleShape).rippleClick(onClick = onBack), contentAlignment = Alignment.Center) {
+                    AkIcon("back", pal.fg, 24.dp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text("Chess", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }
-            Text(
-                "Chess",
-                color = pal.fg,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(pal.fg.copy(alpha = 0.05f)).padding(vertical = 22.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Top,
+            ) {
                 // You (or your AI, when you picked a token for your own side)
                 Box {
                     val meClick: (() -> Unit)? = if (!pvp && !busy && g?.over != true) ({ meMenu = true }) else null
@@ -544,6 +578,8 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     ) {
                         if (meAi.isNotBlank()) AiAvatar(meAi, 84.dp) else HumanAvatar(Store.playerName, 84.dp)
                     }
+                    // the menu is anchored on the avatar itself, so it grows out of it
+                    Box(Modifier.align(Alignment.TopCenter).offset(y = 58.dp)) {
                     CardMenu(expanded = meMenu, onDismiss = { meMenu = false }) {
                         DropdownMenuItem(
                             text = { MenuLabel("Token (AI plays for you)") },
@@ -552,6 +588,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                                 picker = "me"
                             },
                         )
+                    }
                     }
                 }
 
@@ -589,6 +626,8 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             else -> AiAvatar(oppAi, 84.dp)
                         }
                     }
+                    // anchored on the + so the menu grows out of it
+                    Box(Modifier.align(Alignment.TopCenter).offset(y = 58.dp)) {
                     CardMenu(expanded = oppMenu, onDismiss = { oppMenu = false }) {
                         DropdownMenuItem(
                             text = { MenuLabel("Code (Human)") },
@@ -614,6 +653,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             )
                         }
                     }
+                    }
                 }
             }
             Spacer(Modifier.height(28.dp))
@@ -621,19 +661,17 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             if (g == null) {
                 Text("You play", color = pal.dim, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("White", sideSel == "w") { sideSel = "w" }
-                    Chip("Black", sideSel == "b") { sideSel = "b" }
-                    Chip("Random", sideSel == "r") { sideSel = "r" }
-                }
+                SidePicker(sideSel) { sideSel = it }
                 Spacer(Modifier.height(14.dp))
                 Field(gname, { gname = it.take(30) }, "Game name (optional)", Modifier.fillMaxWidth())
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    "Tap the + frame to pick your opponent: a friend with a Code, or an AI with a Token.",
-                    color = pal.dim,
-                    fontSize = 13.sp,
-                )
+                Spacer(Modifier.height(22.dp))
+                Text("Choose opponent", color = pal.dim, fontSize = 14.sp)
+                Spacer(Modifier.height(8.dp))
+                FlatRow("person", "Friend", { if (!busy) chooseCode() }, sub = "Invite with a room code", shape = groupShape(last = false))
+                Spacer(Modifier.height(GroupGap))
+                FlatRow("monitor", "AI", { if (!busy) picker = "opp" }, sub = "Play an AI with a token", shape = groupShape(first = false, last = false))
+                Spacer(Modifier.height(GroupGap))
+                FlatRow("knight", "Stockfish", { if (!busy) sfPick = true }, sub = "Offline engine, level 1 to 20", shape = groupShape(first = false))
             } else {
                 if (pvp) RoomCodeCard(g.id)
                 tokens.forEach { (side, tok) ->
