@@ -64,7 +64,7 @@ private val PieceChoices = listOf(
 @Composable
 private fun PickerTabs(selected: Int, onPick: (Int) -> Unit) {
     val pal = LocalPal.current
-    val tabs = listOf("grid" to "Board", "knight" to "Pieces")
+    val tabs = listOf("grid" to "Board", "chessset" to "Pieces")
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(CircleShape).background(pal.fg.copy(alpha = 0.09f)).padding(4.dp),
     ) {
