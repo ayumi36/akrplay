@@ -100,6 +100,15 @@ fun RingAvatar(side: Dp, modifier: Modifier = Modifier) {
     }
 }
 
+// A tap with a ripple that follows the theme (white on dark, black on light). Clip first for rounded corners.
+@Composable
+fun Modifier.rippleClick(enabled: Boolean = true, onClick: () -> Unit): Modifier = clickable(
+    interactionSource = remember { MutableInteractionSource() },
+    indication = androidx.compose.material3.ripple(color = LocalPal.current.fg),
+    enabled = enabled,
+    onClick = onClick,
+)
+
 // A settings row on a card surface: bare icon, title, optional sub text, something on the right.
 @Composable
 fun FlatRow(
@@ -112,19 +121,12 @@ fun FlatRow(
     trailing: @Composable () -> Unit = {},
 ) {
     val pal = LocalPal.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "press")
     Row(
         Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
             .clip(shape)
             .background(pal.fg.copy(alpha = 0.09f))
-            .clickable(interactionSource = source, indication = null, onClick = onClick)
+            .rippleClick(onClick = onClick)
             .heightIn(min = 66.dp)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -197,7 +199,7 @@ fun FlatDropdown(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .noRipple {
+                                    .rippleClick {
                                         onSelect(o.key)
                                         open = false
                                     }
@@ -226,7 +228,7 @@ fun MenuRow(icon: String, label: String, onClick: () -> Unit, danger: Boolean = 
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 1.dp)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick)
+            .rippleClick(enabled = enabled, onClick = onClick)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .padding(start = 14.dp, end = 28.dp, top = 13.dp, bottom = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
