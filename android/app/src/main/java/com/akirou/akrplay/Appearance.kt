@@ -192,15 +192,17 @@ fun AppearanceScreen(onBack: () -> Unit) {
     val themeKey = if (Store.themeMode == "light" || Store.themeMode == "dark") Store.themeMode else "system"
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        // The header stays outside the scrolling area and draws on its own layer
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).graphicsLayer {}, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).rippleClick(onClick = onBack), contentAlignment = Alignment.Center) {
                 AkIcon("back", pal.fg, 24.dp)
             }
             Spacer(Modifier.width(6.dp))
-            Text("Appearance", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Appearance", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
 
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(18.dp))
         Column(Modifier.appear(0)) {
             FlatDropdown(
@@ -244,5 +246,6 @@ fun AppearanceScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(40.dp))
+        }
     }
 }
