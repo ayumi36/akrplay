@@ -125,8 +125,8 @@ fun MatchCardFrame(
     tone: Color?,
     live: Boolean,
     onClick: () -> Unit,
-    players: @Composable RowScope.() -> Unit,
     shape: androidx.compose.ui.graphics.Shape = groupShape(),
+    players: @Composable RowScope.() -> Unit,
 ) {
     val pal = LocalPal.current
     val accent = tone ?: Lavender
