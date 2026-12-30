@@ -442,25 +442,16 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
     var confirmOut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).glass(CircleShape).noRipple(onBack), contentAlignment = Alignment.Center) {
-                    AkIcon("back", pal.fg, 22.dp)
+                Box(Modifier.size(40.dp).noRipple(onBack), contentAlignment = Alignment.CenterStart) {
+                    AkIcon("back", pal.fg, 24.dp)
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(6.dp))
                 Text("Settings", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(20.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(Lavender.copy(alpha = 0.28f), Lavender.copy(alpha = 0.06f))))
-                    .border(1.dp, Lavender.copy(alpha = 0.3f), RoundedCornerShape(24.dp))
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HumanAvatar(Store.playerName, 60.dp, circle = true)
-                Spacer(Modifier.width(14.dp))
-                Column {
+            Spacer(Modifier.height(26.dp))
+            Column(Modifier.fillMaxWidth().appear(0), horizontalAlignment = Alignment.CenterHorizontally) {
+                HumanAvatar(Store.playerName, 88.dp, circle = true)
+                Spacer(Modifier.height(12.dp))
                     Text(
                         Store.playerName.ifBlank { "You" },
                         color = pal.fg,
@@ -470,12 +461,13 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(AuthRepo.auth.currentUser?.email.orEmpty(), color = pal.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
-            Spacer(Modifier.height(16.dp))
-            Group {
-                Line("palette", "Appearance", pal.fg, onAppearance, "Theme, accent color, board") { AkIcon("chevron", pal.dim, 18.dp) }
-                Line("sound", "Sound", pal.fg, { Store.changeSound(!Store.sound) }, if (Store.sound) "Game sounds on" else "Muted") {
+            Spacer(Modifier.height(28.dp))
+            Column(Modifier.appear(1)) {
+                FlatDivider()
+                FlatRow("palette", "Appearance", onAppearance, "Theme, accent color, board") { AkIcon("chevron", pal.dim, 16.dp) }
+                FlatDivider()
+                FlatRow("sound", "Sound", { Store.changeSound(!Store.sound) }, if (Store.sound) "Game sounds on" else "Muted") {
                     Switch(
                         checked = Store.sound,
                         onCheckedChange = { Store.changeSound(it) },
@@ -489,10 +481,11 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
                         ),
                     )
                 }
+                FlatDivider()
             }
-            Spacer(Modifier.height(12.dp))
-            Group {
-                Line("logout", "Sign out", LostRed, { confirmOut = true })
+            Column(Modifier.appear(2)) {
+                FlatRow("logout", "Sign out", { confirmOut = true }, color = LostRed)
+                FlatDivider()
             }
             Text(
                 "AKR Play 1.1",
@@ -515,41 +508,6 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
             },
             dismissButton = { DialogCancel { confirmOut = false } },
         )
-    }
-}
-
-@Composable
-private fun Group(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(vertical = 4.dp), content = content)
-}
-
-@Composable
-private fun Line(
-    icon: String,
-    title: String,
-    color: Color,
-    onClick: () -> Unit,
-    sub: String = "",
-    trailing: @Composable () -> Unit = {},
-) {
-    val pal = LocalPal.current
-    val tint = if (color == LostRed) LostRed else Lavender
-    Row(
-        Modifier.fillMaxWidth().noRipple(onClick).height(66.dp).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(tint.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            AkIcon(icon, tint, 20.dp)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = color, fontSize = 16.sp)
-            if (sub.isNotEmpty()) Text(sub, color = pal.dim, fontSize = 12.sp, maxLines = 1)
-        }
-        trailing()
     }
 }
 
