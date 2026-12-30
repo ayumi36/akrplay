@@ -2,6 +2,17 @@ package com.akirou.akrplay
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -59,13 +70,36 @@ fun Modifier.appear(index: Int): Modifier {
     }
 }
 
-@Composable
-fun FlatDivider() {
-    val pal = LocalPal.current
-    Box(Modifier.fillMaxWidth().height(1.dp).background(pal.line))
+// Rows stacked with a small gap read as one card: big corners outside, small corners where they meet.
+val GroupGap = 3.dp
+
+fun groupShape(first: Boolean = true, last: Boolean = true): Shape {
+    val top = if (first) 22.dp else 5.dp
+    val bottom = if (last) 22.dp else 5.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-// A plain settings row: bare icon, title, optional sub text, something on the right. No card.
+// An avatar inside a slowly turning gradient ring with a soft glow.
+@Composable
+fun RingAvatar(side: Dp, modifier: Modifier = Modifier) {
+    val turn by rememberInfiniteTransition(label = "ring").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(7000, easing = LinearEasing)), label = "turn",
+    )
+    val a = Lavender
+    val colors = listOf(a, lerp(a, Color.White, 0.75f), a, lerp(a, Color(0xFFFF7EB3), 0.8f), a)
+    Box(modifier.size(side), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = turn }) {
+            val brush = Brush.sweepGradient(colors)
+            val line = 3.dp.toPx()
+            val r = size.minDimension / 2f - line
+            drawCircle(brush, r, alpha = 0.22f, style = Stroke(line * 2f))
+            drawCircle(brush, r, style = Stroke(line))
+        }
+        HumanAvatar(Store.playerName, side - 16.dp, circle = true)
+    }
+}
+
+// A settings row on a card surface: bare icon, title, optional sub text, something on the right.
 @Composable
 fun FlatRow(
     icon: String,
@@ -73,6 +107,7 @@ fun FlatRow(
     onClick: () -> Unit,
     sub: String = "",
     color: Color = LocalPal.current.fg,
+    shape: Shape = groupShape(),
     trailing: @Composable () -> Unit = {},
 ) {
     val pal = LocalPal.current
@@ -86,9 +121,11 @@ fun FlatRow(
                 scaleX = scale
                 scaleY = scale
             }
+            .clip(shape)
+            .background(pal.fg.copy(alpha = 0.09f))
             .clickable(interactionSource = source, indication = null, onClick = onClick)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .heightIn(min = 66.dp)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AkIcon(icon, pal.fg, 23.dp)
@@ -114,6 +151,7 @@ fun FlatDropdown(
     title: String,
     selected: String,
     options: List<DropOption>,
+    shape: Shape = groupShape(),
     onSelect: (String) -> Unit,
 ) {
     val pal = LocalPal.current
@@ -126,7 +164,7 @@ fun FlatDropdown(
     val rot by animateFloatAsState(if (open) 270f else 90f, tween(220), label = "chev")
 
     Box(Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height }) {
-        FlatRow(icon, title, { open = !open }) {
+        FlatRow(icon, title, { open = !open }, shape = shape) {
             Text(current.label, color = pal.dim, fontSize = 15.sp)
             Spacer(Modifier.width(8.dp))
             AkIcon("chevron", pal.dim, 15.dp, Modifier.graphicsLayer { rotationZ = rot })
