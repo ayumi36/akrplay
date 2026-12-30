@@ -300,6 +300,14 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, s
                     }
                     drawPath(p, tint, style = st)
                 }
+                "flag" -> {
+                    val p = PathParser().parsePathString("M5 21V4M5 4.5h11.5L14 8.5l2.5 4H5").toPath()
+                    drawPath(p, tint, style = st)
+                }
+                "trash" -> {
+                    val p = PathParser().parsePathString("M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5").toPath()
+                    drawPath(p, tint, style = st)
+                }
                 "gear" -> drawPath(gearPath(), tint)
                 "crown" -> {
                     val p = Path().apply {
