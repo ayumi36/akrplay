@@ -236,7 +236,11 @@ private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto
         ) {
             HumanAvatar(Store.playerName, side - 10.dp, circle = true)
         }
-        Column(Modifier.offset(w * 0.404f, h * 0.48f - 17.dp).width(w * 0.34f)) {
+        // Same top and height as the avatar, so name and ID sit at its vertical centre
+        Column(
+            Modifier.offset(w * 0.404f, h * 0.575f - side / 2).width(w * 0.34f).height(side),
+            verticalArrangement = Arrangement.Center,
+        ) {
             Row(Modifier.noRipple(onEdit), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     Store.playerName.ifBlank { "You" },
@@ -547,7 +551,8 @@ fun ProfileScreen(games: List<GameSummary>?, onSettings: () -> Unit, onHistory: 
             }
             if (st.recent.isNotEmpty()) RecentCard(st.recent, onHistory)
         }
-        Spacer(Modifier.height(130.dp))
+        // Just enough to clear the pill nav, so the page fits without scrolling
+        Spacer(Modifier.height(92.dp))
     }
 
     if (nameSheet) NameSheet(onDismiss = { nameSheet = false })
