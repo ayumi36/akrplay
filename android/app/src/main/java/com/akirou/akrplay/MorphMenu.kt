@@ -20,19 +20,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -43,21 +38,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
-// The visible part of the menu at progress p: a small pill in the corner nearest the button, growing to the full card.
-private fun morphRect(size: Size, p: Float, right: Boolean, bottom: Boolean): Rect {
-    val w = (size.width * (0.3f + 0.7f * p)).coerceIn(0f, size.width)
-    val h = (size.height * (0.12f + 0.88f * p)).coerceIn(0f, size.height)
-    val x = if (right) size.width - w else 0f
-    val y = if (bottom) size.height - h else 0f
-    return Rect(Offset(x, y), Size(w, h))
-}
-
-private fun Density.morphCorner(rect: Rect, p: Float): Float {
-    val t = p.coerceIn(0f, 1f)
-    return (rect.height / 2f) * (1f - t) + 20.dp.toPx() * t
-}
-
-// A popup that morphs out of the button that opens it, and morphs back into it when closed.
+// A popup that grows out of the button that opens it, and shrinks back into it when closed.
 @Composable
 fun MorphMenu(
     expanded: Boolean,
@@ -108,34 +89,22 @@ fun MorphMenu(
     }
 
     Popup(position, onDismiss, PopupProperties(focusable = true)) {
+        val shape = RoundedCornerShape(20.dp)
         Column(
             Modifier
                 .padding(pad)
+                // the whole card grows out of the corner that touches its button, and shrinks back into it
                 .graphicsLayer {
-                    val now = p
-                    val r = right
-                    val b = bottom
-                    shape = object : Shape {
-                        override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-                            val rect = morphRect(size, now, r, b)
-                            val c = density.morphCorner(rect, now)
-                            return Outline.Rounded(RoundRect(rect, CornerRadius(c, c)))
-                        }
-                    }
-                    clip = true
-                    shadowElevation = 6.dp.toPx()
-                    alpha = (now * 4f).coerceIn(0f, 1f)
+                    transformOrigin = TransformOrigin(if (right) 1f else 0f, if (bottom) 1f else 0f)
+                    scaleX = p
+                    scaleY = p
+                    alpha = (p * 3f).coerceIn(0f, 1f)
                 }
-                .drawWithContent {
-                    drawRect(color)
-                    drawContent()
-                    val rect = morphRect(size, p, right, bottom)
-                    val c = morphCorner(rect, p)
-                    drawRoundRect(pal.line, rect.topLeft, rect.size, CornerRadius(c, c), style = Stroke(2.dp.toPx()))
-                }
+                .softShadow(12.dp, shape, strength = 0.14f)
+                .clip(shape)
+                .background(color)
+                .border(1.dp, pal.line, shape)
                 .then(modifier.width(IntrinsicSize.Max).widthIn(min = 112.dp, max = 280.dp))
-                // the rows fade in once the card has started to open
-                .graphicsLayer { alpha = ((p - 0.25f) / 0.6f).coerceIn(0f, 1f) }
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp),
             content = content,
