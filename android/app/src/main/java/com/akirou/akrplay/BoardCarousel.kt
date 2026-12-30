@@ -100,15 +100,13 @@ fun BoardCarousel() {
                 .fillMaxWidth()
                 .height(50.dp)
                 .clip(shape)
-                .background(if (active) Lavender.copy(alpha = 0.14f) else Lavender)
+                .background(if (active) Color.Transparent else Lavender)
                 .noRipple { Store.changeBoard(cur.key) },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (active) {
-                Box(Modifier.size(22.dp).clip(CircleShape).background(Lavender), contentAlignment = Alignment.Center) {
-                    AkIcon("check", Color.White, 13.dp)
-                }
+                AkIcon("check", pal.fg, 18.dp)
                 Spacer(Modifier.width(8.dp))
                 Text("In use", color = pal.fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             } else {
