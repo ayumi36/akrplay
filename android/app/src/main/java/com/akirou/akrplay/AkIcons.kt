@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 
 // A tap target with no ripple / indication.
@@ -300,6 +301,47 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, s
                     drawPath(p, tint, style = st)
                 }
                 "gear" -> drawPath(gearPath(), tint)
+                "crown" -> {
+                    val p = Path().apply {
+                        moveTo(5f, 16f)
+                        lineTo(3f, 7f)
+                        lineTo(8f, 11f)
+                        lineTo(12f, 5f)
+                        lineTo(16f, 11f)
+                        lineTo(21f, 7f)
+                        lineTo(19f, 16f)
+                        close()
+                    }
+                    drawPath(p, tint)
+                    drawCircle(tint, 1.5f, Offset(3f, 7f))
+                    drawCircle(tint, 1.5f, Offset(12f, 5f))
+                    drawCircle(tint, 1.5f, Offset(21f, 7f))
+                    drawLine(tint, Offset(5.5f, 19.5f), Offset(18.5f, 19.5f), 2.2f, StrokeCap.Round)
+                }
+                "grid" -> {
+                    for (x in listOf(3.5f, 14f)) for (y in listOf(3.5f, 14f)) {
+                        drawRoundRect(tint, topLeft = Offset(x, y), size = Size(6.5f, 6.5f), cornerRadius = CornerRadius(1.2f, 1.2f), style = st)
+                    }
+                    drawCircle(tint, 1.6f, Offset(12f, 12f))
+                }
+                "tttgrid" -> {
+                    drawLine(tint, Offset(9f, 3f), Offset(9f, 21f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(15f, 3f), Offset(15f, 21f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(3f, 9f), Offset(21f, 9f), w, StrokeCap.Round)
+                    drawLine(tint, Offset(3f, 15f), Offset(21f, 15f), w, StrokeCap.Round)
+                }
+                "knight" -> {
+                    val p = PathParser().parsePathString(
+                        "M7 21h11M8 18h9C17 12 17 6 11 4L10 2 8.8 4.6C6.5 6 5.5 9 4.5 12L7 13.8 10.8 11.5C11 14 9 15 8 18",
+                    ).toPath()
+                    drawPath(p, tint, style = st)
+                }
+                "handshake" -> {
+                    val p = PathParser().parsePathString(
+                        "M11 17l2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3L2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8",
+                    ).toPath()
+                    drawPath(p, tint, style = st)
+                }
                 "sliders" -> {
                     drawLine(tint, Offset(4f, 6f), Offset(20f, 6f), w, StrokeCap.Round)
                     drawLine(tint, Offset(4f, 12f), Offset(20f, 12f), w, StrokeCap.Round)
