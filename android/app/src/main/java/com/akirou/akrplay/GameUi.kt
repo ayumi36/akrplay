@@ -317,44 +317,28 @@ fun GameBottomBar(
             CardMenu(expanded = menu, onDismiss = { menu = false }) {
                 // These stay in the menu after a tap (the card only closes when you tap outside it).
                 keepOpenActions.forEach { (label, act) ->
-                    DropdownMenuItem(
-                        text = { MenuLabel(label) },
-                        onClick = { act() },
-                    )
+                    MenuRow("copy", label, { act() })
                 }
                 copyActions.forEach { (label, act) ->
-                    DropdownMenuItem(
-                        text = { MenuLabel(label) },
-                        onClick = {
-                            menu = false
-                            act()
-                        },
-                    )
+                    MenuRow("copy", label, {
+                        menu = false
+                        act()
+                    })
                 }
                 if (onReplay != null) {
-                    DropdownMenuItem(
-                        text = { MenuLabel("Match replay") },
-                        onClick = {
-                            menu = false
-                            onReplay()
-                        },
-                    )
+                    MenuRow("history", "Match replay", {
+                        menu = false
+                        onReplay()
+                    })
                 }
-                DropdownMenuItem(
-                    text = { MenuLabel("Resign", dim = !canResign) },
-                    enabled = canResign,
-                    onClick = {
-                        menu = false
-                        onResign()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { MenuLabel("Delete game", danger = true) },
-                    onClick = {
-                        menu = false
-                        onDelete()
-                    },
-                )
+                MenuRow("flag", "Resign", {
+                    menu = false
+                    onResign()
+                }, enabled = canResign)
+                MenuRow("trash", "Delete game", {
+                    menu = false
+                    onDelete()
+                }, danger = true)
             }
         }
         if (showChat) {
