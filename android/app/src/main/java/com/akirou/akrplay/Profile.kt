@@ -175,7 +175,7 @@ private fun Header(playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit, on
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(112.dp).border(2.dp, Lavender.copy(alpha = 0.7f), CircleShape).padding(4.dp).noRipple(onPhoto),
+                Modifier.size(112.dp).border(2.dp, pal.fg.copy(alpha = 0.35f), CircleShape).padding(4.dp).noRipple(onPhoto),
             ) {
                 HumanAvatar(Store.playerName, 104.dp, circle = true)
             }
@@ -230,7 +230,7 @@ private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto
             Modifier
                 .offset(w * 0.216f - side / 2, h * 0.575f - side / 2)
                 .size(side)
-                .border(3.dp, Lavender, CircleShape)
+                .border(2.dp, pal.fg.copy(alpha = 0.6f), CircleShape)
                 .padding(5.dp)
                 .noRipple(onPhoto),
         ) {
@@ -252,15 +252,15 @@ private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(10.dp))
-                AkIcon("pencil", Lavender, 16.dp)
+                AkIcon("pencil", pal.fg, 16.dp)
             }
             Row(
                 Modifier.noRipple { copyId(ctx, playerId) }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(playerId, color = Lavender, fontSize = 13.sp, maxLines = 1)
+                Text(playerId, color = pal.dim, fontSize = 13.sp, maxLines = 1)
                 Spacer(Modifier.width(10.dp))
-                AkIcon("copy", Lavender, 15.dp)
+                AkIcon("copy", pal.dim, 15.dp)
             }
         }
         Box(
@@ -314,14 +314,13 @@ private fun WinRing(frac: Float) {
             drawArc(track, 0f, 360f, false, at, arc, style = Stroke(w))
             if (shown > 0f) drawArc(accent, -90f, 360f * shown, false, at, arc, style = Stroke(w, cap = StrokeCap.Round))
         }
-        AkIcon("crown", accent, 34.dp)
+        AkIcon("crown", pal.fg, 34.dp)
     }
 }
 
 @Composable
 private fun RateCard(st: Stats) {
     val pal = LocalPal.current
-    val accent = Lavender
     Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp))) {
         // Soft wave across the bottom of the card
         Canvas(Modifier.matchParentSize()) {
@@ -334,7 +333,7 @@ private fun RateCard(st: Stats) {
                 lineTo(w, h)
                 close()
             }
-            drawPath(wave, accent.copy(alpha = 0.09f))
+            drawPath(wave, pal.fg.copy(alpha = 0.04f))
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 20.dp),
@@ -344,7 +343,7 @@ private fun RateCard(st: Stats) {
                 Text("Win Rate", color = pal.dim, fontSize = 14.sp)
                 Text(st.rate, color = pal.fg, fontSize = 48.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AkIcon("chart", accent, 18.dp)
+                    AkIcon("chart", pal.fg, 18.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("${st.won}W \u00B7 ${st.draws}D \u00B7 ${st.lost}L", color = pal.dim, fontSize = 13.sp)
                 }
@@ -361,7 +360,7 @@ private fun CountTile(icon: String, value: Int, label: String, modifier: Modifie
         modifier.glass(RoundedCornerShape(18.dp)).padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AkIcon(icon, Lavender, 22.dp)
+        AkIcon(icon, pal.fg, 22.dp)
         Text("$value", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(label, color = pal.dim, fontSize = 12.sp, maxLines = 1)
     }
@@ -374,7 +373,7 @@ private fun TotalTile(icon: String, value: Int, label: String, modifier: Modifie
         modifier.glass(RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AkIcon(icon, Lavender, 24.dp)
+        AkIcon(icon, pal.fg, 24.dp)
         Spacer(Modifier.width(18.dp))
         Column {
             Text("$value", color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -389,10 +388,10 @@ private fun RecentCard(recent: List<Pair<Char, Long>>, onViewAll: () -> Unit) {
     val pal = LocalPal.current
     Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(12.dp)) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(3.dp, 16.dp).clip(CircleShape).background(Lavender))
+            Box(Modifier.size(3.dp, 16.dp).clip(CircleShape).background(pal.fg))
             Spacer(Modifier.width(9.dp))
             Text("Recent Results", color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text("View All  \u2192", color = Lavender, fontSize = 12.sp, modifier = Modifier.noRipple(onViewAll).padding(4.dp))
+            Text("View All", color = Lavender, fontSize = 12.sp, modifier = Modifier.noRipple(onViewAll).padding(4.dp))
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -403,7 +402,7 @@ private fun RecentCard(recent: List<Pair<Char, Long>>, onViewAll: () -> Unit) {
                 } else {
                     val (r, time) = item
                     val color = when (r) {
-                        'W' -> Lavender
+                        'W' -> pal.fg
                         'L' -> LostRed
                         else -> pal.dim
                     }
