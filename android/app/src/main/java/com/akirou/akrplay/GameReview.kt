@@ -150,13 +150,13 @@ fun GameReview(
                     .background(pal.soft)
                     .background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.22f), Color.Transparent)))
                     .border(1.dp, tone.copy(alpha = 0.35f), shape)
-                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     outcome,
                     color = pal.fg,
-                    fontSize = 32.sp,
+                    fontSize = 28.sp,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                     fontWeight = FontWeight.Bold,
@@ -167,18 +167,25 @@ fun GameReview(
                     Text(reason.uppercase(), color = tone, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(14.dp))
-                Box(Modifier.width(48.dp).height(1.dp).background(tone.copy(alpha = 0.5f)))
-                Spacer(Modifier.height(12.dp))
-                if (opening != null) Text(opening, color = pal.fg, fontSize = 14.sp, textAlign = TextAlign.Center)
-                // a move is one turn by each side
-                Text("${(sans.size + 1) / 2} moves", color = pal.dim, fontSize = 13.sp)
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(left, right).forEach { s ->
-                    val acc = if (stats[s].moves == 0) "" else "${(stats[s].accuracy * 100).roundToInt()}%"
-                    ReplayPlayerHead(players[s], s == 0, acc, Modifier.weight(1f), mirror = s == right)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(tone.copy(alpha = 0.25f)))
+                Spacer(Modifier.height(14.dp))
+                // the two players and their accuracy live inside the result card
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(left, right).forEach { s ->
+                        val acc = if (stats[s].moves == 0) "" else "${(stats[s].accuracy * 100).roundToInt()}%"
+                        ReplayPlayerHead(players[s], s == 0, acc, Modifier.weight(1f), mirror = s == right)
+                    }
                 }
+                Spacer(Modifier.height(14.dp))
+                // a move is one turn by each side
+                val count = "${(sans.size + 1) / 2} moves"
+                Text(
+                    if (opening != null) "$opening \u00B7 $count" else count,
+                    color = pal.dim,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.clip(CircleShape).background(pal.soft).padding(horizontal = 14.dp, vertical = 6.dp),
+                )
             }
 
             // the three moves that changed the winning chance the most, in game order
@@ -201,7 +208,11 @@ fun GameReview(
                     val from = pct(if (i == 0) 0.5f else reviews[i - 1].whiteWin)
                     val to = pct(reviews[i].whiteWin)
                     Row(
-                        Modifier.fillMaxWidth().height(36.dp).clickable { onPick(i + 1) },
+                        Modifier.fillMaxWidth().padding(top = 4.dp).height(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(pal.soft)
+                            .clickable { onPick(i + 1) }
+                            .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RatingIcon(reviews[i].rating, 22.dp)
