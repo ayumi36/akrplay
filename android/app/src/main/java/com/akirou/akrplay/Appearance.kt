@@ -193,8 +193,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        // The header stays outside the scrolling area and draws on its own layer
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp).graphicsLayer {}, verticalAlignment = Alignment.CenterVertically) {
+        // The header stays outside the scrolling area. It animates in like the rows below, so it is redrawn while the page slides in
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).appear(0), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).rippleClick(onClick = onBack), contentAlignment = Alignment.Center) {
                 AkIcon("back", pal.fg, 24.dp)
             }
