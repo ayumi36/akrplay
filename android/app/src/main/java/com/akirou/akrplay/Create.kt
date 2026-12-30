@@ -206,16 +206,7 @@ fun JoinDialog(onDismiss: () -> Unit, onJoin: (String) -> Unit) {
 @Composable
 fun CardMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val pal = LocalPal.current
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(20.dp),
-        containerColor = pal.card(),
-        tonalElevation = 0.dp,
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, pal.line),
-        content = content,
-    )
+    MorphMenu(expanded, onDismiss, pal.card(), content = content)
 }
 
 @Composable
