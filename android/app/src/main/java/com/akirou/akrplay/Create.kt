@@ -582,6 +582,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     Box(Modifier.align(Alignment.TopCenter).offset(y = 58.dp)) {
                     CardMenu(expanded = meMenu, onDismiss = { meMenu = false }) {
                         DropdownMenuItem(
+                            modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(14.dp)),
                             text = { MenuLabel("Token (AI plays for you)") },
                             onClick = {
                                 meMenu = false
@@ -630,6 +631,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     Box(Modifier.align(Alignment.TopCenter).offset(y = 58.dp)) {
                     CardMenu(expanded = oppMenu, onDismiss = { oppMenu = false }) {
                         DropdownMenuItem(
+                            modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(14.dp)),
                             text = { MenuLabel("Code (Human)") },
                             onClick = {
                                 oppMenu = false
@@ -637,6 +639,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             },
                         )
                         DropdownMenuItem(
+                            modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(14.dp)),
                             text = { MenuLabel("Token (AI)") },
                             onClick = {
                                 oppMenu = false
@@ -645,6 +648,7 @@ fun CreateScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                         )
                         if (g == null) {
                             DropdownMenuItem(
+                                modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(14.dp)),
                                 text = { MenuLabel("Stockfish") },
                                 onClick = {
                                     oppMenu = false
