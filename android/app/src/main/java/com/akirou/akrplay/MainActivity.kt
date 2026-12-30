@@ -6,6 +6,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -136,7 +146,7 @@ fun Root() {
 
     // The game screen paints its own backdrop under the system bars and pads itself.
     // The Profile tab paints its own backdrop edge to edge (hero under the status bar), so the root adds no padding for it.
-    val profileTab = openId == null && !appearance && !settings && !createOpen && !tttOpen && !chessOpen && tab >= 2
+    val profileTab = openId == null && !createOpen && !tttOpen && !chessOpen && tab >= 2
     val barsPad = when {
         openId != null || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
@@ -148,18 +158,6 @@ fun Root() {
             open != null -> {
                 BackHandler { openId = null }
                 GameScreen(open, onBack = { openId = null })
-            }
-            appearance -> {
-                BackHandler { appearance = false }
-                AppearanceScreen(onBack = { appearance = false })
-            }
-            settings -> {
-                BackHandler { settings = false }
-                SettingsScreen(
-                    onBack = { settings = false },
-                    onAppearance = { appearance = true },
-                    onSignOut = { AuthRepo.signOut() },
-                )
             }
             createOpen -> {
                 BackHandler { createOpen = false }
@@ -199,6 +197,33 @@ fun Root() {
                 }
                 PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).then(if (profileTab) Modifier.navigationBarsPadding() else Modifier).padding(bottom = 20.dp))
             }
+        }
+        // Settings and Appearance slide in over the tabs, and slide back out on close.
+        SlidePage(settings, pageBg) {
+            BackHandler(enabled = settings) { settings = false }
+            SettingsScreen(
+                onBack = { settings = false },
+                onAppearance = { appearance = true },
+                onSignOut = { AuthRepo.signOut() },
+            )
+        }
+        SlidePage(appearance, pageBg) {
+            BackHandler(enabled = appearance) { appearance = false }
+            AppearanceScreen(onBack = { appearance = false })
+        }
+    }
+}
+
+@Composable
+private fun SlidePage(visible: Boolean, bg: Color, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
+        exit = slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(280)),
+    ) {
+        // The empty tap handler stops touches reaching the screen underneath
+        Box(Modifier.fillMaxSize().background(bg).pointerInput(Unit) { detectTapGestures { } }.systemBarsPadding()) {
+            content()
         }
     }
 }
