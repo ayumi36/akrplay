@@ -442,22 +442,40 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
     var confirmOut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(CircleShape).noRipple(onBack), contentAlignment = Alignment.Center) {
-                    AkIcon("back", pal.fg, 24.dp)
+                Box(Modifier.size(40.dp).glass(CircleShape).noRipple(onBack), contentAlignment = Alignment.Center) {
+                    AkIcon("back", pal.fg, 22.dp)
                 }
-                Spacer(Modifier.width(8.dp))
-                Text("Settings", color = pal.fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Lavender.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AkIcon("gear", Lavender, 24.dp)
+                Spacer(Modifier.width(14.dp))
+                Text("Settings", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(Lavender.copy(alpha = 0.28f), Lavender.copy(alpha = 0.06f))))
+                    .border(1.dp, Lavender.copy(alpha = 0.3f), RoundedCornerShape(24.dp))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HumanAvatar(Store.playerName, 60.dp, circle = true)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(
+                        Store.playerName.ifBlank { "You" },
+                        color = pal.fg,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(AuthRepo.auth.currentUser?.email.orEmpty(), color = pal.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
             Group {
-                Line("palette", "Appearance", pal.fg, onAppearance) { AkIcon("chevron", pal.dim, 18.dp) }
-                Line("sound", "Sound", pal.fg, { Store.changeSound(!Store.sound) }) {
+                Line("palette", "Appearance", pal.fg, onAppearance, "Theme, accent color, board") { AkIcon("chevron", pal.dim, 18.dp) }
+                Line("sound", "Sound", pal.fg, { Store.changeSound(!Store.sound) }, if (Store.sound) "Game sounds on" else "Muted") {
                     Switch(
                         checked = Store.sound,
                         onCheckedChange = { Store.changeSound(it) },
@@ -506,14 +524,31 @@ private fun Group(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Line(icon: String, title: String, color: Color, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+private fun Line(
+    icon: String,
+    title: String,
+    color: Color,
+    onClick: () -> Unit,
+    sub: String = "",
+    trailing: @Composable () -> Unit = {},
+) {
+    val pal = LocalPal.current
+    val tint = if (color == LostRed) LostRed else Lavender
     Row(
-        Modifier.fillMaxWidth().noRipple(onClick).height(56.dp).padding(horizontal = 18.dp),
+        Modifier.fillMaxWidth().noRipple(onClick).height(66.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AkIcon(icon, color, 20.dp)
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(tint.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            AkIcon(icon, tint, 20.dp)
+        }
         Spacer(Modifier.width(14.dp))
-        Text(title, color = color, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = color, fontSize = 16.sp)
+            if (sub.isNotEmpty()) Text(sub, color = pal.dim, fontSize = 12.sp, maxLines = 1)
+        }
         trailing()
     }
 }
