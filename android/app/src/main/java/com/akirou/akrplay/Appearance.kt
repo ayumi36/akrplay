@@ -117,15 +117,16 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     DropOption("light", "Light") { AkIcon("sun", pal.fg, 19.dp) },
                     DropOption("dark", "Dark") { AkIcon("moon", pal.fg, 19.dp) },
                 ),
+                shape = groupShape(last = false),
             ) { Store.changeTheme(it) }
-            FlatDivider()
+            Spacer(Modifier.height(GroupGap))
             FlatDropdown(
                 "palette",
                 "Accent color",
                 Store.accent,
                 AccentOpts.map { a -> DropOption(a.key, a.label) { ColorDot(a.color) } },
+                shape = groupShape(first = false),
             ) { Store.changeAccent(it) }
-            FlatDivider()
         }
 
         Spacer(Modifier.height(22.dp))
@@ -137,8 +138,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(18.dp))
         Column(Modifier.appear(2)) {
-            FlatDivider()
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(8.dp))
             SectionHead("knight", "Chess pieces", "Pick your piece set")
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
