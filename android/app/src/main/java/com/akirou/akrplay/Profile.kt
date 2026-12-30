@@ -168,15 +168,9 @@ private fun KingArt(modifier: Modifier) {
 private fun Header(playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit, onSettings: () -> Unit) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
-    val banner = remember { ctx.resources.getIdentifier("profile_header", "drawable", ctx.packageName) }
-    if (banner != 0 && isDarkTheme()) {
-        BannerHeader(banner, playerId, onEdit, onPhoto, onSettings)
-        return
-    }
-    Box(Modifier.fillMaxWidth().statusBarsPadding().height(200.dp)) {
-        KingArt(Modifier.align(Alignment.BottomEnd).width(148.dp).height(200.dp))
+    Box(Modifier.fillMaxWidth().statusBarsPadding().height(180.dp)) {
         Row(
-            Modifier.align(Alignment.CenterStart).padding(start = 30.dp, end = 70.dp),
+            Modifier.align(Alignment.CenterStart).padding(start = 24.dp, end = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RingAvatar(118.dp, Modifier.noRipple(onPhoto))
