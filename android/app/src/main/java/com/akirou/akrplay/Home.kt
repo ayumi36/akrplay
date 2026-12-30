@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -125,10 +125,10 @@ fun MatchCardFrame(
     tone: Color?,
     live: Boolean,
     onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape = groupShape(),
     players: @Composable RowScope.() -> Unit,
 ) {
     val pal = LocalPal.current
+    val shape = RoundedCornerShape(26.dp)
     val accent = tone ?: Lavender
     Column(
         Modifier
@@ -168,9 +168,9 @@ fun MatchCardFrame(
 private val DefaultTitle = Regex("(Chess|Tic-Tac-Toe) vs .+")
 
 @Composable
-fun GameCard(g: GameSummary, shape: androidx.compose.ui.graphics.Shape = groupShape(), onClick: () -> Unit) {
+fun GameCard(g: GameSummary, onClick: () -> Unit) {
     if (g.mode == "ava") {
-        AvaCard(g, onClick, shape)
+        AvaCard(g, onClick)
         return
     }
     val pvp = g.mode == "pvp"
@@ -194,7 +194,6 @@ fun GameCard(g: GameSummary, shape: androidx.compose.ui.graphics.Shape = groupSh
         tone = outcomeTone(g),
         live = mine,
         onClick = onClick,
-        shape = shape,
     ) {
         PlayerRow(false, ai, me, humanWhite, Modifier.weight(1f), avatar = 44.dp, label = if (g.kind == "ttt") (if (humanWhite) "X" else "O") else null)
         VsBadge()
@@ -258,10 +257,10 @@ fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -
                 if (list != null && list.isEmpty()) EmptyState(Modifier.align(Alignment.Center))
                 if (list != null) {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(GroupGap),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(bottom = 124.dp),
                     ) {
-                        itemsIndexed(list, key = { _, g -> g.id }) { i, g -> GameCard(g, groupShape(i == 0, i == list.lastIndex)) { onOpen(g.id) } }
+                        items(list, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
                     }
                 }
                 if (list == null && error != null) Text(error, color = pal.dim, modifier = Modifier.align(Alignment.Center))
