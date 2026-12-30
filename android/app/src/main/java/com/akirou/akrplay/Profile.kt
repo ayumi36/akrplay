@@ -8,6 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -174,11 +179,7 @@ private fun Header(playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit, on
             Modifier.align(Alignment.CenterStart).padding(start = 30.dp, end = 70.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier.size(112.dp).border(2.dp, pal.fg.copy(alpha = 0.35f), CircleShape).padding(4.dp).noRipple(onPhoto),
-            ) {
-                HumanAvatar(Store.playerName, 104.dp, circle = true)
-            }
+            RingAvatar(118.dp, Modifier.noRipple(onPhoto))
             Spacer(Modifier.width(18.dp))
             Column {
                 Row(Modifier.noRipple(onEdit), verticalAlignment = Alignment.CenterVertically) {
@@ -226,16 +227,12 @@ private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto
         Image(painterResource(res), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         // Fade the bottom edge into the page
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.82f to Color.Transparent, 1f to pal.bg)))
-        Box(
+        RingAvatar(
+            side + 8.dp,
             Modifier
-                .offset(w * 0.216f - side / 2, h * 0.575f - side / 2)
-                .size(side)
-                .border(2.dp, pal.fg.copy(alpha = 0.6f), CircleShape)
-                .padding(5.dp)
+                .offset(w * 0.216f - side / 2 - 4.dp, h * 0.575f - side / 2 - 4.dp)
                 .noRipple(onPhoto),
-        ) {
-            HumanAvatar(Store.playerName, side - 10.dp, circle = true)
-        }
+        )
         // Same top and height as the avatar, so name and ID sit at its vertical centre
         Column(
             Modifier.offset(w * 0.404f, h * 0.575f - side / 2).width(w * 0.34f).height(side),
@@ -277,23 +274,31 @@ private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto
 @Composable
 private fun FilterTabs(selected: String, onPick: (String) -> Unit) {
     val pal = LocalPal.current
-    Row(Modifier.fillMaxWidth().glass(CircleShape).padding(3.dp)) {
-        GameFilters.forEach { (key, label, icon) ->
-            val on = key == selected
-            val color = if (on) Color.White else pal.fg.copy(alpha = 0.75f)
-            Row(
-                Modifier
-                    .weight(if (key == "ttt") 1.25f else 1f)
-                    .height(36.dp)
-                    .clip(CircleShape)
-                    .background(if (on) Lavender else Color.Transparent)
-                    .noRipple { onPick(key) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AkIcon(icon, color, 17.dp)
-                Spacer(Modifier.width(7.dp))
-                Text(label, color = color, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+    BoxWithConstraints(Modifier.fillMaxWidth().glass(CircleShape).padding(3.dp)) {
+        // Tic-Tac-Toe gets a little more room for its longer name
+        val unit = maxWidth / 3.25f
+        val index = GameFilters.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+        val slide = spring<Dp>(dampingRatio = 0.8f, stiffness = 420f)
+        val x by animateDpAsState(unit * index, slide, label = "tabX")
+        val width by animateDpAsState(if (index == 2) unit * 1.25f else unit, slide, label = "tabW")
+        Box(Modifier.offset(x = x).width(width).height(36.dp).clip(CircleShape).background(Lavender))
+        Row(Modifier.fillMaxWidth()) {
+            GameFilters.forEach { (key, label, icon) ->
+                val color by animateColorAsState(
+                    if (key == selected) Color.White else pal.fg.copy(alpha = 0.75f), tween(220), label = "tabC",
+                )
+                Row(
+                    Modifier
+                        .width(if (key == "ttt") unit * 1.25f else unit)
+                        .height(36.dp)
+                        .noRipple { onPick(key) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AkIcon(icon, color, 17.dp)
+                    Spacer(Modifier.width(7.dp))
+                    Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                }
             }
         }
     }
@@ -449,7 +454,7 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
             }
             Spacer(Modifier.height(26.dp))
             Column(Modifier.fillMaxWidth().appear(0), horizontalAlignment = Alignment.CenterHorizontally) {
-                HumanAvatar(Store.playerName, 88.dp, circle = true)
+                RingAvatar(104.dp)
                 Spacer(Modifier.height(12.dp))
                     Text(
                         Store.playerName.ifBlank { "You" },
@@ -463,10 +468,9 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
             }
             Spacer(Modifier.height(28.dp))
             Column(Modifier.appear(1)) {
-                FlatDivider()
-                FlatRow("palette", "Appearance", onAppearance, "Theme, accent color, board") { AkIcon("chevron", pal.dim, 16.dp) }
-                FlatDivider()
-                FlatRow("sound", "Sound", { Store.changeSound(!Store.sound) }, if (Store.sound) "Game sounds on" else "Muted") {
+                FlatRow("palette", "Appearance", onAppearance, "Theme, accent color, board", shape = groupShape(last = false)) { AkIcon("chevron", pal.dim, 16.dp) }
+                Spacer(Modifier.height(GroupGap))
+                FlatRow("sound", "Sound", { Store.changeSound(!Store.sound) }, if (Store.sound) "Game sounds on" else "Muted", shape = groupShape(first = false)) {
                     Switch(
                         checked = Store.sound,
                         onCheckedChange = { Store.changeSound(it) },
@@ -480,11 +484,10 @@ fun SettingsScreen(onBack: () -> Unit, onAppearance: () -> Unit, onSignOut: () -
                         ),
                     )
                 }
-                FlatDivider()
             }
+            Spacer(Modifier.height(14.dp))
             Column(Modifier.appear(2)) {
                 FlatRow("logout", "Sign out", { confirmOut = true }, color = LostRed)
-                FlatDivider()
             }
             Text(
                 "AKR Play 1.1",
