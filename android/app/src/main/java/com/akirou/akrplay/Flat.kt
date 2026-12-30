@@ -159,62 +159,33 @@ fun FlatDropdown(
 ) {
     val pal = LocalPal.current
     var open by remember { mutableStateOf(false) }
-    val visible = remember { MutableTransitionState(false) }
-    visible.targetState = open
-    var rowHeight by remember { mutableStateOf(0) }
-    val gap = with(LocalDensity.current) { 14.dp.roundToPx() }
     val current = options.firstOrNull { it.key == selected } ?: options.first()
     val rot by animateFloatAsState(if (open) 270f else 90f, tween(220), label = "chev")
 
-    Box(Modifier.fillMaxWidth().onSizeChanged { rowHeight = it.height }) {
+    Box(Modifier.fillMaxWidth()) {
         FlatRow(icon, title, { open = !open }, shape = shape) {
             Text(current.label, color = pal.dim, fontSize = 15.sp)
             Spacer(Modifier.width(8.dp))
             AkIcon("chevron", pal.dim, 15.dp, Modifier.graphicsLayer { rotationZ = rot })
         }
-        if (visible.currentState || visible.targetState) {
-            Popup(
-                alignment = Alignment.TopEnd,
-                offset = IntOffset(0, rowHeight - gap),
-                onDismissRequest = { open = false },
-                properties = PopupProperties(focusable = true),
-            ) {
-                AnimatedVisibility(
-                    visibleState = visible,
-                    enter = scaleIn(tween(200, easing = FastOutSlowInEasing), 0.8f, TransformOrigin(1f, 0f)) + fadeIn(tween(160)),
-                    exit = scaleOut(tween(140), 0.85f, TransformOrigin(1f, 0f)) + fadeOut(tween(130)),
-                ) {
-                    val shape = RoundedCornerShape(18.dp)
-                    Column(
-                        Modifier
-                            .padding(8.dp)
-                            .width(184.dp)
-                            .softShadow(12.dp, shape, strength = 0.12f)
-                            .clip(shape)
-                            .background(pal.bg)
-                            .border(1.dp, pal.line, shape)
-                            .padding(vertical = 6.dp),
-                    ) {
-                        options.forEach { o ->
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 1.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .rippleClick {
-                                        onSelect(o.key)
-                                        open = false
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { o.lead() }
-                                Spacer(Modifier.width(12.dp))
-                                Text(o.label, color = pal.fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                                if (o.key == selected) AkIcon("check", pal.fg, 16.dp)
-                            }
+        MorphMenu(open, { open = false }, pal.bg, Modifier.width(184.dp), overlap = 6.dp, inset = 8.dp) {
+            options.forEach { o ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .rippleClick {
+                            onSelect(o.key)
+                            open = false
                         }
-                    }
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { o.lead() }
+                    Spacer(Modifier.width(12.dp))
+                    Text(o.label, color = pal.fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    if (o.key == selected) AkIcon("check", pal.fg, 16.dp)
                 }
             }
         }
