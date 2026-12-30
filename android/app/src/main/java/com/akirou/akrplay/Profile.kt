@@ -84,8 +84,8 @@ private class Stats(
 
 private val GameFilters = listOf(
     Triple("all", "All", "grid"),
-    Triple("chess", "Chess", "knight"),
-    Triple("ttt", "Tic-Tac-Toe", "tttgrid"),
+    Triple("chess", "Chess", "chessset"),
+    Triple("ttt", "TTT", "xoxo"),
 )
 
 private fun statsOf(games: List<GameSummary>?, kind: String): Stats {
@@ -269,13 +269,11 @@ private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto
 private fun FilterTabs(selected: String, onPick: (String) -> Unit) {
     val pal = LocalPal.current
     BoxWithConstraints(Modifier.fillMaxWidth().glass(CircleShape).padding(3.dp)) {
-        // Tic-Tac-Toe gets a little more room for its longer name
-        val unit = maxWidth / 3.25f
+        val unit = maxWidth / 3
         val index = GameFilters.indexOfFirst { it.first == selected }.coerceAtLeast(0)
         val slide = spring<Dp>(dampingRatio = 0.8f, stiffness = 420f)
         val x by animateDpAsState(unit * index, slide, label = "tabX")
-        val width by animateDpAsState(if (index == 2) unit * 1.25f else unit, slide, label = "tabW")
-        Box(Modifier.offset(x = x).width(width).height(36.dp).clip(CircleShape).background(Lavender))
+        Box(Modifier.offset(x = x).width(unit).height(36.dp).clip(CircleShape).background(Lavender))
         Row(Modifier.fillMaxWidth()) {
             GameFilters.forEach { (key, label, icon) ->
                 val color by animateColorAsState(
@@ -283,7 +281,7 @@ private fun FilterTabs(selected: String, onPick: (String) -> Unit) {
                 )
                 Row(
                     Modifier
-                        .width(if (key == "ttt") unit * 1.25f else unit)
+                        .width(unit)
                         .height(36.dp)
                         .noRipple { onPick(key) },
                     horizontalArrangement = Arrangement.Center,
