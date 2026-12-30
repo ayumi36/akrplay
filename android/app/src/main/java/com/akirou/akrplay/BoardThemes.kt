@@ -384,7 +384,8 @@ fun BoardPreview(t: BoardTheme, modifier: Modifier = Modifier) {
         for (r in 0 until n) for (c in 0 until n) {
             drawRect(if ((r + c) % 2 == 0) t.light else t.dark, Offset(c * s, r * s), Size(s + 0.6f, s + 0.6f))
         }
-        drawRect(t.hl.copy(alpha = 0.42f), Offset(2 * s, 2 * s), Size(s + 0.6f, s + 0.6f))
+        // last move: the black pawn stepped straight down, so mark where it left and where it landed
+        for (r in 1..2) drawRect(t.hl.copy(alpha = 0.42f), Offset(3 * s, r * s), Size(s, s))
         drawRect(
             Brush.linearGradient(
                 listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.Black.copy(alpha = 0.08f)),
