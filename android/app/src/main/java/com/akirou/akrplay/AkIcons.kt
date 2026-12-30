@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
@@ -357,6 +358,45 @@ fun AkIcon(kind: String, tint: Color, side: Dp, modifier: Modifier = Modifier, s
                     drawCircle(tint, 2.6f, Offset(15f, 6f))
                     drawCircle(tint, 2.6f, Offset(8.5f, 12f))
                     drawCircle(tint, 2.6f, Offset(14f, 18f))
+                }
+                // the next three are drawn on a 512 grid
+                "xoxo" -> scale(24f / 512f, Offset.Zero) {
+                    val line = Stroke(width = 34f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val p = PathParser().parsePathString("M43 43L213 213M213 43L43 213M299 299L469 469M469 299L299 469").toPath()
+                    drawPath(p, tint, style = line)
+                    drawCircle(tint, 85f, Offset(384f, 128f), style = line)
+                    drawArc(tint, startAngle = -38f, sweepAngle = 308f, useCenter = false, topLeft = Offset(43f, 299f), size = Size(170f, 170f), style = line)
+                }
+                "apps" -> scale(24f / 512f, Offset.Zero) {
+                    val line = Stroke(width = 34f)
+                    val side = Size(176f, 176f)
+                    val round = CornerRadius(34f, 34f)
+                    for (o in listOf(Offset(48f, 48f), Offset(48f, 288f), Offset(288f, 288f))) {
+                        drawRoundRect(tint, topLeft = o, size = side, cornerRadius = round, style = line)
+                    }
+                    rotate(45f, Offset(376f, 136f)) {
+                        drawRoundRect(tint, topLeft = Offset(296f, 56f), size = Size(160f, 160f), cornerRadius = round, style = line)
+                    }
+                }
+                "chessset" -> scale(24f / 512f, Offset.Zero) {
+                    // the two pawns are one shape, mirrored
+                    val pawn = PathParser().parsePathString(
+                        "M56 176a56 56 0 1 0 112 0a56 56 0 1 0 -112 0z" +
+                            "M72 224h80a24 24 0 0 1 0 48h-80a24 24 0 0 1 0-48z" +
+                            "M70 288h83l15 62l-6 18H52c10-28 16-56 18-80z" +
+                            "M40 384h112c-10 4-16 14-16 24c0 16-6 28-18 40H8c-10 0-10-10-4-14c18-14 28-24 28-42q0-8 8-8z" +
+                            "M4 464h99v16H24c-10 0-18-8-20-16z",
+                    ).toPath()
+                    drawPath(pawn, tint)
+                    scale(-1f, 1f, Offset(256f, 256f)) { drawPath(pawn, tint) }
+                    val king = PathParser().parsePathString(
+                        "M232 24a24 24 0 0 1 48 0v8h8a24 24 0 0 1 0 48h-8v24h40c18 0 30 18 23 34l-18 38h4a8 8 0 0 1 0 16H193a8 8 0 0 1 0-16h4l-18-38c-7-16 5-34 23-34h40V80h-8a24 24 0 0 1 0-48h8z" +
+                            "M216 208h80a24 24 0 0 1 0 48h-80a24 24 0 0 1 0-48z" +
+                            "M205 272h102c6 40 16 76 33 112H172c17-36 27-72 33-112z" +
+                            "M160 400h192q8 0 8 8c0 28 10 40 26 56c8 8 4 16-6 16H132c-10 0-14-8-6-16c16-16 26-28 26-56q0-8 8-8z" +
+                            "M124 496h264c-6 10-14 16-26 16H150c-12 0-20-6-26-16z",
+                    ).toPath()
+                    drawPath(king, tint)
                 }
                 else -> {}
             }
