@@ -195,7 +195,7 @@ fun Root() {
                 when (tab) {
                     0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true })
                     1 -> HistoryScreen(games, onOpen = { openId = it })
-                    else -> ProfileScreen(games, onSettings = { settings = true })
+                    else -> ProfileScreen(games, onSettings = { settings = true }, onHistory = { tab = 1 })
                 }
                 PillNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).then(if (profileTab) Modifier.navigationBarsPadding() else Modifier).padding(bottom = 20.dp))
             }
