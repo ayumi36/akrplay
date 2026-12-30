@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -213,6 +214,26 @@ fun FlatDropdown(
                 }
             }
         }
+    }
+}
+
+// One line of a popup menu: white icon, label, and a ripple clipped to a rounded shape.
+@Composable
+fun MenuRow(icon: String, label: String, onClick: () -> Unit, danger: Boolean = false, enabled: Boolean = true) {
+    val pal = LocalPal.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 1.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .padding(start = 14.dp, end = 28.dp, top = 13.dp, bottom = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AkIcon(icon, pal.fg, 20.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(label, color = if (danger) Color(0xFFFF5470) else pal.fg, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
