@@ -211,7 +211,7 @@ fun GameReview(
                         Modifier.fillMaxWidth().padding(top = 4.dp).height(44.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(pal.soft)
-                            .clickable { onPick(i + 1) }
+                            .rippleClick { onPick(i + 1) }
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
