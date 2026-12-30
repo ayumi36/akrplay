@@ -41,10 +41,11 @@ fun avaResult(result: String, reason: String, nameW: String, nameB: String): Str
 }
 
 @Composable
-fun AvaCard(g: GameSummary, onClick: () -> Unit) {
+fun AvaCard(g: GameSummary, onClick: () -> Unit, shape: androidx.compose.ui.graphics.Shape = groupShape()) {
     val mover = if (g.turn == "w") g.nameW else g.nameB
     val status = if (g.over) avaResult(g.result, g.reason, g.nameW, g.nameB) else "$mover's move"
     MatchCardFrame(
+        shape = shape,
         title = g.name,
         time = ago(g.u),
         moves = "${g.n} moves",
