@@ -14,6 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -48,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -159,6 +163,11 @@ private fun KingArt(modifier: Modifier) {
 private fun Header(playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit, onSettings: () -> Unit) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
+    val banner = remember { ctx.resources.getIdentifier("profile_header", "drawable", ctx.packageName) }
+    if (banner != 0 && isDarkTheme()) {
+        BannerHeader(banner, playerId, onEdit, onPhoto, onSettings)
+        return
+    }
     Box(Modifier.fillMaxWidth().statusBarsPadding().height(200.dp)) {
         KingArt(Modifier.align(Alignment.BottomEnd).width(148.dp).height(200.dp))
         Row(
@@ -200,6 +209,62 @@ private fun Header(playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit, on
             contentAlignment = Alignment.Center,
         ) {
             AkIcon("gear", pal.fg, 20.dp)
+        }
+    }
+}
+
+// Full-width art running under the status bar, with the avatar, name and ID placed on top of it.
+// Positions are fractions of the picture, taken from the design.
+@Composable
+private fun BannerHeader(res: Int, playerId: String, onEdit: () -> Unit, onPhoto: () -> Unit, onSettings: () -> Unit) {
+    val pal = LocalPal.current
+    val ctx = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1588f / 991f)) {
+        val w = maxWidth
+        val h = maxHeight
+        val side = w * 0.283f
+        Image(painterResource(res), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        // Fade the bottom edge into the page
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.82f to Color.Transparent, 1f to pal.bg)))
+        Box(
+            Modifier
+                .offset(w * 0.216f - side / 2, h * 0.575f - side / 2)
+                .size(side)
+                .border(3.dp, Lavender, CircleShape)
+                .padding(5.dp)
+                .noRipple(onPhoto),
+        ) {
+            HumanAvatar(Store.playerName, side - 10.dp, circle = true)
+        }
+        Column(Modifier.offset(w * 0.404f, h * 0.48f - 17.dp).width(w * 0.34f)) {
+            Row(Modifier.noRipple(onEdit), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    Store.playerName.ifBlank { "You" },
+                    color = pal.fg,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(10.dp))
+                AkIcon("pencil", Lavender, 16.dp)
+            }
+            Row(
+                Modifier.noRipple { copyId(ctx, playerId) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(playerId, color = Lavender, fontSize = 13.sp, maxLines = 1)
+                Spacer(Modifier.width(10.dp))
+                AkIcon("copy", Lavender, 15.dp)
+            }
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 4.dp, end = 12.dp).size(36.dp)
+                .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).noRipple(onSettings),
+            contentAlignment = Alignment.Center,
+        ) {
+            AkIcon("gear", Color.White, 18.dp)
         }
     }
 }
