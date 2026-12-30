@@ -208,7 +208,7 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
     val shape = RoundedCornerShape(50)
     val edge = if (isDarkTheme()) Color.White.copy(alpha = 0.95f) else Lavender.copy(alpha = 0.65f)
-    val icons = listOf("games", "history", "person")
+    val icons = listOf("apps", "history", "person")
     BoxWithConstraints(
         modifier
             .width(270.dp)
