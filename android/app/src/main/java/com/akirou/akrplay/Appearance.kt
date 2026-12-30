@@ -1,21 +1,33 @@
 package com.akirou.akrplay
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,67 +35,149 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
+private class PieceChoice(val label: String, val sub: String, val key: String)
+
+private val PieceChoices = listOf(
+    PieceChoice("Classic", "The original pieces", PieceSets.CLASSIC),
+    PieceChoice("Gem", "Outlined pieces with a glossy stone", PieceSets.GEM),
+)
+
+// Two tabs with a pill that slides under the selected one.
 @Composable
-private fun SectionHead(icon: String, title: String, sub: String) {
+private fun PickerTabs(selected: Int, onPick: (Int) -> Unit) {
     val pal = LocalPal.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        AkIcon(icon, pal.fg, 23.dp)
-        Spacer(Modifier.width(18.dp))
-        Column {
-            Text(title, color = pal.fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(sub, color = pal.dim, fontSize = 12.5f.sp)
+    val tabs = listOf("grid" to "Board", "knight" to "Pieces")
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().clip(CircleShape).background(pal.fg.copy(alpha = 0.09f)).padding(4.dp),
+    ) {
+        val unit = maxWidth / 2
+        val x by animateDpAsState(unit * selected, spring<Dp>(dampingRatio = 0.8f, stiffness = 420f), label = "pickerTab")
+        Box(Modifier.offset(x = x).width(unit).height(40.dp).clip(CircleShape).background(Lavender))
+        Row(Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { i, (icon, label) ->
+                val color = if (i == selected) Color.White else pal.fg
+                Row(
+                    Modifier.width(unit).height(40.dp).clip(CircleShape).rippleClick { onPick(i) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AkIcon(icon, color, 18.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
+            }
         }
     }
 }
 
-// A piece set choice: a small two-row board showing both colours, the name under it.
+// The start of a game in one set: two rows of each colour.
 @Composable
-private fun PieceSetItem(title: String, sub: String, key: String, modifier: Modifier = Modifier) {
+private fun PiecePreview(key: String) {
+    val th = Store.boardTheme
+    Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        val s = size.width / 4f
+        listOf("rnbq", "pppp", "PPPP", "RNBQ").forEachIndexed { row, pieces ->
+            pieces.forEachIndexed { col, p ->
+                val white = p.isUpperCase()
+                drawRect(if ((row + col) % 2 == 0) th.light else th.dark, Offset(col * s, row * s), Size(s + 0.5f, s + 0.5f))
+                drawSetPiece(
+                    p, (col + 0.5f) * s, (row + 0.5f) * s, s,
+                    if (white) th.whiteFill else th.blackInk,
+                    if (white) th.whiteEdge else th.blackEdge,
+                    set = key,
+                )
+            }
+        }
+    }
+}
+
+// Piece set picker, laid out like the board carousel.
+@Composable
+private fun PieceCarousel() {
     val pal = LocalPal.current
-    val sel = Store.pieceSet == key
-    val ring by animateColorAsState(if (sel) Lavender else Color.Transparent, tween(220), label = "ring")
-    Column(
-        modifier.noRipple { Store.changePieceSet(key) },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val th = Store.boardTheme
-        Box(Modifier.border(2.dp, ring, RoundedCornerShape(16.dp)).padding(4.dp)) {
-            Canvas(Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(12.dp))) {
-                val s = size.width / 4f
-                listOf("kqnp", "KQNP").forEachIndexed { row, pieces ->
-                    pieces.forEachIndexed { col, p ->
-                        val white = p.isUpperCase()
-                        drawRect(if ((row + col) % 2 == 0) th.light else th.dark, Offset(col * s, row * s), Size(s + 0.5f, s + 0.5f))
-                        drawSetPiece(
-                            p, (col + 0.5f) * s, (row + 0.5f) * s, s,
-                            if (white) th.whiteFill else th.blackInk,
-                            if (white) th.whiteEdge else th.blackEdge,
-                            set = key,
-                        )
+    val start = PieceChoices.indexOfFirst { it.key == Store.pieceSet }.coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = start) { PieceChoices.size }
+    val scope = rememberCoroutineScope()
+    val cur = PieceChoices[pager.currentPage]
+    val active = Store.pieceSet == cur.key
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(horizontal = 44.dp),
+            pageSpacing = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) { i ->
+            val off = abs((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .graphicsLayer {
+                        val sc = 1f - 0.16f * off
+                        scaleX = sc
+                        scaleY = sc
+                        alpha = 1f - 0.5f * off
                     }
+                    .noRipple { scope.launch { pager.animateScrollToPage(i) } },
+                contentAlignment = Alignment.Center,
+            ) {
+                ThemedFrame(Modifier.fillMaxWidth(0.88f), t = Store.boardTheme) {
+                    PiecePreview(PieceChoices[i].key)
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = pal.fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            if (sel) {
-                Spacer(Modifier.width(6.dp))
-                AkIcon("check", pal.fg, 15.dp)
+
+        Spacer(Modifier.height(14.dp))
+        Text(cur.label, color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(cur.sub, color = pal.dim, fontSize = 14.sp)
+
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            PieceChoices.indices.forEach { i ->
+                val on = i == pager.currentPage
+                val w by animateDpAsState(if (on) 20.dp else 7.dp, tween(200), label = "dot")
+                Box(Modifier.height(7.dp).width(w).clip(CircleShape).background(if (on) Lavender else pal.line))
             }
         }
-        Text(sub, color = pal.dim, fontSize = 12.sp, textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
+
+        Spacer(Modifier.height(18.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (active) Color.Transparent else Lavender)
+                .rippleClick { Store.changePieceSet(cur.key) },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (active) {
+                AkIcon("check", pal.fg, 18.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("In use", color = pal.fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            } else {
+                Text("Use these pieces", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -96,10 +190,11 @@ fun AppearanceScreen(onBack: () -> Unit) {
         else -> "monitor"
     }
     val themeKey = if (Store.themeMode == "light" || Store.themeMode == "dark") Store.themeMode else "system"
+    var tab by rememberSaveable { mutableStateOf(0) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).noRipple(onBack), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.size(40.dp).clip(CircleShape).rippleClick(onClick = onBack), contentAlignment = Alignment.Center) {
                 AkIcon("back", pal.fg, 24.dp)
             }
             Spacer(Modifier.width(6.dp))
@@ -130,20 +225,21 @@ fun AppearanceScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(22.dp))
-        Column(Modifier.appear(1), horizontalAlignment = Alignment.CenterHorizontally) {
-            SectionHead("grid", "Chess board", "Pick how your board looks")
-            Spacer(Modifier.height(16.dp))
-            BoardCarousel()
-        }
-
-        Spacer(Modifier.height(18.dp))
-        Column(Modifier.appear(2)) {
-            Spacer(Modifier.height(8.dp))
-            SectionHead("knight", "Chess pieces", "Pick your piece set")
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PieceSetItem("Classic", "The original pieces", PieceSets.CLASSIC, Modifier.weight(1f))
-                PieceSetItem("Gem", "Outlined pieces with a glossy stone", PieceSets.GEM, Modifier.weight(1f))
+        Column(Modifier.appear(1)) {
+            PickerTabs(tab) { tab = it }
+            Spacer(Modifier.height(18.dp))
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(260)) { it / 3 * dir } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(260)) { -it / 3 * dir } + fadeOut(tween(160)))
+                },
+                label = "picker",
+            ) { t ->
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (t == 0) BoardCarousel() else PieceCarousel()
+                }
             }
         }
 
