@@ -131,7 +131,7 @@ fun FlatRow(
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AkIcon(icon, pal.fg, 23.dp)
+        AkIcon(icon, color, 23.dp)
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = color, fontSize = 17.sp)
@@ -199,11 +199,13 @@ fun FlatDropdown(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .rippleClick {
                                         onSelect(o.key)
                                         open = false
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { o.lead() }
