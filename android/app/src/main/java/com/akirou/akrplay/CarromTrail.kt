@@ -1,7 +1,12 @@
 package com.akirou.akrplay
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.sin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -13,15 +18,15 @@ import kotlin.math.hypot
 import kotlin.random.Random
 
 private const val TAIL = 0.4f // seconds the V streak lasts
-private const val SPARK = 0.8f // seconds a fleck lasts
+private const val SPARK = 1.1f // seconds a fleck lasts
 private const val HALF = 34f // half width at the striker, its radius
 
 private class Point(val x: Float, val y: Float) { var age = 0f }
-private class Fleck(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val tone: Int) { var age = 0f }
+private class Fleck(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val tone: Int) { var age = 0f; val phase = Random.nextFloat() * 6.28f }
 
 private val PINK = Color(0xFFFF4FB8)
 private val PURPLE = Color(0xFF9B5CFF)
-private val TONES = listOf(PINK, PURPLE, Color(0xFFE0479A))
+private val TONES = listOf(PINK, PURPLE, Color(0xFF3FE0FF), Color(0xFFFFD36B))
 
 // The striker's V-shaped trail, in board units.
 class CarromTrail {
@@ -107,8 +112,8 @@ class CarromTrail {
             val t = ((s - dist[i - 1]) / len).coerceIn(0f, 1f)
             val x = a.x + (b.x - a.x) * t
             val y = a.y + (b.y - a.y) * t
-            val sx = -(b.y - a.y) / len * HALF * 1.3f
-            val sy = (b.x - a.x) / len * HALF * 1.3f
+            val sx = -(b.y - a.y) / len * HALF * 1.9f
+            val sy = (b.x - a.x) / len * HALF * 1.9f
             val top = c * 2
             val bottom = (cols + 1 + c) * 2
             verts[top] = (x - sx) * k
@@ -121,7 +126,7 @@ class CarromTrail {
         drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(art.asAndroidBitmap(), cols, 1, verts, 0, null, 0, paint) }
     }
 
-    fun DrawScope.draw(k: Float, art: ImageBitmap?) {
+    fun DrawScope.draw(k: Float, art: ImageBitmap?, spark: ImageBitmap?) {
         if (points.size > 1) {
             // Fades out as a whole once the striker stops.
             val fresh = (1f - points.last().age / TAIL).coerceIn(0f, 1f)
@@ -135,7 +140,18 @@ class CarromTrail {
         }
         for (f in flecks) {
             val left = (1f - f.age / SPARK).coerceIn(0f, 1f)
-            drawCircle(TONES[f.tone].copy(alpha = 0.75f * left), f.size * (0.4f + 0.6f * left) * k, Offset(f.x, f.y) * k)
+            val at = Offset(f.x, f.y) * k
+            // Each sparkle flashes at its own moment.
+            val twinkle = 0.5f + 0.5f * sin(f.age * 18f + f.phase)
+            if (spark == null) {
+                drawCircle(TONES[f.tone].copy(alpha = left * twinkle), f.size * k, at)
+                continue
+            }
+            val side = (f.size * (2.5f + 4f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
+            if (side < 1) continue
+            val corner = IntOffset((at.x - side / 2f).toInt(), (at.y - side / 2f).toInt())
+            drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.35f + 0.65f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]), blendMode = BlendMode.Plus)
+            drawCircle(Color.White.copy(alpha = left * twinkle), f.size * 0.3f * k, at)
         }
     }
 }
