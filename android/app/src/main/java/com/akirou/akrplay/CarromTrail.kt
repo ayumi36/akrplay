@@ -3,76 +3,99 @@ package com.akirou.akrplay
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
-import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.sin
 import kotlin.random.Random
 
-private const val TAIL = 0.42f // seconds the glowing streak lasts
-private const val SPARK = 0.9f // seconds a sparkle lasts
+private const val TAIL = 0.4f // seconds the V streak lasts
+private const val SPARK = 0.8f // seconds a fleck lasts
+private const val HALF = 34f // half width at the striker, its radius
 
-private class Glow(val x: Float, val y: Float) { var age = 0f }
-private class Spark(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val phase: Float, val tone: Int) { var age = 0f }
+private class Point(val x: Float, val y: Float) { var age = 0f }
+private class Fleck(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val tone: Int) { var age = 0f }
 
-private val TONES = listOf(Color(0xFFFF5FD2), Color(0xFF9B5CFF), Color(0xFF3FB8FF))
+private val PINK = Color(0xFFFF4FB8)
+private val PURPLE = Color(0xFF9B5CFF)
+private val TONES = listOf(PINK, PURPLE, Color(0xFFE0479A))
 
-// The striker's comet trail, in board units.
+// The striker's V-shaped trail, in board units.
 class CarromTrail {
-    private val glows = ArrayList<Glow>()
-    private val sparks = ArrayList<Spark>()
+    private val points = ArrayList<Point>() // oldest first
+    private val flecks = ArrayList<Fleck>()
     private var last: Offset? = null
+    private var travelled = 0f
 
-    // Call every frame: [at] is the moving striker, or null when there is none.
-    fun feed(at: Offset?, speed: Float) {
-        if (at == null || speed < 120f) { last = null; return }
-        val from = last ?: at
+    val active get() = points.isNotEmpty() || flecks.isNotEmpty()
+
+    // Call every frame with where the striker is drawn, or null when it is off the board.
+    fun feed(at: Offset?) {
+        val from = last
         last = at
-        // Fill the gap since the last frame so a fast shot leaves no holes.
-        val n = (hypot(at.x - from.x, at.y - from.y) / 9f).toInt().coerceIn(1, 14)
-        for (i in 1..n) {
-            val f = i / n.toFloat()
-            glows += Glow(from.x + (at.x - from.x) * f, from.y + (at.y - from.y) * f)
-        }
-        repeat(if (speed > 900f) 4 else 2) {
+        if (at == null || from == null) return
+        val d = hypot(at.x - from.x, at.y - from.y)
+        if (d > 320f) { points.clear(); return } // a jump, not a slide
+        if (d < 1.5f) return
+        if (points.isEmpty()) points += Point(from.x, from.y)
+        points += Point(at.x, at.y)
+        travelled += d
+        while (travelled > 16f) {
+            travelled -= 16f
             fun r(s: Float) = (Random.nextFloat() - 0.5f) * s
-            sparks += Spark(at.x + r(62f), at.y + r(62f), r(70f), r(70f), 5f + Random.nextFloat() * 10f, r(12f), Random.nextInt(TONES.size))
+            flecks += Fleck(at.x + r(76f), at.y + r(76f), r(60f), r(60f), 3f + Random.nextFloat() * 6f, Random.nextInt(TONES.size))
         }
     }
 
     // True while something still has to be drawn (or wiped).
     fun update(dt: Float): Boolean {
-        val had = glows.isNotEmpty() || sparks.isNotEmpty()
-        glows.forEach { it.age += dt }
-        sparks.forEach { it.age += dt; it.x += it.dx * dt; it.y += it.dy * dt }
-        glows.removeAll { it.age >= TAIL }
-        sparks.removeAll { it.age >= SPARK }
+        val had = active
+        points.forEach { it.age += dt }
+        flecks.forEach { it.age += dt; it.x += it.dx * dt; it.y += it.dy * dt }
+        points.removeAll { it.age >= TAIL }
+        flecks.removeAll { it.age >= SPARK }
         return had
     }
 
-    fun DrawScope.draw(k: Float) {
-        for (g in glows) {
-            val left = (1f - g.age / TAIL).coerceIn(0f, 1f)
-            val color = if (left > 0.5f) lerp(TONES[1], TONES[0], (left - 0.5f) * 2f) else lerp(TONES[2], TONES[1], left * 2f)
-            val o = Offset(g.x, g.y) * k
-            val r = (10f + 26f * left) * k
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.28f * left), Color.Transparent), o, r), r, o)
+    // A ribbon that is [width] wide at the striker and narrows to a point at the tail.
+    private fun DrawScope.ribbon(k: Float, width: Float, color: Color) {
+        val n = points.size
+        val left = ArrayList<Offset>(n)
+        val right = ArrayList<Offset>(n)
+        for (i in 0 until n) {
+            val a = points[(i - 1).coerceAtLeast(0)]
+            val b = points[(i + 1).coerceAtMost(n - 1)]
+            val dx = b.x - a.x
+            val dy = b.y - a.y
+            val len = hypot(dx, dy).coerceAtLeast(0.001f)
+            // The oldest point is always the sharp tip.
+            val w = if (i == 0) 0f else width * (1f - points[i].age / TAIL).coerceIn(0f, 1f)
+            val side = Offset(-dy / len * w, dx / len * w)
+            val o = Offset(points[i].x, points[i].y)
+            left += (o + side) * k
+            right += (o - side) * k
         }
-        for (s in sparks) {
-            val left = (1f - s.age / SPARK).coerceIn(0f, 1f)
-            val twinkle = 0.35f + 0.65f * abs(sin(s.age * 14f + s.phase))
-            val a = left * twinkle
-            val o = Offset(s.x, s.y) * k
-            val r = s.size * twinkle * k
-            val color = TONES[s.tone]
-            drawCircle(color.copy(alpha = a * 0.45f), r * 0.9f, o)
-            // Four-point glint with a white core.
-            for (arm in listOf(Offset(r * 1.6f, 0f), Offset(0f, r * 1.6f))) {
-                drawLine(color.copy(alpha = a), o - arm, o + arm, 3f * k, StrokeCap.Round)
-            }
-            drawCircle(Color.White.copy(alpha = a), r * 0.35f, o)
+        val path = Path().apply {
+            moveTo(left[0].x, left[0].y)
+            for (p in left) lineTo(p.x, p.y)
+            for (i in n - 1 downTo 0) lineTo(right[i].x, right[i].y)
+            close()
+        }
+        val head = Offset(points[n - 1].x, points[n - 1].y) * k
+        val tail = Offset(points[0].x, points[0].y) * k
+        drawPath(path, Brush.linearGradient(listOf(color, color.copy(alpha = 0f)), head, tail))
+    }
+
+    fun DrawScope.draw(k: Float) {
+        if (points.size > 1) {
+            // Fades out as a whole once the striker stops.
+            val fresh = (1f - points.last().age / TAIL).coerceIn(0f, 1f)
+            ribbon(k, HALF * 1.2f, PURPLE.copy(alpha = 0.28f * fresh))
+            ribbon(k, HALF * 0.9f, PINK.copy(alpha = 0.6f * fresh))
+            ribbon(k, HALF * 0.35f, Color.White.copy(alpha = 0.75f * fresh))
+        }
+        for (f in flecks) {
+            val left = (1f - f.age / SPARK).coerceIn(0f, 1f)
+            drawCircle(TONES[f.tone].copy(alpha = 0.75f * left), f.size * (0.4f + 0.6f * left) * k, Offset(f.x, f.y) * k)
         }
     }
 }
