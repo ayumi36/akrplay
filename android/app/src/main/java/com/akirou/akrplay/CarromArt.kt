@@ -136,32 +136,41 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
 
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
-    val (light, dark, ring) = when (kind) {
-        0 -> Triple(Color(0xFFFFF9F1), Color(0xFFDCC7AE), Color(0xFFAE9478))
-        1 -> Triple(Color(0xFF55555A), Color(0xFF141416), Color(0xFF8C8C92))
-        else -> Triple(Color(0xFFFF5A55), Color(0xFFB0101A), Color(0xFFFF9C96))
+    val (hi, base, lo) = when (kind) {
+        0 -> Triple(Color(0xFFFFFFFF), Color(0xFFEBD9C8), Color(0xFFAD907A))
+        1 -> Triple(Color(0xFF8E8E95), Color(0xFF2B2B2E), Color(0xFF070708))
+        else -> Triple(Color(0xFFFF9C92), Color(0xFFDC1F2B), Color(0xFF73050F))
     }
-    val mid = lerp(light, dark, 0.55f)
-    val top = o - Offset(0f, r * 0.04f)
-    // A soft contact shadow and a thin side edge, nothing heavier.
-    drawCircle(Color(0x26000000), r * 1.02f, o + Offset(0f, r * 0.13f))
-    drawCircle(lerp(dark, Color.Black, 0.25f), r, o + Offset(0f, r * 0.05f))
-    fun face(a: Color, b: Color, f: Float) = drawCircle(Brush.verticalGradient(listOf(a, b), top.y - r * f, top.y + r * f), r * f, top)
-    face(light, mid, 0.97f) // face
-    drawCircle(light.copy(alpha = 0.7f), r * 0.84f, top, style = Stroke(r * 0.08f))
-    face(dark, light, 0.68f) // sunken groove
-    face(light, mid, 0.55f) // raised middle
-    drawCircle(ring, r * 0.3f, top, style = Stroke(r * 0.09f))
-    drawArc(Color(0x55FFFFFF), 215f, 110f, false, top - Offset(r * 0.76f, r * 0.76f), Size(r * 1.52f, r * 1.52f), style = Stroke(r * 0.12f, cap = StrokeCap.Round))
+    // Flat disc; the depth comes only from light falling on the top face from above.
+    drawCircle(Color(0x33000000), r * 1.03f, o + Offset(0f, r * 0.08f))
+    fun shade(f: Float, top: Color, bottom: Color) =
+        drawCircle(Brush.verticalGradient(listOf(top, bottom), o.y - r * f, o.y + r * f), r * f, o)
+    shade(1f, hi, lo) // rounded outer edge
+    shade(0.9f, lerp(base, hi, 0.45f), lerp(base, lo, 0.25f)) // rim
+    shade(0.72f, lo, lerp(base, hi, 0.7f)) // groove
+    shade(0.62f, lerp(base, hi, 0.6f), lerp(base, lo, 0.4f)) // ridge
+    shade(0.42f, lerp(base, lo, 0.7f), lerp(base, hi, 0.4f)) // inner groove
+    drawCircle(Brush.radialGradient(listOf(lerp(base, hi, 0.8f), base, lerp(base, lo, 0.35f)), o - Offset(r * 0.08f, r * 0.14f), r * 0.45f), r * 0.32f, o) // dome
+    // Soft sheen near the top and a crisp edge.
+    val sheen = o - Offset(0f, r * 0.62f)
+    drawCircle(Brush.radialGradient(listOf(Color(0x66FFFFFF), Color.Transparent), sheen, r * 0.45f), r * 0.45f, sheen)
+    drawCircle(lo.copy(alpha = 0.6f), r, o, style = Stroke(r * 0.05f))
+}
+
+// Lit edge and sheen that make the striker's flat face look rounded.
+private fun DrawScope.strikerGloss(o: Offset, r: Float) {
+    drawCircle(Brush.verticalGradient(listOf(Color.White, Color(0x22FFFFFF), Color(0x88302060)), o.y - r, o.y + r), r * 0.94f, o, style = Stroke(r * 0.12f))
+    val sheen = o - Offset(0f, r * 0.55f)
+    drawCircle(Brush.radialGradient(listOf(Color(0x77FFFFFF), Color.Transparent), sheen, r * 0.5f), r * 0.5f, sheen)
 }
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
 internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
-    drawCircle(Color(0x26000000), r * 1.02f, at + Offset(0f, r * 0.13f))
-    drawCircle(Color(0xFF8D84BA), r, at + Offset(0f, r * 0.05f))
-    val o = at - Offset(0f, r * 0.04f)
+    drawCircle(Color(0x33000000), r * 1.03f, at + Offset(0f, r * 0.08f))
+    val o = at
     if (art != null) {
         drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
+        strikerGloss(o, r)
         return
     }
     val purple = Color(0xFF7A0BD0)
@@ -193,6 +202,7 @@ internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
         drawCircle(purple, r * 0.028f, Offset(x(if (m) 715f else 535f), y(413f)))
     }
     drawOval(purple, Offset(x(611f), y(597f)), Size(28f / 553f * r, 175f / 553f * r))
+    strikerGloss(o, r)
 }
 
 // Thin rim with accent corners.
