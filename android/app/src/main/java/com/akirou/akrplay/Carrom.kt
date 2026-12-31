@@ -40,7 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -452,7 +453,6 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
         // Wooden track in a dark frame, with a soft drop shadow.
         val e = size.height * 0.11f
         val inner = Size(size.width - 2 * e, size.height - 2 * e)
-        drawRoundRect(Color(0x55000000), Offset(0f, e), size, CornerRadius(r))
         drawRoundRect(t.rimDark, cornerRadius = CornerRadius(r))
         drawRoundRect(Brush.verticalGradient(listOf(t.wood, t.woodLight, t.wood)), Offset(e, e), inner, CornerRadius(r - e))
         drawRoundRect(t.rim, Offset(e, e), inner, CornerRadius(r - e), style = Stroke(size.height * 0.035f))
@@ -484,49 +484,37 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
         val touch = (STRIKER + COIN) * (STRIKER + COIN)
         if (along > 0f && off < touch) hit = min(hit, along - sqrt(touch - off))
     }
-    val first = STRIKER + 18f
-    var d = first
-    while (d < hit) {
-        val r = 9f - 6.5f * ((d - first) / (hit - first).coerceAtLeast(1f))
-        drawCircle(Color(0x55000000), (r + 1f) * k, at(d) + Offset(0f, 2 * k))
-        drawCircle(Color.White, r * k, at(d))
-        d += r * 2f + 9f
-    }
-
-    val t = phase()
-    val start = STRIKER + 8f
-    val tip = start + 40f + 120f * power + 7f * sin(t * 6.2832f)
-    val reach = start + 108f + 120f * power
+    val reach = 100f + 140f * power
     drawCircle(Color(0x12000000), reach * k, from * k)
     drawCircle(Color(0x66000000), reach * k, from * k, style = Stroke(2 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * k, 9 * k))))
-    val side = Offset(-dir.y, dir.x) * k
-    drawLine(
-        Brush.linearGradient(listOf(Color(0xFFFF2D20), Color(0xFFFFD21F)), at(-start), at(-tip)),
-        at(-start), at(-(tip - 30f)), 16 * k, StrokeCap.Round,
-    )
-    val base = at(-(tip - 36f))
-    drawPath(
-        Path().apply {
-            val end = at(-tip)
-            moveTo(end.x, end.y)
-            lineTo(base.x + side.x * 24f, base.y + side.y * 24f)
-            lineTo(base.x - side.x * 24f, base.y - side.y * 24f)
-            close()
-        },
-        Color(0xFFFFC21F),
-    )
-    // A light chevron runs along the shaft.
-    val c = start + (tip - 36f - start) * t
-    val shine = Color.White.copy(alpha = 0.9f * (1f - t))
-    drawLine(shine, at(-c) + side * 8f, at(-(c + 9f)), 4 * k, StrokeCap.Round)
-    drawLine(shine, at(-c) - side * 8f, at(-(c + 9f)), 4 * k, StrokeCap.Round)
-    var r = 8f
-    d = tip + 18f
-    while (d < reach - 6f && r > 2f) {
-        drawCircle(Color(0x77000000), r * k, at(-d))
-        d += r * 2f + 5f
-        r -= 2f
+    // White dots carry on past the circle, getting smaller towards the end.
+    val first = reach + 16f
+    var d = first
+    while (d < hit) {
+        val r = 7.5f - 4.5f * ((d - first) / (hit - first).coerceAtLeast(1f))
+        drawCircle(Color(0x33000000), r * k, at(d) + Offset(0f, 2 * k))
+        drawCircle(Color.White, r * k, at(d))
+        d += 26f
     }
+    // Dark dots on the pull side.
+    d = STRIKER + 18f
+    while (d < reach) {
+        drawCircle(Color(0x55000000), 8 * k, at(-d))
+        d += 27f
+    }
+    // Orange-yellow arrow inside the circle, its colours flowing towards the tip.
+    val start = STRIKER + 8f
+    val neck = reach - 34f
+    val side = Offset(-dir.y, dir.x) * k
+    val arrow = Path().apply {
+        fun p(along: Float, across: Float) = at(along) + side * across
+        p(start, -6f).let { moveTo(it.x, it.y) }
+        listOf(p(neck, -8f), p(neck, -21f), p(reach, 0f), p(neck, 21f), p(neck, 8f), p(start, 6f)).forEach { lineTo(it.x, it.y) }
+        close()
+    }
+    val flow = start + phase() * 90f
+    drawPath(arrow, Brush.linearGradient(listOf(Color(0xFFFFC814), Color(0xFFFF2A14), Color(0xFFFFC814)), at(flow), at(flow + 90f), TileMode.Repeated))
+    drawPath(arrow, Color(0x99702000), style = Stroke(2.5f * k, join = StrokeJoin.Round))
 }
 
 @Composable
