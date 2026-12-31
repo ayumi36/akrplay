@@ -97,15 +97,18 @@ def trail():
         for j in range(ny + 1):
             v = j / ny * 2 - 1
             verts.append((u * 4 - 2, v * 0.5, 0))
-            half = 0.02 + 0.93 * u ** 0.85
+            half = 0.02 + 0.62 * u ** 0.85
             d = abs(v) / half
             body = 1 - smooth(0.55, 1.08, d)
             streak = sum(math.exp(-((v / half - c - 0.05 * math.sin(u * f + c * 9)) / 0.055) ** 2) * (0.5 + 0.5 * math.sin(u * f * 1.7 + c * 20))
                          for c, f in ((-0.62, 9), (-0.3, 13), (0.0, 7), (0.33, 11), (0.64, 8)))
             core = math.exp(-(d / 0.24) ** 2) * smooth(0.25, 1.0, u)
-            col = mix(lin('7A3CFF'), lin('FF3FAE'), 1 - smooth(0.35, 0.95, d))
-            col = mix(col, lin('FFE6F8'), min(1, core * 0.95 + streak * 0.6))
-            a = smooth(0.0, 0.55, u) * min(1, body * 0.7 + streak * 0.35 * body + core * 0.5)
+            # cyan tail, violet middle, hot pink head, warm gold-white core
+            col = mix(lin('22D3FF'), lin('8B3DFF'), smooth(0.1, 0.55, u))
+            col = mix(col, lin('FF2E9A'), smooth(0.55, 0.95, u))
+            col = mix(col, lin('FFF1C9'), min(1, core * 0.95 + streak * 0.6))
+            glow = math.exp(-(d / 1.05) ** 2) * (1 - smooth(0.7, 1.0, abs(v)))
+            a = smooth(0.0, 0.55, u) * min(1, body * 0.75 + streak * 0.4 * body + core * 0.55 + glow * 0.45)
             cols.append((col[0], col[1], col[2], a))
     for i in range(nx):
         for j in range(ny):
@@ -114,6 +117,10 @@ def trail():
     me = bpy.data.meshes.new('t'); me.from_pydata(verts, [], faces)
     ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
     for i, c in enumerate(cols): ca.data[i].color = c
+    emit(s, me, 'carrom_trail.webp')
+
+# Shows the mesh's vertex colours as flat light on a clear background.
+def emit(s, me, name):
     o = bpy.data.objects.new('t', me); s.collection.objects.link(o)
     m = bpy.data.materials.new('t'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'c'
@@ -122,6 +129,28 @@ def trail():
     nt.links.new(at.outputs['Color'], em.inputs['Color']); nt.links.new(at.outputs['Alpha'], mx.inputs[0])
     nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
     nt.links.new(mx.outputs[0], op.inputs['Surface']); me.materials.append(m)
-    s.render.filepath = os.path.join(out, 'carrom_trail.webp'); bpy.ops.render.render(write_still=True)
+    s.render.filepath = os.path.join(out, name); bpy.ops.render.render(write_still=True)
 
-striker(); trail()
+# A white four-point sparkle with a soft halo; the app tints it.
+def spark():
+    s = scene(128, 128, 2.0, 48)
+    n = 128
+    verts, alphas, faces = [], [], []
+    for i in range(n + 1):
+        x = i / n * 2 - 1
+        for j in range(n + 1):
+            y = j / n * 2 - 1
+            r = math.hypot(x, y)
+            rays = math.exp(-(x / 0.04) ** 2) * (1 - abs(y)) ** 2 + math.exp(-(y / 0.04) ** 2) * (1 - abs(x)) ** 2
+            halo = math.exp(-(r / 0.16) ** 2) + 0.3 * math.exp(-(r / 0.4) ** 2) * max(0, 1 - r)
+            verts.append((x, y, 0)); alphas.append(min(1, rays + halo))
+    for i in range(n):
+        for j in range(n):
+            k = i * (n + 1) + j
+            faces.append((k, k + n + 1, k + n + 2, k + 1))
+    me = bpy.data.meshes.new('s'); me.from_pydata(verts, [], faces)
+    ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
+    for i, a in enumerate(alphas): ca.data[i].color = (1, 1, 1, a)
+    emit(s, me, 'carrom_spark.webp')
+
+striker(); trail(); spark()
