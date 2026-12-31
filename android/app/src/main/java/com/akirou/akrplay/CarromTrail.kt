@@ -3,7 +3,11 @@ package com.akirou.akrplay
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -85,13 +89,49 @@ class CarromTrail {
         drawPath(path, Brush.linearGradient(listOf(color, color.copy(alpha = 0f)), head, tail))
     }
 
-    fun DrawScope.draw(k: Float) {
+    // Bends the rendered texture (tail left, striker end right) along the path, rail bounces included.
+    private fun DrawScope.textured(k: Float, art: ImageBitmap, alpha: Float) {
+        val dist = FloatArray(points.size)
+        for (i in 1 until points.size) dist[i] = dist[i - 1] + hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y)
+        val total = dist[points.size - 1]
+        if (total <= 0f) return
+        val cols = 32
+        val verts = FloatArray((cols + 1) * 4)
+        var i = 1
+        for (c in 0..cols) {
+            val s = total * c / cols
+            while (i < points.size - 1 && dist[i] < s) i++
+            val a = points[i - 1]
+            val b = points[i]
+            val len = (dist[i] - dist[i - 1]).coerceAtLeast(0.001f)
+            val t = ((s - dist[i - 1]) / len).coerceIn(0f, 1f)
+            val x = a.x + (b.x - a.x) * t
+            val y = a.y + (b.y - a.y) * t
+            val sx = -(b.y - a.y) / len * HALF * 1.3f
+            val sy = (b.x - a.x) / len * HALF * 1.3f
+            val top = c * 2
+            val bottom = (cols + 1 + c) * 2
+            verts[top] = (x - sx) * k
+            verts[top + 1] = (y - sy) * k
+            verts[bottom] = (x + sx) * k
+            verts[bottom + 1] = (y + sy) * k
+        }
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        paint.alpha = (alpha * 255).toInt()
+        drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(art.asAndroidBitmap(), cols, 1, verts, 0, null, 0, paint) }
+    }
+
+    fun DrawScope.draw(k: Float, art: ImageBitmap?) {
         if (points.size > 1) {
             // Fades out as a whole once the striker stops.
             val fresh = (1f - points.last().age / TAIL).coerceIn(0f, 1f)
-            ribbon(k, HALF * 1.2f, PURPLE.copy(alpha = 0.28f * fresh))
-            ribbon(k, HALF * 0.9f, PINK.copy(alpha = 0.6f * fresh))
-            ribbon(k, HALF * 0.35f, Color.White.copy(alpha = 0.75f * fresh))
+            if (art != null) {
+                textured(k, art, fresh)
+            } else {
+                ribbon(k, HALF * 1.2f, PURPLE.copy(alpha = 0.28f * fresh))
+                ribbon(k, HALF * 0.9f, PINK.copy(alpha = 0.6f * fresh))
+                ribbon(k, HALF * 0.35f, Color.White.copy(alpha = 0.75f * fresh))
+            }
         }
         for (f in flecks) {
             val left = (1f - f.age / SPARK).coerceIn(0f, 1f)
