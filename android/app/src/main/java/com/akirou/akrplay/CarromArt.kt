@@ -45,7 +45,7 @@ private fun theme(key: String, name: String, vararg c: Long) = CarromTheme(
 object CarromThemes {
     val all = listOf(
         theme("classic", "Wood", 0xFFD2A077, 0xFFE6BB93, 0xFF8A5A36, 0xFFE0850F, 0xFF7A5142, 0xFF4A2D24, 0xFFF58A14, 0xFF431210, 0xFF9C372C),
-        theme("sakura", "Sakura", 0xFFF6D5D0, 0xFFFFEDE8, 0xFFD9779A, 0xFFE58FAE, 0xFFE0789C, 0xFF9C3F63, 0xFFFFD9E6, 0xFF3A1430, 0xFF9C3F6E),
+        theme("sakura", "Sakura", 0xFFD59C80, 0xFFE9B99A, 0xFF9E3F62, 0xFFC4567C, 0xFFE0789C, 0xFF9C3F63, 0xFFFFD9E6, 0xFF3A1430, 0xFF9C3F6E),
         theme("midnight", "Midnight", 0xFF26304F, 0xFF354270, 0xFF8FA6FF, 0xFF5C6FD6, 0xFF2A2F55, 0xFF11142B, 0xFF9DB0FF, 0xFF070914, 0xFF1E2A66),
         theme("emerald", "Emerald", 0xFFD9C08A, 0xFFEFDCAE, 0xFF2F8F5B, 0xFF1F7A4A, 0xFF1F7A4A, 0xFF0B3D24, 0xFFE8C45A, 0xFF041F14, 0xFF12613C),
         theme("royal", "Royal", 0xFFE7C9F2, 0xFFF6E6FF, 0xFF8A4FD1, 0xFF9D66E0, 0xFF6B2FB3, 0xFF34145E, 0xFFFFC94D, 0xFF1A0833, 0xFF5B22A0),
@@ -141,26 +141,25 @@ internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
         1 -> Triple(Color(0xFF55555A), Color(0xFF141416), Color(0xFF8C8C92))
         else -> Triple(Color(0xFFFF5A55), Color(0xFFB0101A), Color(0xFFFF9C96))
     }
-    val deep = lerp(dark, Color.Black, 0.4f)
-    // Cast shadow, then the side wall that gives the coin its thickness.
-    drawCircle(Color(0x50000000), r, o + Offset(r * 0.14f, r * 0.3f))
-    drawCircle(Brush.verticalGradient(listOf(dark, deep), o.y - r, o.y + r), r * 0.97f, o + Offset(0f, r * 0.13f))
-    val top = o - Offset(0f, r * 0.08f)
-    fun bevel(a: Color, b: Color, f: Float) =
-        drawCircle(Brush.linearGradient(listOf(a, b), top - Offset(r * f, r * f) * 0.7f, top + Offset(r * f, r * f) * 0.7f), r * f, top)
-    bevel(light, dark, 0.95f) // raised outer lip
-    bevel(lerp(dark, Color.Black, 0.2f), light, 0.68f) // sunken groove
-    drawCircle(Brush.radialGradient(listOf(light, lerp(light, dark, 0.65f)), top - Offset(r * 0.15f, r * 0.18f), r * 0.75f), r * 0.5f, top)
-    drawCircle(ring.copy(alpha = 0.8f), r * 0.27f, top, style = Stroke(r * 0.07f))
-    // Gloss on the upper left.
-    drawArc(Color(0xB3FFFFFF), 190f, 75f, false, top - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f), style = Stroke(r * 0.1f, cap = StrokeCap.Round))
+    val mid = lerp(light, dark, 0.55f)
+    val top = o - Offset(0f, r * 0.04f)
+    // A soft contact shadow and a thin side edge, nothing heavier.
+    drawCircle(Color(0x26000000), r * 1.02f, o + Offset(0f, r * 0.13f))
+    drawCircle(lerp(dark, Color.Black, 0.25f), r, o + Offset(0f, r * 0.05f))
+    fun face(a: Color, b: Color, f: Float) = drawCircle(Brush.verticalGradient(listOf(a, b), top.y - r * f, top.y + r * f), r * f, top)
+    face(light, mid, 0.97f) // face
+    drawCircle(light.copy(alpha = 0.7f), r * 0.84f, top, style = Stroke(r * 0.08f))
+    face(dark, light, 0.68f) // sunken groove
+    face(light, mid, 0.55f) // raised middle
+    drawCircle(ring, r * 0.3f, top, style = Stroke(r * 0.09f))
+    drawArc(Color(0x55FFFFFF), 215f, 110f, false, top - Offset(r * 0.76f, r * 0.76f), Size(r * 1.52f, r * 1.52f), style = Stroke(r * 0.12f, cap = StrokeCap.Round))
 }
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
 internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
-    drawCircle(Color(0x50000000), r, at + Offset(r * 0.14f, r * 0.3f))
-    drawCircle(Brush.verticalGradient(listOf(Color(0xFFD8D3F0), Color(0xFF7D73AD)), at.y - r, at.y + r), r, at + Offset(0f, r * 0.12f))
-    val o = at - Offset(0f, r * 0.06f)
+    drawCircle(Color(0x26000000), r * 1.02f, at + Offset(0f, r * 0.13f))
+    drawCircle(Color(0xFF8D84BA), r, at + Offset(0f, r * 0.05f))
+    val o = at - Offset(0f, r * 0.04f)
     if (art != null) {
         drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
         return
