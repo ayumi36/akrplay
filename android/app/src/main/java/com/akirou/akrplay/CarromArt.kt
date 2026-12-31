@@ -110,19 +110,17 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     for (side in 0 until 4) rotate(side * 90f, center) {
         val top = Offset(218 * k, 798 * k)
         val lane = Size(564 * k, 64 * k)
-        drawRoundRect(Color(0x2EFFFFFF), top, lane, CornerRadius(32 * k))
-        drawRoundRect(t.line, top, lane, CornerRadius(32 * k), style = Stroke(5 * k))
-        drawLine(t.line.copy(alpha = 0.5f), Offset(310 * k, 830 * k), Offset(690 * k, 830 * k), 2 * k)
+        drawRoundRect(t.line, top, lane, CornerRadius(32 * k), style = Stroke(3 * k))
         for (x in listOf(250f, 750f)) {
-            // Lane ends are filled circles on every board.
-            drawCircle(t.spot, 23 * k, Offset(x * k, 830 * k))
-            drawCircle(t.line, 32 * k, Offset(x * k, 830 * k), style = Stroke(5 * k))
+            // Lane ends: a thin ring with a smaller disc inside, on every board.
+            drawCircle(t.spot, 21 * k, Offset(x * k, 830 * k))
+            drawCircle(t.line, 32 * k, Offset(x * k, 830 * k), style = Stroke(3 * k))
         }
-        drawLine(t.line, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 4 * k)
-        drawCircle(t.line, 8 * k, Offset(115 * k, 885 * k))
-        drawCircle(t.line, 8 * k, Offset(305 * k, 695 * k))
+        drawLine(t.line, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 2.5f * k)
+        drawCircle(t.line, 6 * k, Offset(115 * k, 885 * k))
+        drawCircle(t.line, 6 * k, Offset(305 * k, 695 * k))
     }
-    drawCircle(t.line, 172 * k, center, style = Stroke(3 * k))
+    drawCircle(t.line, 172 * k, center, style = Stroke(2.5f * k))
     carromCenter(k, t)
 }
 
@@ -140,7 +138,7 @@ private fun DrawScope.starPath(n: Int, outer: Float, inner: Float, turn: Float =
 // Each board has its own centre ornament inside the ring.
 private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
     val fill = t.spot.copy(alpha = 0.35f)
-    fun line(p: Path, w: Float = 4f) = drawPath(p, t.line, style = Stroke(w * k, join = StrokeJoin.Round))
+    fun line(p: Path, w: Float = 4f) = drawPath(p, t.line, style = Stroke(w * 0.65f * k, join = StrokeJoin.Round))
     fun around(n: Int, turn: Float = 0f, block: DrawScope.() -> Unit) {
         for (i in 0 until n) rotate(turn + i * 360f / n, center) { block() }
     }
