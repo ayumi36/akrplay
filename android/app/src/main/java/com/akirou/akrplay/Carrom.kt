@@ -71,6 +71,10 @@ private const val H = 1f / 600f
 private const val FRICTION = 520f
 private const val DRAG = 0.45f
 private const val RAIL = 0.78f
+private const val COIN_E = 0.92f // bounciness, coin on coin
+private const val STRIKER_E = 0.86f // bounciness, striker on coin
+private const val GRIP = 0.06f // rubbing friction between touching discs
+private const val STRIKER_KEEP = 0.82f // speed the striker keeps after a real hit
 private const val TURN_MS = 30_000f
 // Striker travel: centre of one end circle to the other.
 private const val LANE_LO = 250f
@@ -248,14 +252,21 @@ private class Carrom {
                 d.x += d.vx * H; d.y += d.vy * H
             }
             if (d.x < d.r || d.x > 1000 - d.r) {
+                // Bounce only when heading into the rail, a disc pushed there must not be thrown back.
+                val into = if (d.x < d.r) d.vx < 0f else d.vx > 0f
                 d.x = d.x.coerceIn(d.r, 1000 - d.r)
-                CarromSfx.play("rail", kotlin.math.abs(d.vx) / 2000f)
-                d.vx *= -RAIL; d.vy *= 0.98f
+                if (into) {
+                    CarromSfx.play("rail", kotlin.math.abs(d.vx) / 2000f)
+                    d.vx *= -RAIL; d.vy *= 0.98f
+                }
             }
             if (d.y < d.r || d.y > 1000 - d.r) {
+                val into = if (d.y < d.r) d.vy < 0f else d.vy > 0f
                 d.y = d.y.coerceIn(d.r, 1000 - d.r)
-                CarromSfx.play("rail", kotlin.math.abs(d.vy) / 2000f)
-                d.vy *= -RAIL; d.vx *= 0.98f
+                if (into) {
+                    CarromSfx.play("rail", kotlin.math.abs(d.vy) / 2000f)
+                    d.vy *= -RAIL; d.vx *= 0.98f
+                }
             }
             val hole = CARROM_POCKETS.firstOrNull { hypot(it.x - d.x, it.y - d.y) < POCKET }
             if (hole != null) {
@@ -286,9 +297,17 @@ private class Carrom {
         val rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
         if (rel >= 0f) return
         if (rel < -40f) CarromSfx.play("hit", -rel / 1800f)
-        val j = -1.95f * rel / (1 / a.mass + 1 / b.mass)
-        a.vx -= j / a.mass * nx; a.vy -= j / a.mass * ny
-        b.vx += j / b.mass * nx; b.vy += j / b.mass * ny
+        val inv = 1 / a.mass + 1 / b.mass
+        val e = if (a.kind == 3 || b.kind == 3) STRIKER_E else COIN_E
+        val j = -(1 + e) * rel / inv
+        // Friction along the contact, never more than it takes to stop the rubbing.
+        val slip = (b.vx - a.vx) * -ny + (b.vy - a.vy) * nx
+        val jt = (-slip / inv).coerceIn(-GRIP * j, GRIP * j)
+        val px = j * nx - jt * ny
+        val py = j * ny + jt * nx
+        a.vx -= px / a.mass; a.vy -= py / a.mass
+        b.vx += px / b.mass; b.vy += py / b.mass
+        if (rel < -40f) for (s in listOf(a, b)) if (s.kind == 3) { s.vx *= STRIKER_KEEP; s.vy *= STRIKER_KEEP }
     }
 
     // Puts a pocketed coin back on the nearest free spot around the centre.
