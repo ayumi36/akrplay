@@ -513,9 +513,11 @@ fun ProfileScreen(games: List<GameSummary>?, onSettings: () -> Unit, onHistory: 
     val st = remember(games, filter) { statsOf(games, filter) }
     val uid = AuthRepo.auth.currentUser?.uid.orEmpty()
     val playerId = if (uid.isBlank()) "#AKR" else "#AKR" + uid.take(5).uppercase()
+    var cropping by remember { mutableStateOf<android.net.Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) Store.changeDp(ctx, uri)
+        if (uri != null) cropping = uri
     }
+    cropping?.let { DpAdjuster(it) { cropping = null } }
 
     Column(Modifier.fillMaxSize().background(rememberPageBg()).verticalScroll(rememberScrollState())) {
         Header(
