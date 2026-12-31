@@ -63,9 +63,10 @@ internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     drawRoundRect(Brush.radialGradient(listOf(t.woodLight, t.wood), center, size.width * 0.75f), cornerRadius = CornerRadius(48 * k))
     for (i in 1..24) drawLine(Color(0x12000000), Offset(0f, i * 40 * k), Offset(size.width, (i * 40 + if (i % 2 == 0) 9 else -7) * k), (2 + i % 4) * k)
+    // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), it * k, 48 * k), 48 * k, it * k)
-        drawCircle(Color(0x66000000), 51 * k, it * k, style = Stroke(6 * k))
+        val o = Offset(it.x + if (it.x < 500f) 6f else -6f, it.y + if (it.y < 500f) 6f else -6f) * k
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), o, 45 * k), 45 * k, o)
     }
     for (side in 0 until 4) rotate(side * 90f, center) {
         val top = Offset(218 * k, 798 * k)
@@ -97,16 +98,18 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
     val (light, dark, ring) = when (kind) {
-        0 -> Triple(Color(0xFFFFF4D6), Color(0xFFF0A93C), Color(0xFFB86A12))
-        1 -> Triple(Color(0xFF4A5A63), Color(0xFF0B1216), Color(0xFF35E0CC))
-        else -> Triple(Color(0xFFFF7A8A), Color(0xFFB30F35), Color(0xFFFFD36A))
+        0 -> Triple(Color(0xFFFFF9F1), Color(0xFFDCC7AE), Color(0xFFAE9478))
+        1 -> Triple(Color(0xFF55555A), Color(0xFF141416), Color(0xFF8C8C92))
+        else -> Triple(Color(0xFFFF5A55), Color(0xFFB0101A), Color(0xFFFF9C96))
     }
     drawCircle(Color(0x55000000), r, o + Offset(r * 0.08f, r * 0.2f))
     drawCircle(Brush.radialGradient(listOf(light, dark), o - Offset(r * 0.3f, r * 0.35f), r * 1.6f), r, o)
-    drawCircle(Color(0x66000000), r * 0.96f, o, style = Stroke(r * 0.08f))
-    drawCircle(ring, r * 0.68f, o, style = Stroke(r * 0.14f))
-    drawCircle(ring.copy(alpha = 0.7f), r * 0.32f, o, style = Stroke(r * 0.1f))
-    drawCircle(Color(0x77FFFFFF), r * 0.14f, o - Offset(r * 0.38f, r * 0.45f))
+    drawCircle(Color(0x55000000), r * 0.95f, o, style = Stroke(r * 0.1f))
+    // Two grooves, each with a lit edge just below it.
+    for (f in listOf(0.66f, 0.38f)) {
+        drawCircle(light.copy(alpha = 0.55f), r * f, o + Offset(0f, r * 0.07f), style = Stroke(r * 0.09f))
+        drawCircle(ring, r * f, o, style = Stroke(r * 0.09f))
+    }
 }
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
