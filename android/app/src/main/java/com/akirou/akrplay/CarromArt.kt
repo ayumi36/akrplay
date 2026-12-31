@@ -1,0 +1,196 @@
+package com.akirou.akrplay
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+class CarromTheme(
+    val key: String, val name: String,
+    val wood: Color, val woodLight: Color,
+    val line: Color, val spot: Color,
+    val rim: Color, val rimDark: Color, val corner: Color,
+    val bg: Color, val bgGlow: Color,
+)
+
+private fun theme(key: String, name: String, vararg c: Long) = CarromTheme(
+    key, name, Color(c[0]), Color(c[1]), Color(c[2]), Color(c[3]), Color(c[4]), Color(c[5]), Color(c[6]), Color(c[7]), Color(c[8]),
+)
+
+object CarromThemes {
+    val all = listOf(
+        theme("classic", "Classic", 0xFFE9BC7E, 0xFFF7D7A2, 0xFF6FB3A2, 0xFF4F9C7A, 0xFF3F928C, 0xFF1C5955, 0xFFFFC928, 0xFF063F42, 0xFF0C8C8A),
+        theme("sakura", "Sakura", 0xFFF6D5D0, 0xFFFFEDE8, 0xFFD9779A, 0xFFE58FAE, 0xFFE0789C, 0xFF9C3F63, 0xFFFFD9E6, 0xFF3A1430, 0xFF9C3F6E),
+        theme("midnight", "Midnight", 0xFF26304F, 0xFF354270, 0xFF8FA6FF, 0xFF5C6FD6, 0xFF2A2F55, 0xFF11142B, 0xFF9DB0FF, 0xFF070914, 0xFF1E2A66),
+        theme("emerald", "Emerald", 0xFFD9C08A, 0xFFEFDCAE, 0xFF2F8F5B, 0xFF1F7A4A, 0xFF1F7A4A, 0xFF0B3D24, 0xFFE8C45A, 0xFF041F14, 0xFF12613C),
+        theme("royal", "Royal", 0xFFE7C9F2, 0xFFF6E6FF, 0xFF8A4FD1, 0xFF9D66E0, 0xFF6B2FB3, 0xFF34145E, 0xFFFFC94D, 0xFF1A0833, 0xFF5B22A0),
+        theme("crimson", "Crimson", 0xFFEBC08C, 0xFFF8DDB0, 0xFFB23A48, 0xFFC0485A, 0xFFA8283C, 0xFF510F1B, 0xFFFFCF6B, 0xFF260509, 0xFF7E1C2C),
+        theme("ocean", "Ocean", 0xFFBFE3EC, 0xFFE3F6FA, 0xFF1F86B8, 0xFF2E9CCB, 0xFF1C78AE, 0xFF0A3A5E, 0xFF7FE7F2, 0xFF031B30, 0xFF0D5C8C),
+        theme("walnut", "Walnut", 0xFF9B6A43, 0xFFB9855A, 0xFFF1D9AE, 0xFF6E452A, 0xFF5A3620, 0xFF2B180D, 0xFFD9A55B, 0xFF170D07, 0xFF4E2E18),
+        theme("slate", "Slate", 0xFFC9CDD3, 0xFFE7EAEE, 0xFF59636F, 0xFF707C8A, 0xFF4A535F, 0xFF20252C, 0xFFB8C2CE, 0xFF0D1014, 0xFF343D49),
+        theme("sunset", "Sunset", 0xFFF4B27A, 0xFFFFD6A5, 0xFFC0486E, 0xFFDB5F7C, 0xFFE0663F, 0xFF7A2A5A, 0xFFFFE08A, 0xFF2B0A2E, 0xFFA8406A),
+        theme("neon", "Neon", 0xFF12151C, 0xFF1C212C, 0xFF35F2D0, 0xFF1B9C8A, 0xFF1A1D27, 0xFF07080C, 0xFFFF4FD8, 0xFF050608, 0xFF2A1150),
+        theme("mint", "Mint", 0xFFCDEBD3, 0xFFE9F9EC, 0xFF3E9C7E, 0xFF5BB597, 0xFF62BFA0, 0xFF24705A, 0xFFFFF0A8, 0xFF08302A, 0xFF23806A),
+    )
+
+    fun get(key: String) = all.firstOrNull { it.key == key } ?: all[0]
+}
+
+internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset(48f, 952f), Offset(952f, 952f))
+
+internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
+    drawRoundRect(Brush.radialGradient(listOf(t.woodLight, t.wood), center, size.width * 0.75f), cornerRadius = CornerRadius(48 * k))
+    for (i in 1..24) drawLine(Color(0x12000000), Offset(0f, i * 40 * k), Offset(size.width, (i * 40 + if (i % 2 == 0) 9 else -7) * k), (2 + i % 4) * k)
+    CARROM_POCKETS.forEach {
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), it * k, 48 * k), 48 * k, it * k)
+        drawCircle(Color(0x66000000), 51 * k, it * k, style = Stroke(6 * k))
+    }
+    for (side in 0 until 4) rotate(side * 90f, center) {
+        val top = Offset(218 * k, 798 * k)
+        val lane = Size(564 * k, 64 * k)
+        drawRoundRect(Color(0x2EFFFFFF), top, lane, CornerRadius(32 * k))
+        drawRoundRect(t.line, top, lane, CornerRadius(32 * k), style = Stroke(5 * k))
+        drawLine(t.line.copy(alpha = 0.5f), Offset(310 * k, 830 * k), Offset(690 * k, 830 * k), 2 * k)
+        for (x in listOf(250f, 750f)) {
+            drawCircle(t.spot, 24 * k, Offset(x * k, 830 * k))
+            drawCircle(t.line, 32 * k, Offset(x * k, 830 * k), style = Stroke(5 * k))
+        }
+        drawLine(t.line, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 4 * k)
+        drawCircle(t.line, 8 * k, Offset(115 * k, 885 * k))
+        drawCircle(t.line, 8 * k, Offset(305 * k, 695 * k))
+    }
+    drawCircle(t.line, 172 * k, center, style = Stroke(3 * k))
+    drawCircle(t.line, 36 * k, center, style = Stroke(5 * k))
+    for (i in 0 until 8) rotate(i * 45f, center) {
+        fun petal(from: Float, tip: Float, w: Float) = Path().apply {
+            moveTo(center.x, center.y - from * k)
+            quadraticBezierTo(center.x + w * k, center.y - (from + tip) / 2 * k, center.x, center.y - tip * k)
+            quadraticBezierTo(center.x - w * k, center.y - (from + tip) / 2 * k, center.x, center.y - from * k)
+        }
+        drawPath(petal(36f, 137f, 56f), t.line, style = Stroke(5 * k))
+        drawPath(petal(52f, 108f, 24f), t.line, style = Stroke(3 * k))
+    }
+}
+
+// kind: 0 white, 1 black, 2 queen
+internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
+    val (light, dark, ring) = when (kind) {
+        0 -> Triple(Color(0xFFFFF4D6), Color(0xFFF0A93C), Color(0xFFB86A12))
+        1 -> Triple(Color(0xFF4A5A63), Color(0xFF0B1216), Color(0xFF35E0CC))
+        else -> Triple(Color(0xFFFF7A8A), Color(0xFFB30F35), Color(0xFFFFD36A))
+    }
+    drawCircle(Color(0x55000000), r, o + Offset(r * 0.08f, r * 0.2f))
+    drawCircle(Brush.radialGradient(listOf(light, dark), o - Offset(r * 0.3f, r * 0.35f), r * 1.6f), r, o)
+    drawCircle(Color(0x66000000), r * 0.96f, o, style = Stroke(r * 0.08f))
+    drawCircle(ring, r * 0.68f, o, style = Stroke(r * 0.14f))
+    drawCircle(ring.copy(alpha = 0.7f), r * 0.32f, o, style = Stroke(r * 0.1f))
+    drawCircle(Color(0x77FFFFFF), r * 0.14f, o - Offset(r * 0.38f, r * 0.45f))
+}
+
+// White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
+internal fun DrawScope.carromStriker(o: Offset, r: Float, art: ImageBitmap?) {
+    drawCircle(Color(0x55000000), r, o + Offset(r * 0.08f, r * 0.18f))
+    if (art != null) {
+        drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
+        return
+    }
+    val purple = Color(0xFF7A0BD0)
+    val glow = Color(0x55B455FF)
+    drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFEDEAFB), Color(0xFFCFC9E8)), o - Offset(r * 0.25f, r * 0.3f), r * 1.5f), r, o)
+    drawCircle(glow, r * 0.88f, o, style = Stroke(r * 0.11f))
+    drawCircle(purple, r * 0.88f, o, style = Stroke(r * 0.04f))
+    fun x(v: Float) = o.x + (v - 615f) / 553f * r
+    fun y(v: Float) = o.y + (v - 645f) / 553f * r
+    fun path(mirror: Boolean): Path {
+        fun mx(v: Float) = x(if (mirror) 1250f - v else v)
+        val p = Path()
+        fun curve(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) = p.cubicTo(mx(a), y(b), mx(c), y(d), mx(e), y(f))
+        p.moveTo(mx(612f), y(625f))
+        curve(540f, 520f, 400f, 405f, 262f, 422f)
+        curve(340f, 480f, 360f, 520f, 352f, 575f)
+        curve(350f, 640f, 420f, 668f, 540f, 655f)
+        curve(440f, 670f, 385f, 705f, 392f, 750f)
+        curve(430f, 810f, 430f, 850f, 374f, 905f)
+        curve(470f, 875f, 550f, 790f, 612f, 700f)
+        p.moveTo(mx(620f), y(600f))
+        curve(605f, 500f, 580f, 430f, 538f, 413f)
+        return p
+    }
+    for (m in listOf(false, true)) {
+        val p = path(m)
+        drawPath(p, glow, style = Stroke(r * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(p, purple, style = Stroke(r * 0.045f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(purple, r * 0.028f, Offset(x(if (m) 715f else 535f), y(413f)))
+    }
+    drawOval(purple, Offset(x(611f), y(597f)), Size(28f / 553f * r, 175f / 553f * r))
+}
+
+// Thin rim with accent corners.
+internal fun Modifier.carromRim(t: CarromTheme): Modifier = drawBehind {
+    val b = 6.dp.toPx()
+    val r = 48f * (size.width - 2 * b) / 1000f + b
+    drawRoundRect(Color(0x55000000), Offset(0f, 5.dp.toPx()), size, CornerRadius(r))
+    drawRoundRect(Brush.verticalGradient(listOf(t.rim, t.rimDark)), cornerRadius = CornerRadius(r))
+    val arm = r * 2f
+    for (x in listOf(0f, size.width - arm)) for (y in listOf(0f, size.height - arm)) {
+        clipRect(x, y, x + arm, y + arm) { drawRoundRect(t.corner, cornerRadius = CornerRadius(r)) }
+    }
+}
+
+@Composable
+fun CarromBoardPicker(onDismiss: () -> Unit) {
+    val pal = LocalPal.current
+    AppDialog(
+        onDismissRequest = onDismiss,
+        containerColor = pal.bg,
+        title = { Text("Boards", color = pal.fg) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CarromThemes.all.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { t ->
+                            val on = Store.carromBoard == t.key
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(2.dp, if (on) pal.fg else Color.Transparent, RoundedCornerShape(12.dp))
+                                    .clickable { Store.changeCarromBoard(t.key) }.padding(5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Canvas(Modifier.fillMaxWidth().aspectRatio(1f).carromRim(t).padding(5.dp)) {
+                                    val k = size.width / 1000f
+                                    carromBoard(k, t)
+                                    carromCoin(Offset(430 * k, 500 * k), 60 * k, 0)
+                                    carromCoin(Offset(570 * k, 500 * k), 60 * k, 1)
+                                }
+                                Text(t.name, color = pal.fg, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { AppButton("Done", onClick = onDismiss) },
+        dismissButton = {},
+    )
+}
