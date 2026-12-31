@@ -1,6 +1,9 @@
 package com.akirou.akrplay
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -224,23 +227,59 @@ private class Carrom {
 
 private fun DrawScope.disc(d: Disc, k: Float) {
     val o = Offset(d.x * k, d.y * k)
-    val fill = when (d.kind) {
-        0 -> Color(0xFFF6EBD0)
-        1 -> Color(0xFF2B2622)
-        2 -> Color(0xFFD13B54)
-        else -> Color(0xFF7C6CF0)
+    val r = d.r * k
+    val (light, dark) = when (d.kind) {
+        0 -> Color(0xFFFFF8E6) to Color(0xFFD9C193)
+        1 -> Color(0xFF5A504A) to Color(0xFF15110F)
+        2 -> Color(0xFFFF6B81) to Color(0xFFA5142F)
+        else -> Color(0xFFFFFFFF) to Color(0xFFBFC6F5)
     }
-    drawCircle(Color(0x44000000), d.r * k, o + Offset(0f, 4 * k))
-    drawCircle(fill, d.r * k, o)
-    drawCircle(Color(0x55888888), d.r * k * 0.6f, o, style = Stroke(3 * k))
+    drawCircle(Color(0x55000000), r, o + Offset(r * 0.08f, r * 0.2f))
+    drawCircle(Brush.radialGradient(listOf(light, dark), o - Offset(r * 0.35f, r * 0.4f), r * 1.7f), r, o)
+    drawCircle(dark, r, o, style = Stroke(r * 0.1f))
+    if (d.kind == 3) {
+        drawCircle(Color(0xFF6C5CE7), r * 0.72f, o, style = Stroke(r * 0.16f))
+        drawCircle(Color(0xFFD13B54), r * 0.28f, o)
+        for (i in 0 until 8) {
+            val a = i * Math.PI / 4
+            val v = Offset(cos(a).toFloat(), sin(a).toFloat())
+            drawLine(Color(0xFF6C5CE7), o + v * (r * 0.36f), o + v * (r * 0.58f), r * 0.08f)
+        }
+    } else {
+        drawCircle(light.copy(alpha = 0.7f), r * 0.66f, o, style = Stroke(r * 0.08f))
+        drawCircle(light.copy(alpha = 0.45f), r * 0.34f, o, style = Stroke(r * 0.07f))
+    }
 }
 
 private fun DrawScope.board(k: Float) {
     val line = Color(0xFF8A5A33)
-    drawRoundRect(Color(0xFFEBC89A), size = size, cornerRadius = CornerRadius(28 * k))
-    pockets.forEach { drawCircle(Color(0xFF241A14), POCKET * k, it * k) }
-    drawCircle(line, 140 * k, center, style = Stroke(3 * k))
-    drawCircle(Color(0x66D13B54), COIN * k, center)
+    val red = Color(0xFFC0392B)
+    drawRoundRect(Brush.radialGradient(listOf(Color(0xFFF7DDB0), Color(0xFFE2B57C)), center, size.width * 0.75f), cornerRadius = CornerRadius(14 * k))
+    // Faint wood grain.
+    for (i in 1..16) drawLine(Color(0x10704214), Offset(0f, i * 60 * k), Offset(size.width, (i * 60 + if (i % 2 == 0) 14 else -10) * k), (2 + i % 3 * 2) * k)
+    pockets.forEach {
+        drawCircle(Color(0xFF8A5A33), (POCKET + 7) * k, it * k)
+        drawCircle(Brush.radialGradient(listOf(Color.Black, Color(0xFF3A281C)), it * k, POCKET * k), POCKET * k, it * k)
+    }
+    drawCircle(line, 140 * k, center, style = Stroke(4 * k))
+    drawCircle(line, 128 * k, center, style = Stroke(2 * k))
+    for (i in 0 until 8) {
+        val a = i * Math.PI / 4
+        val v = Offset(cos(a).toFloat(), sin(a).toFloat())
+        drawLine(if (i % 2 == 0) red else line, center + v * (30 * k), center + v * ((if (i % 2 == 0) 125 else 90) * k), 4 * k)
+    }
+    drawCircle(red, COIN * k, center, style = Stroke(4 * k))
+    // Diagonal guides running to each pocket.
+    pockets.forEach {
+        val c = it * k
+        val v = (center - c) / (center - c).getDistance()
+        drawLine(line, c + v * (80 * k), c + v * (330 * k), 3 * k)
+        drawCircle(red, 12 * k, c + v * (330 * k), style = Stroke(3 * k))
+    }
+    for (p in listOf(180f, 820f)) for (q in listOf(170f, 830f)) {
+        drawCircle(red, 30 * k, Offset((p + if (p < 500) 34 else -34) * k, q * k))
+        drawCircle(red, 30 * k, Offset(q * k, (p + if (p < 500) 34 else -34) * k))
+    }
     for (y in listOf(170f, 830f)) {
         drawRoundRect(line, Offset(180 * k, (y - 34) * k), Size(640 * k, 68 * k), CornerRadius(34 * k), style = Stroke(3 * k))
     }
@@ -287,7 +326,9 @@ fun CarromScreen(onBack: () -> Unit) {
         val bottom = if (vsBot) "You" else "White"
         Text(if (f >= 0) "$top (black): ${g.left(1)} left" else "", color = if (g.turn == 1) pal.fg else pal.dim)
         Canvas(
-            Modifier.padding(vertical = 12.dp).fillMaxWidth().aspectRatio(1f).pointerInput(g, botTurn) {
+            Modifier.padding(vertical = 12.dp).fillMaxWidth()
+                .background(Brush.linearGradient(listOf(Color(0xFF8B5A2B), Color(0xFF4A2A14), Color(0xFF7A4A22))), RoundedCornerShape(22.dp))
+                .padding(14.dp).aspectRatio(1f).pointerInput(g, botTurn) {
                 if (botTurn) return@pointerInput
                 var drag = Offset.Zero
                 detectDragGestures(
@@ -310,7 +351,11 @@ fun CarromScreen(onBack: () -> Unit) {
                 if (g.striker.on) disc(g.striker, k)
                 if (g.aim != Offset.Zero) {
                     val from = Offset(g.striker.x, g.striker.y) * k
-                    drawLine(Color(0xFF7C6CF0), from, from + g.aim * (0.12f * k), 6 * k)
+                    val end = from + g.aim * (0.12f * k)
+                    val power = g.aim.getDistance() / MAX_V
+                    drawLine(Color.White, from, end, 6 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(18 * k, 14 * k)))
+                    drawCircle(Color.White, 10 * k, end)
+                    drawCircle(Color(0xFF6C5CE7), (STRIKER + 10 + 40 * power) * k, from, style = Stroke(5 * k))
                 }
             }
         }
