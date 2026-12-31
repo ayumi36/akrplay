@@ -86,6 +86,8 @@ private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { //
     var vx = 0f
     var vy = 0f
     var on = true
+    var angle = 0f // degrees, for drawing only, the physics ignores spin
+    var spin = 0f // degrees per second
     val mass = if (kind == 3) 2.3f else 1f
 
     // Drawing only: 0..1 is the way from [from] to the real spot, below 0 is still waiting.
@@ -137,7 +139,20 @@ private class Carrom {
         d.slide = -wait / SLIDE_TIME
     }
 
-    private fun enterStriker() = enter(striker, Offset(500f, if (turn == 0) 1060f else -60f))
+    private fun enterStriker(from: Offset) = enter(striker, from)
+
+    // Where the striker comes back from: where it stopped, or the centre if it was pocketed.
+    private fun strikerRest() = if (striker.on) Offset(striker.x, striker.y) else Offset(500f, 500f)
+
+    // The spot nearest to [want] on the baseline where the striker touches no coin.
+    private fun freeX(want: Float): Float {
+        val w = want.coerceIn(LANE_LO, LANE_HI)
+        for (i in 0..100) for (s in listOf(-1f, 1f)) {
+            val x = w + s * i * 5f
+            if (x in LANE_LO..LANE_HI && coins.none { it.on && hypot(x - it.x, baseY - it.y) < it.r + STRIKER + 1.5f }) return x
+        }
+        return w
+    }
 
     fun animate(dt: Float) {
         var busy = drops.isNotEmpty()
@@ -210,7 +225,7 @@ private class Carrom {
 
     fun place(x: Float) {
         if (moving) return
-        striker.x = x.coerceIn(LANE_LO, LANE_HI)
+        striker.x = freeX(x)
         striker.y = baseY
         striker.slide = 1f
         frame++
@@ -222,6 +237,7 @@ private class Carrom {
         sunk.clear(); foul = false; acc = 0f; tick = 0
         (coins + striker).forEach { it.slide = 1f }
         striker.vx = v.x; striker.vy = v.y
+        striker.spin = v.x / MAX_V * 1440f + 180f
         moving = true
         CarromSfx.play("strike", 0.35f + v.getDistance() / MAX_V)
     }
@@ -238,6 +254,7 @@ private class Carrom {
             acc -= H
             substep()
         }
+        CarromSfx.slide(if (moving && striker.on) hypot(striker.vx, striker.vy) / 2200f else 0f)
         frame++
     }
 
@@ -251,12 +268,16 @@ private class Carrom {
                 d.vx *= k; d.vy *= k
                 d.x += d.vx * H; d.y += d.vy * H
             }
+            d.angle = (d.angle + d.spin * H) % 360f
+            // Spin dies with the slide.
+            d.spin *= if (s < 20f) 0.98f else 0.997f
             if (d.x < d.r || d.x > 1000 - d.r) {
                 // Bounce only when heading into the rail, a disc pushed there must not be thrown back.
                 val into = if (d.x < d.r) d.vx < 0f else d.vx > 0f
                 d.x = d.x.coerceIn(d.r, 1000 - d.r)
                 if (into) {
                     CarromSfx.play("rail", kotlin.math.abs(d.vx) / 2000f)
+                    d.spin += d.vy * 0.3f * if (d.vx < 0f) 1f else -1f
                     d.vx *= -RAIL; d.vy *= 0.98f
                 }
             }
@@ -265,6 +286,7 @@ private class Carrom {
                 d.y = d.y.coerceIn(d.r, 1000 - d.r)
                 if (into) {
                     CarromSfx.play("rail", kotlin.math.abs(d.vy) / 2000f)
+                    d.spin += d.vx * 0.3f * if (d.vy < 0f) -1f else 1f
                     d.vy *= -RAIL; d.vx *= 0.98f
                 }
             }
@@ -303,6 +325,9 @@ private class Carrom {
         // Friction along the contact, never more than it takes to stop the rubbing.
         val slip = (b.vx - a.vx) * -ny + (b.vy - a.vy) * nx
         val jt = (-slip / inv).coerceIn(-GRIP * j, GRIP * j)
+        // A glancing hit sets both discs spinning.
+        a.spin = (a.spin - slip * 0.6f / a.mass).coerceIn(-1800f, 1800f)
+        b.spin = (b.spin - slip * 0.6f / b.mass).coerceIn(-1800f, 1800f)
         val px = j * nx - jt * ny
         val py = j * ny + jt * nx
         a.vx -= px / a.mass; a.vy -= py / a.mass
@@ -325,9 +350,10 @@ private class Carrom {
     }
 
     private fun resetStriker() {
+        val from = strikerRest()
         striker.on = true
-        place(500f) // always the centre
-        enterStriker()
+        place(500f) // nearest free spot to the centre
+        enterStriker(from)
         shots++
     }
 
@@ -344,13 +370,15 @@ private class Carrom {
 
     private fun finish() {
         moving = false
-        (coins + striker).forEach { it.vx = 0f; it.vy = 0f }
+        CarromSfx.slide(0f)
+        (coins + striker).forEach { it.vx = 0f; it.vy = 0f; it.spin = 0f }
         val p = turn
         target?.let {
             target = null
+            val from = strikerRest()
             load(it, true)
             if (foul) alert("Foul! Striker pocketed")
-            enterStriker()
+            enterStriker(from)
             if (covered && queenBy == null) queenBy = p
             shots++
             return
@@ -572,6 +600,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     remember { CarromSfx.init(ctx.applicationContext) }
+    DisposableEffect(g) { onDispose { CarromSfx.slide(0f) } }
     val artId = remember { ctx.resources.getIdentifier("carrom_striker", "drawable", ctx.packageName) }
     val art: ImageBitmap? = if (artId != 0) ImageBitmap.imageResource(artId) else null
 
@@ -735,16 +764,12 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         if (s > 0.05f) {
                             val o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
                             val r = it.disc.r * s * k
-                            if (it.disc.kind == 3) carromStriker(o, r, art) else carromCoin(o, r, it.disc.kind)
+                            if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle)
                             drawCircle(Color(0x40000000), r, o)
                         }
                     }
-                    g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind) } }
-                    if (g.striker.on) g.striker.shown()?.let {
-                        carromStriker(it * k, STRIKER * k, art)
-                        // Red ring: a coin is in the way, slide the striker.
-                        if (!g.moving && g.striker.slide >= 1f && g.blocked()) drawCircle(Color(0xFFFF3B30), (STRIKER + 7f) * k, it * k, style = Stroke(5 * k))
-                    }
+                    g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind, c.angle) } }
+                    if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
                     carromAim(g, k) { pulse.value }
                 }
             }
