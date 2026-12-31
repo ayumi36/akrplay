@@ -183,6 +183,14 @@ private class Carrom {
         if (v.over) winner = if (v.result == "1-0") 0 else 1
     }
 
+    // The shot the other side just played, if the server sent exactly one new move.
+    fun nextShot(v: GameView): Pair<Float, Offset>? {
+        val p = v.lastUci?.split(" ")?.mapNotNull { it.toFloatOrNull() }
+        if (seen < 0 || v.moves.size != seen + 1 || p?.size != 3 || turn == me) return null
+        val a = Math.toRadians(p[1].toDouble())
+        return p[0] to Offset(p[2] * 34 * cos(a).toFloat(), -p[2] * 34 * sin(a).toFloat())
+    }
+
     init {
         coins += Disc(500f, 500f, COIN, 2)
         for (i in 0 until 6) coins += ring(52.5f, i * 60.0, i % 2)
@@ -398,6 +406,31 @@ private class Carrom {
     }
 }
 
+// Runs [step] from 0 to 1 over [ms], easing in and out.
+private suspend fun glide(ms: Int, step: (Float) -> Unit) {
+    val start = withFrameMillis { it }
+    var p = 0f
+    while (p < 1f) withFrameMillis {
+        p = ((it - start) / ms.toFloat()).coerceAtMost(1f)
+        step(p * p * (3f - 2f * p))
+    }
+}
+
+// The bot slides the striker over, then draws back its aim where it can be seen.
+private suspend fun Carrom.showShot(x: Float, v: Offset) {
+    while (striker.slide < 1f) delay(50)
+    delay(250)
+    val from = striker.x
+    glide(650) { place(from + (x - from) * it) }
+    delay(150)
+    glide(750) {
+        val swing = 0.12f * (1f - it)
+        aim = Offset(v.x * cos(swing) - v.y * sin(swing), v.x * sin(swing) + v.y * cos(swing)) * (0.25f + 0.75f * it)
+    }
+    delay(350)
+    aim = Offset.Zero
+}
+
 // Compact avatar with a turn-clock shade that sweeps away, then name and coins left.
 @Composable
 private fun CarromPlayer(
@@ -539,6 +572,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 while (g.moving || busy) delay(100)
                 ver = v.ver
                 aiName = v.ai
+                g.nextShot(v)?.let { (x, shot) -> g.showShot(x, shot) }
                 g.apply(v)
                 delay(300)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -600,10 +634,9 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     }
     LaunchedEffect(g, g.shots) {
         if (online == null && bot && g.turn == 1 && g.winner == null) {
-            delay(1500)
+            delay(900)
             val (x, v) = g.botShot()
-            g.place(x)
-            delay(500)
+            g.showShot(x, v)
             g.shoot(v)
         }
     }
