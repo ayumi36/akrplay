@@ -63,8 +63,8 @@ private class Carrom {
     private val sunk = mutableListOf<Disc>()
     private var foul = false
 
-    var me = 0 // the person's colour in an AI game
-    var seen = -1 // server moves already shown
+    var me by mutableStateOf(0) // the person's colour in an AI game
+    var seen by mutableStateOf(-1) // server moves already shown
     private var target: String? = null // server board to snap to after a replay
 
     fun load(fen: String) {
