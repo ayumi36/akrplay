@@ -193,8 +193,9 @@ private class Carrom {
 
     init {
         coins += Disc(500f, 500f, COIN, 2)
-        for (i in 0 until 6) coins += ring(52.5f, i * 60.0, i % 2)
-        for (i in 0 until 12) coins += ring(105f, i * 30.0, (i + 1) % 2)
+        // Packed like a real break: corners two coins out, edge coins nearer (no gaps).
+        for (i in 0 until 6) coins += ring(52.2f, i * 60.0 + 18, i % 2)
+        for (i in 0 until 12) coins += ring(if (i % 2 == 0) 104.4f else 90.42f, i * 30.0 + 18, (i + 1) % 2)
     }
 
     private fun ring(d: Float, deg: Double, kind: Int) =
@@ -507,14 +508,6 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     fun at(d: Float) = (from + dir * d) * k
     // Capped length. No stop at the rails: the dots run on over the frame.
     var hit = 540f + 140f * power
-    for (c in g.coins) if (c.on) {
-        val ox = c.x - from.x
-        val oy = c.y - from.y
-        val along = ox * dir.x + oy * dir.y
-        val off = ox * ox + oy * oy - along * along
-        val touch = (STRIKER + COIN) * (STRIKER + COIN)
-        if (along > 0f && off < touch) hit = min(hit, along - sqrt(touch - off))
-    }
     val reach = 100f + 140f * power
     drawCircle(Color(0x12000000), reach * k, from * k)
     drawCircle(Color(0x66000000), reach * k, from * k, style = Stroke(2 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * k, 9 * k))))
@@ -530,17 +523,17 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     // Dark dots on the pull side.
     d = STRIKER + 18f
     while (d < reach) {
-        drawCircle(Color(0x55000000), 8 * k, at(-d))
-        d += 27f
+        drawCircle(Color(0x55000000), 5.5f * k, at(-d))
+        d += 22f
     }
     // Orange-yellow arrow inside the circle, its colours flowing towards the tip.
     val start = STRIKER + 8f
-    val neck = reach - 34f
+    val neck = reach - 30f
     val side = Offset(-dir.y, dir.x) * k
     val arrow = Path().apply {
         fun p(along: Float, across: Float) = at(along) + side * across
-        p(start, -8f).let { moveTo(it.x, it.y) }
-        listOf(p(neck, -8f), p(neck, -21f), p(reach, 0f), p(neck, 21f), p(neck, 8f), p(start, 8f)).forEach { lineTo(it.x, it.y) }
+        p(start, -5f).let { moveTo(it.x, it.y) }
+        listOf(p(neck, -5f), p(neck, -15f), p(reach, 0f), p(neck, 15f), p(neck, 5f), p(start, 5f)).forEach { lineTo(it.x, it.y) }
         close()
     }
     val flow = start + phase() * 90f
