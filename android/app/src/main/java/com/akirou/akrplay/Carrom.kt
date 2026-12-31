@@ -121,6 +121,7 @@ private class Carrom {
     var alertText by mutableStateOf("")
     var alerts by mutableStateOf(0)
     val drops = mutableListOf<Drop>()
+    val trail = CarromTrail()
     var queenBy by mutableStateOf<Int?>(null)
     private var covered = false
     private var pending: Int? = null
@@ -163,6 +164,7 @@ private class Carrom {
 
     fun animate(dt: Float) {
         var busy = drops.isNotEmpty()
+        if (trail.update(dt)) busy = true
         drops.forEach { it.age += dt }
         drops.removeAll { it.age >= DROP_TIME }
         for (d in coins + striker) if (d.slide < 1f) {
@@ -262,6 +264,7 @@ private class Carrom {
             substep()
         }
         CarromSfx.slide(if (moving && striker.on) hypot(striker.vx, striker.vy) / 2200f else 0f)
+        trail.feed(if (moving && striker.on) Offset(striker.x, striker.y) else null, hypot(striker.vx, striker.vy))
         frame++
     }
 
@@ -824,6 +827,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         }
                     }
                     g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind, c.angle) } }
+                    with(g.trail) { draw(k) }
                     if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
                     carromAim(g, k) { pulse.value }
                 }
