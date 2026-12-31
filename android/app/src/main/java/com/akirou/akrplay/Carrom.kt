@@ -171,6 +171,9 @@ private class Carrom {
             d.slide = (d.slide + dt / SLIDE_TIME).coerceAtMost(1f)
             busy = true
         }
+        // Follows the drawn striker, so shots and slides both leave a trail.
+        trail.feed(if (striker.on) striker.shown() else null)
+        if (trail.active) busy = true
         if (busy) frame++
     }
 
@@ -264,7 +267,6 @@ private class Carrom {
             substep()
         }
         CarromSfx.slide(if (moving && striker.on) hypot(striker.vx, striker.vy) / 2200f else 0f)
-        trail.feed(if (moving && striker.on) Offset(striker.x, striker.y) else null, hypot(striker.vx, striker.vy))
         frame++
     }
 
