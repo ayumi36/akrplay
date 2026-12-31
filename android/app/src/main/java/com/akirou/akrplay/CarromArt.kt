@@ -234,27 +234,31 @@ private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
 
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f) {
-    // face top, face bottom, edge, groove, lip under the groove, gloss
+    // side wall, face top, face bottom, groove, highlight
     val c = when (kind) {
-        0 -> longArrayOf(0xFFFFFCF7, 0xFFE9D6C3, 0xFFB4937A, 0xFFC7A992, 0xFFFFFFFF, 0xF2FFFFFF)
-        1 -> longArrayOf(0xFF45454A, 0xFF141416, 0xFF030304, 0xFF050506, 0xFF66666D, 0x66FFFFFF)
-        else -> longArrayOf(0xFFFF4A50, 0xFFCC0A18, 0xFF80040E, 0xFF97050F, 0xFFFF7C80, 0x80FFFFFF)
+        0 -> longArrayOf(0xFFB28D6C, 0xFFFFFAF0, 0xFFE2C9AE, 0xFFB7987D, 0xFFFFFFFF)
+        1 -> longArrayOf(0xFF050506, 0xFF4C4C53, 0xFF141417, 0xFF000000, 0xFF8E8E98)
+        else -> longArrayOf(0xFF77000A, 0xFFFF5C60, 0xFFC10815, 0xFF80040E, 0xFFFFA3A6)
     }.map { Color(it) }
-    fun arc(color: Color, f: Float, start: Float, w: Float) = drawArc(color, start, 120f, false, o - Offset(r * f, r * f), Size(2 * r * f, 2 * r * f), style = Stroke(r * w, cap = StrokeCap.Round))
-    fun face(f: Float, top: Color, bottom: Color) = drawCircle(Brush.verticalGradient(listOf(top, bottom), o.y - r * f, o.y + r * f), r * f, o)
-    drawCircle(Color(0x44000000), r * 1.02f, o + Offset(0f, r * 0.11f))
-    drawCircle(c[2], r, o)
-    face(0.93f, c[0], c[1])
-    arc(c[5], 0.8f, 210f, 0.09f) // light on the rim
-    drawCircle(c[3], r * 0.63f, o, style = Stroke(r * 0.1f))
-    face(0.57f, lerp(c[1], c[0], 0.35f), lerp(c[1], c[0], 0.75f))
-    arc(c[4], 0.56f, 30f, 0.07f)
-    drawCircle(c[3].copy(alpha = 0.6f), r * 0.36f, o, style = Stroke(r * 0.06f))
-    // Two small marks so the spin can be seen.
-    val mark = if (kind == 0) c[2] else c[4]
-    rotate(angle, o) {
-        for (s in listOf(-1f, 1f)) drawCircle(mark, r * 0.07f, o + Offset(0f, s * r * 0.78f))
+    val top = o - Offset(0f, r * 0.07f)
+    fun face(f: Float, a: Color, b: Color) = drawCircle(Brush.verticalGradient(listOf(a, b), top.y - r * f, top.y + r * f), r * f, top)
+    // A carved ring: dark cut with a lit lip just below it.
+    fun groove(f: Float) {
+        drawCircle(c[4].copy(alpha = 0.65f), r * f, top + Offset(0f, r * 0.05f), style = Stroke(r * 0.055f))
+        drawCircle(c[3], r * f, top, style = Stroke(r * 0.075f))
     }
+    drawCircle(Color(0x26000000), r * 1.1f, o + Offset(0f, r * 0.2f))
+    drawCircle(Color(0x40000000), r, o + Offset(0f, r * 0.15f))
+    // Thickness: the side wall shows under the face.
+    drawCircle(c[0], r * 0.98f, o + Offset(0f, r * 0.07f))
+    face(0.96f, c[1], c[2])
+    drawCircle(Brush.verticalGradient(listOf(c[4], Color.Transparent, c[3]), top.y - r, top.y + r), r * 0.9f, top, style = Stroke(r * 0.11f))
+    groove(0.67f)
+    face(0.57f, lerp(c[2], c[1], 0.85f), lerp(c[2], c[1], 0.25f))
+    groove(0.36f)
+    face(0.27f, lerp(c[2], c[1], 0.4f), c[1])
+    // Gloss on the upper left.
+    drawArc(c[4].copy(alpha = 0.85f), 200f, 75f, false, top - Offset(r * 0.78f, r * 0.78f), Size(r * 1.56f, r * 1.56f), style = Stroke(r * 0.1f, cap = StrokeCap.Round))
 }
 
 // Lit edge and sheen that make the striker's flat face look rounded.
@@ -266,8 +270,11 @@ private fun DrawScope.strikerGloss(o: Offset, r: Float) {
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
 internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?, angle: Float = 0f) {
-    drawCircle(Color(0x33000000), r * 1.03f, at + Offset(0f, r * 0.08f))
-    val o = at
+    drawCircle(Color(0x26000000), r * 1.1f, at + Offset(0f, r * 0.2f))
+    drawCircle(Color(0x40000000), r, at + Offset(0f, r * 0.16f))
+    // Thick side wall under the face.
+    drawCircle(Brush.verticalGradient(listOf(Color(0xFFCFC9E8), Color(0xFF6F62A0)), at.y - r, at.y + r), r, at + Offset(0f, r * 0.1f))
+    val o = at - Offset(0f, r * 0.04f)
     if (art != null) {
         rotate(angle, o) {
             drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
