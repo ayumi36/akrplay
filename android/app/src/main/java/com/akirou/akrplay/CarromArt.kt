@@ -234,38 +234,17 @@ private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
 
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f) {
-    // side wall, face top, face bottom, groove, highlight
-    val c = when (kind) {
-        0 -> longArrayOf(0xFFB28D6C, 0xFFFFFAF0, 0xFFE2C9AE, 0xFFB7987D, 0xFFFFFFFF)
-        1 -> longArrayOf(0xFF050506, 0xFF4C4C53, 0xFF141417, 0xFF000000, 0xFF8E8E98)
-        else -> longArrayOf(0xFF77000A, 0xFFFF5C60, 0xFFC10815, 0xFF80040E, 0xFFFFA3A6)
-    }.map { Color(it) }
-    val top = o - Offset(0f, r * 0.07f)
-    fun face(f: Float, a: Color, b: Color) = drawCircle(Brush.verticalGradient(listOf(a, b), top.y - r * f, top.y + r * f), r * f, top)
-    // A carved ring: dark cut with a lit lip just below it.
-    fun groove(f: Float) {
-        drawCircle(c[4].copy(alpha = 0.65f), r * f, top + Offset(0f, r * 0.05f), style = Stroke(r * 0.055f))
-        drawCircle(c[3], r * f, top, style = Stroke(r * 0.075f))
-    }
+    val side = Color(if (kind == 0) 0xFFAE8B6C else if (kind == 1) 0xFF050506 else 0xFF74000A)
     drawCircle(Color(0x26000000), r * 1.1f, o + Offset(0f, r * 0.2f))
     drawCircle(Color(0x40000000), r, o + Offset(0f, r * 0.15f))
-    // Thickness: the side wall shows under the face.
-    drawCircle(c[0], r * 0.98f, o + Offset(0f, r * 0.07f))
-    face(0.96f, c[1], c[2])
-    drawCircle(Brush.verticalGradient(listOf(c[4], Color.Transparent, c[3]), top.y - r, top.y + r), r * 0.9f, top, style = Stroke(r * 0.11f))
-    groove(0.67f)
-    face(0.57f, lerp(c[2], c[1], 0.85f), lerp(c[2], c[1], 0.25f))
-    groove(0.36f)
-    face(0.27f, lerp(c[2], c[1], 0.4f), c[1])
-    // Gloss on the upper left.
-    drawArc(c[4].copy(alpha = 0.85f), 200f, 75f, false, top - Offset(r * 0.78f, r * 0.78f), Size(r * 1.56f, r * 1.56f), style = Stroke(r * 0.1f, cap = StrokeCap.Round))
+    drawCircle(side, r * 0.99f, o + Offset(0f, r * 0.08f))
+    val top = o - Offset(0f, r * 0.06f)
+    drawImage(COIN_ART[kind], dstOffset = IntOffset((top.x - r).roundToInt(), (top.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
 }
 
-// Lit edge and sheen that make the striker's flat face look rounded.
+// Height-map light over the striker's face.
 private fun DrawScope.strikerGloss(o: Offset, r: Float) {
-    drawCircle(Brush.verticalGradient(listOf(Color.White, Color(0x22FFFFFF), Color(0x88302060)), o.y - r, o.y + r), r * 0.94f, o, style = Stroke(r * 0.12f))
-    val sheen = o - Offset(0f, r * 0.55f)
-    drawCircle(Brush.radialGradient(listOf(Color(0x77FFFFFF), Color.Transparent), sheen, r * 0.5f), r * 0.5f, sheen)
+    drawImage(STRIKER_SHADE, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
 }
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
