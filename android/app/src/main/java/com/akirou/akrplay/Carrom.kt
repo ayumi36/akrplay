@@ -546,7 +546,7 @@ private fun CarromPlayer(
 ) {
     val pal = LocalPal.current
     Column(Modifier.width(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val shape = RoundedCornerShape(10.dp)
+        val shape = RoundedCornerShape(66.dp * 0.28f) // same corners as the avatars
         Box(Modifier.size(66.dp).clip(shape), contentAlignment = Alignment.Center) {
             avatar()
             Canvas(Modifier.fillMaxSize()) {
