@@ -157,6 +157,10 @@ fun Root() {
     Box(Modifier.fillMaxSize().background(if (openId != null) pal.bg else pageBg).then(barsPad)) {
         val open = openId
         when {
+            open != null && games?.any { it.id == open && it.kind == "carrom" } == true -> {
+                BackHandler { openId = null }
+                Box(Modifier.fillMaxSize().systemBarsPadding()) { CarromScreen(onBack = { openId = null }, openId = open) }
+            }
             open != null -> {
                 BackHandler { openId = null }
                 GameScreen(open, onBack = { openId = null })
@@ -187,7 +191,7 @@ fun Root() {
             chessOpen -> {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
-                    games = games?.filter { it.kind != "ttt" },
+                    games = games?.filter { it.kind != "ttt" && it.kind != "carrom" },
                     feedError = feedError,
                     onBack = { chessOpen = false },
                     onOpen = { openId = it },
