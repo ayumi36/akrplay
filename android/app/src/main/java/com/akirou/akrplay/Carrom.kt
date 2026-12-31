@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -126,6 +128,7 @@ private class Carrom {
     private var foul = false
     private var acc = 0f
     private var tick = 0
+    private var quiet = false // a copy the bot plays in its head: no sound, no turn changes
 
     var me by mutableStateOf(0) // the person's colour in an AI game
     var seen by mutableStateOf(-1) // server moves already shown
@@ -140,7 +143,10 @@ private class Carrom {
         d.slide = -wait / SLIDE_TIME
     }
 
-    private fun enterStriker(from: Offset) = enter(striker, from)
+    private fun enterStriker(from: Offset) {
+        striker.angle = 0f; striker.spin = 0f
+        enter(striker, from)
+    }
 
     // Where the striker comes back from: where it stopped, or the centre if it was pocketed.
     private fun strikerRest() = if (striker.on) Offset(striker.x, striker.y) else Offset(500f, 500f)
@@ -238,7 +244,7 @@ private class Carrom {
         sunk.clear(); foul = false; acc = 0f; tick = 0
         (coins + striker).forEach { it.slide = 1f }
         striker.vx = v.x; striker.vy = v.y
-        striker.spin = v.x / MAX_V * 1440f + 180f
+        striker.spin = 0f // a flick through the middle gives no spin
         moving = true
         CarromSfx.play("strike", 0.35f + v.getDistance() / MAX_V)
     }
@@ -270,15 +276,15 @@ private class Carrom {
                 d.x += d.vx * H; d.y += d.vy * H
             }
             d.angle = (d.angle + d.spin * H) % 360f
-            // Spin dies with the slide.
-            d.spin *= if (s < 20f) 0.98f else 0.997f
+            // Spin dies quickly, and a resting disc never turns.
+            d.spin = if (s < 20f) 0f else d.spin * 0.994f
             if (d.x < d.r || d.x > 1000 - d.r) {
                 // Bounce only when heading into the rail, a disc pushed there must not be thrown back.
                 val into = if (d.x < d.r) d.vx < 0f else d.vx > 0f
                 d.x = d.x.coerceIn(d.r, 1000 - d.r)
                 if (into) {
-                    CarromSfx.play("rail", kotlin.math.abs(d.vx) / 2000f)
-                    d.spin += d.vy * 0.3f * if (d.vx < 0f) 1f else -1f
+                    if (!quiet) CarromSfx.play("rail", kotlin.math.abs(d.vx) / 2000f)
+                    d.spin += d.vy * 0.06f * if (d.vx < 0f) 1f else -1f
                     d.vx *= -RAIL; d.vy *= 0.98f
                 }
             }
@@ -286,8 +292,8 @@ private class Carrom {
                 val into = if (d.y < d.r) d.vy < 0f else d.vy > 0f
                 d.y = d.y.coerceIn(d.r, 1000 - d.r)
                 if (into) {
-                    CarromSfx.play("rail", kotlin.math.abs(d.vy) / 2000f)
-                    d.spin += d.vx * 0.3f * if (d.vy < 0f) -1f else 1f
+                    if (!quiet) CarromSfx.play("rail", kotlin.math.abs(d.vy) / 2000f)
+                    d.spin += d.vx * 0.06f * if (d.vy < 0f) -1f else 1f
                     d.vy *= -RAIL; d.vx *= 0.98f
                 }
             }
@@ -296,13 +302,13 @@ private class Carrom {
                 val rest = Offset(hole.x + if (hole.x < 500f) 6f else -6f, hole.y + if (hole.y < 500f) 6f else -6f)
                 drops += Drop(d, Offset(d.x, d.y), rest)
                 d.on = false; d.vx = 0f; d.vy = 0f
-                CarromSfx.play("pocket")
+                if (!quiet) CarromSfx.play("pocket")
                 if (d === striker) foul = true else sunk += d
             }
         }
         for (i in all.indices) for (j in i + 1 until all.size) collide(all[i], all[j])
         tick++
-        if (tick % 10 == 0 && all.none { it.on && hypot(it.vx, it.vy) > 4f }) finish()
+        if (!quiet && tick % 10 == 0 && all.none { it.on && hypot(it.vx, it.vy) > 4f }) finish()
     }
 
     private fun collide(a: Disc, b: Disc) {
@@ -319,7 +325,7 @@ private class Carrom {
         b.x += nx * gap * a.mass / total; b.y += ny * gap * a.mass / total
         val rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
         if (rel >= 0f) return
-        if (rel < -40f) CarromSfx.play("hit", -rel / 1800f)
+        if (!quiet && rel < -40f) CarromSfx.play("hit", -rel / 1800f)
         val inv = 1 / a.mass + 1 / b.mass
         val e = if (a.kind == 3 || b.kind == 3) STRIKER_E else COIN_E
         val j = -(1 + e) * rel / inv
@@ -327,8 +333,8 @@ private class Carrom {
         val slip = (b.vx - a.vx) * -ny + (b.vy - a.vy) * nx
         val jt = (-slip / inv).coerceIn(-GRIP * j, GRIP * j)
         // A glancing hit sets both discs spinning.
-        a.spin = (a.spin - slip * 0.6f / a.mass).coerceIn(-1800f, 1800f)
-        b.spin = (b.spin - slip * 0.6f / b.mass).coerceIn(-1800f, 1800f)
+        a.spin = (a.spin - slip * 0.15f / a.mass).coerceIn(-450f, 450f)
+        b.spin = (b.spin - slip * 0.15f / b.mass).coerceIn(-450f, 450f)
         val px = j * nx - jt * ny
         val py = j * ny + jt * nx
         a.vx -= px / a.mass; a.vy -= py / a.mass
@@ -417,11 +423,9 @@ private class Carrom {
         resetStriker()
     }
 
-    // Bot: try every coin/pocket pair from several striker spots, keep the straightest clear line.
-    fun botShot(): Pair<Float, Offset> {
-        var best = -1e9f
-        var bx = 500f
-        var bv = Offset(0f, 2000f)
+    // Bot: line up many shots, play each one out on a copy of the board, keep the best result.
+    suspend fun botShot(): Pair<Float, Offset> {
+        val lined = mutableListOf<Triple<Float, Float, Offset>>() // score, x, velocity
         val targets = coins.filter { it.on && (it.kind == turn || it.kind == 2) }
         for (c in targets) for (p in CARROM_POCKETS) for (i in 0..14) {
             val sx = LANE_LO + i * (LANE_HI - LANE_LO) / 14f
@@ -436,19 +440,65 @@ private class Carrom {
             if (cut < 0.35f) continue
             val hits = coins.count { it !== c && it.on && (near(it, from, ghost, STRIKER) || near(it, Offset(c.x, c.y), p, COIN)) }
             val score = cut * 1000 - (len + toP.getDistance()) * 0.4f - hits * 600
-            if (score > best) {
-                best = score
-                bx = sx
-                val power = min(MAX_V, sqrt((len + toP.getDistance() * 1.64f / (cut * cut)) * 1900f) + 450f)
-                bv = toG / len * power
+            val power = sqrt((len + toP.getDistance() * 1.64f / (cut * cut)) * 1900f) + 450f
+            lined += Triple(score, sx, toG / len * power)
+        }
+        val tries = mutableListOf<Pair<Float, Offset>>()
+        for ((_, x, v) in lined.sortedByDescending { it.first }.take(45)) for (m in listOf(1f, 0.85f, 1.35f)) {
+            tries += x to v * min(m, MAX_V / v.getDistance())
+        }
+        // Random shots find the banks and combos that straight lines miss.
+        repeat(150) {
+            val x = LANE_LO + Random.nextFloat() * (LANE_HI - LANE_LO)
+            val c = targets.randomOrNull() ?: return@repeat
+            val a = kotlin.math.atan2(c.y - baseY, c.x - x) + Random.nextFloat() * 0.6f - 0.3f
+            tries += x to Offset(cos(a), sin(a)) * (1500f + Random.nextFloat() * (MAX_V - 1500f))
+        }
+        val open = tries.filter { freeX(it.first) == it.first }
+        val board = coins.map { Triple(it.x, it.y, it.on) }
+        val side = turn
+        val cov = covered
+        val pend = pending
+        return withContext(Dispatchers.Default) {
+            val until = System.currentTimeMillis() + 2000
+            var best = -1e9f
+            var pick = open.firstOrNull() ?: (500f to Offset(0f, if (side == 0) -2400f else 2400f))
+            for (shot in open) {
+                if (System.currentTimeMillis() > until) break
+                val score = tryShot(board, side, cov, pend, shot.first, shot.second)
+                if (score > best) { best = score; pick = shot }
             }
+            pick
         }
-        if (best == -1e9f) targets.firstOrNull()?.let {
-            val t = Offset(it.x - bx, it.y - baseY)
-            bv = t / t.getDistance() * 2400f
+    }
+
+    // Plays one shot with the real physics on a copy of the board and rates what is left.
+    private fun tryShot(board: List<Triple<Float, Float, Boolean>>, side: Int, cov: Boolean, pend: Int?, x: Float, v: Offset): Float {
+        val g = Carrom()
+        g.quiet = true
+        g.coins.forEachIndexed { i, d -> d.x = board[i].first; d.y = board[i].second; d.on = board[i].third }
+        g.striker.x = x
+        g.striker.y = if (side == 0) 830f else 170f
+        g.striker.vx = v.x; g.striker.vy = v.y
+        g.moving = true
+        for (n in 1..8000) {
+            g.substep()
+            if (n % 10 == 0 && (g.coins + g.striker).none { it.on && hypot(it.vx, it.vy) > 4f }) break
         }
-        val wobble = Random.nextFloat() * 0.05f - 0.025f // a little human error
-        return bx to Offset(bv.x * cos(wobble) - bv.y * sin(wobble), bv.x * sin(wobble) + bv.y * cos(wobble))
+        val own = g.sunk.count { it.kind == side }
+        val queen = g.sunk.any { it.kind == 2 }
+        var score = 0f
+        for (c in g.coins) if (c.on && c.kind != 2) {
+            val near = CARROM_POCKETS.minOf { hypot(it.x - c.x, it.y - c.y) }
+            score += if (c.kind == side) -near * 0.03f else near * 0.01f
+        }
+        if (g.foul) return score - 500f
+        score += own * 200f - g.sunk.count { it.kind == 1 - side } * 120f
+        val covers = own > 0 && (queen || pend == side)
+        if (covers) score += 250f else if (queen) score += 80f
+        if (g.left(side) == 0) score += if (cov || covers) 10000f else -300f
+        else if (g.left(1 - side) == 0 && (cov || covers)) score -= 10000f
+        return score
     }
 
     private fun near(c: Disc, a: Offset, b: Offset, r: Float): Boolean {
@@ -682,6 +732,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             delay(900)
             val (x, v) = g.botShot()
             g.showShot(x, v)
+            g.place(x) // the exact spot it tried
             g.shoot(v)
         }
     }
