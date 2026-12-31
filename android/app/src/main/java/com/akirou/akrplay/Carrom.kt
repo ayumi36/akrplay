@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.cos
@@ -61,6 +62,42 @@ private class Carrom {
     private var pending: Int? = null
     private val sunk = mutableListOf<Disc>()
     private var foul = false
+
+    var me = 0 // the person's colour in an AI game
+    var seen = -1 // server moves already shown
+    private var target: String? = null // server board to snap to after a replay
+
+    fun load(fen: String) {
+        val s = org.json.JSONObject(fen)
+        val c = s.getJSONArray("c")
+        coins.forEachIndexed { i, d ->
+            val a = c.getJSONArray(i)
+            d.x = a.getDouble(0).toFloat(); d.y = a.getDouble(1).toFloat()
+            d.on = d.x >= 0; d.vx = 0f; d.vy = 0f
+        }
+        moving = false
+        turn = s.getInt("t")
+        striker.on = true
+        place(500f)
+    }
+
+    // Shows a server move: replays "x angle power", then snaps to the server's board.
+    fun apply(v: GameView) {
+        me = if (v.human == "w") 0 else 1
+        val n = v.moves.size
+        if (n > seen) {
+            val p = v.lastUci?.split(" ")?.mapNotNull { it.toFloatOrNull() }
+            if (seen >= 0 && n == seen + 1 && p?.size == 3) {
+                place(p[0])
+                val a = Math.toRadians(p[1].toDouble())
+                sunk.clear(); foul = false; target = v.fen
+                striker.vx = p[2] * 34 * cos(a).toFloat(); striker.vy = -p[2] * 34 * sin(a).toFloat()
+                moving = true
+            } else load(v.fen)
+            seen = n
+        }
+        if (v.over) winner = if (v.result == "1-0") 0 else 1
+    }
 
     init {
         coins += Disc(500f, 500f, COIN, 2)
@@ -151,6 +188,7 @@ private class Carrom {
     private fun finish() {
         moving = false
         (coins + striker).forEach { it.vx = 0f; it.vy = 0f }
+        target?.let { target = null; load(it); shots++; return }
         val p = turn
         val queen = coins.first { it.kind == 2 }
         val own = sunk.count { it.kind == p }
@@ -289,12 +327,108 @@ private fun DrawScope.board(k: Float) {
 }
 
 @Composable
-fun CarromScreen(onBack: () -> Unit) {
+fun CarromScreen(onBack: () -> Unit, openId: String? = null) {
     val pal = LocalPal.current
     var vsBot by remember { mutableStateOf(true) }
     var round by remember { mutableStateOf(0) }
-    val g = remember(round, vsBot) { Carrom() }
-    val botTurn = vsBot && g.turn == 1
+    var online by remember { mutableStateOf(openId) }
+    var pick by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var aiName by remember { mutableStateOf("AI") }
+    val g = remember(round, vsBot, online) { Carrom() }
+    val botTurn = if (online != null) busy || g.seen < 0 || g.turn != g.me else vsBot && g.turn == 1
+    val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+
+    LaunchedEffect(g) {
+        val id = online ?: return@LaunchedEffect
+        var ver = 0
+        while (g.winner == null) {
+            try {
+                val v = Api.state(id, ver, 20)
+                while (g.moving || busy) delay(100)
+                ver = v.ver
+                aiName = v.ai
+                g.apply(v)
+                delay(300)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                g.note = e.message ?: "No connection"
+                delay(4000)
+            }
+        }
+    }
+
+    // Runs a server call and keeps the error on screen if it fails.
+    fun server(block: suspend () -> Unit) {
+        scope.launch {
+            busy = true
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                g.note = e.message ?: "Something went wrong"
+            }
+            busy = false
+        }
+    }
+
+    fun send(v: Offset) {
+        val id = online ?: return
+        if (v.getDistance() < 170f) return
+        if (g.blocked()) { g.note = "Striker is touching a coin, move it"; return }
+        val deg = Math.toDegrees(kotlin.math.atan2(-v.y, v.x).toDouble())
+        val shot = String.format(java.util.Locale.US, "%.0f %.1f %.1f", g.striker.x, deg, v.getDistance() / 34f)
+        server { g.apply(Api.move(id, shot)) }
+    }
+
+    // The AI joins with this message: it needs the game id and its own token.
+    fun invite() {
+        val id = online ?: return
+        server {
+            val side = if (g.me == 0) "b" else "w"
+            var token = Store.gameToken(id, side)
+            if (token.isBlank()) {
+                token = Api.token(id, "", aiName).token
+                Store.setGameToken(id, side, token)
+            }
+            val text = "Play carrom with me on AKR MANAGER. Game id: $id, token: $token. Use game_state with wait_seconds=20 and game_move until the game ends."
+            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("invite", text))
+            g.note = "Invite copied, paste it to $aiName"
+        }
+    }
+
+    if (pick) {
+        var ai by remember { mutableStateOf("claude") }
+        AppDialog(
+            onDismissRequest = { pick = false },
+            containerColor = pal.bg,
+            title = { Text("Play an AI", color = pal.fg, fontWeight = FontWeight.Bold) },
+            text = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Ai.all.forEach { k -> OpponentChip(k, ai == k, Modifier.weight(1f)) { ai = k } }
+                }
+            },
+            confirmButton = {
+                AppButton("Start", onClick = {
+                    pick = false
+                    server {
+                        val label = Ai.label(ai)
+                        val v = Api.create("w", "Carrom vs $label", ai = label, kind = "carrom")
+                        Store.setAi(v.id, ai)
+                        val t = Api.token(v.id, "", label)
+                        Store.setGameToken(t.game.id, t.side, t.token)
+                        aiName = label
+                        online = v.id
+                    }
+                })
+            },
+            dismissButton = { DialogCancel({ pick = false }) },
+        )
+    }
 
     LaunchedEffect(g, g.moving) {
         var last = withFrameNanos { it }
@@ -304,7 +438,7 @@ fun CarromScreen(onBack: () -> Unit) {
         }
     }
     LaunchedEffect(g, g.shots) {
-        if (vsBot && g.turn == 1 && g.winner == null) {
+        if (online == null && vsBot && g.turn == 1 && g.winner == null) {
             delay(700)
             val (x, v) = g.botShot()
             g.place(x)
@@ -318,12 +452,14 @@ fun CarromScreen(onBack: () -> Unit) {
             TextButton(onClick = onBack) { Text("Back", color = pal.fg) }
             Text("Carrom", color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = { vsBot = !vsBot }) { Text(if (vsBot) "vs Bot" else "2 Players", color = pal.fg) }
-            TextButton(onClick = { round++ }) { Text("New", color = pal.fg) }
+            TextButton(onClick = { pick = true }) { Text("AI", color = pal.fg) }
+            TextButton(onClick = { online = null; round++ }) { Text("New", color = pal.fg) }
         }
         Spacer(Modifier.weight(1f))
         val f = g.frame
-        val top = if (vsBot) "Bot" else "Black"
-        val bottom = if (vsBot) "You" else "White"
+        val top = if (online != null) { if (g.me == 0) aiName else "You" } else if (vsBot) "Bot" else "Black"
+        val bottom = if (online != null) { if (g.me == 0) "You" else aiName } else if (vsBot) "You" else "White"
+        if (online != null) TextButton(onClick = { invite() }) { Text("Copy invite for $aiName", color = pal.fg) }
         Text(if (f >= 0) "$top (black): ${g.left(1)} left" else "", color = if (g.turn == 1) pal.fg else pal.dim)
         Canvas(
             Modifier.padding(vertical = 12.dp).fillMaxWidth()
@@ -333,7 +469,7 @@ fun CarromScreen(onBack: () -> Unit) {
                 var drag = Offset.Zero
                 detectDragGestures(
                     onDragStart = { drag = Offset.Zero },
-                    onDragEnd = { g.shoot(g.aim); g.aim = Offset.Zero },
+                    onDragEnd = { if (online == null) g.shoot(g.aim) else send(g.aim); g.aim = Offset.Zero },
                     onDragCancel = { g.aim = Offset.Zero },
                 ) { change, amount ->
                     change.consume()
