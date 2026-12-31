@@ -44,18 +44,18 @@ private fun theme(key: String, name: String, vararg c: Long) = CarromTheme(
 
 object CarromThemes {
     val all = listOf(
-        theme("classic", "Wood", 0xFFD4A276, 0xFFE6BD95, 0xFF8C5E40, 0xFFE59A45, 0xFF8A6251, 0xFF5C4033, 0xFFF2A65A, 0xFF3D211D, 0xFF8A4A40),
-        theme("sakura", "Sakura", 0xFFE0A996, 0xFFEFC4B0, 0xFFA8506F, 0xFFD0718F, 0xFFD98BA5, 0xFF9E5B76, 0xFFFAD7E2, 0xFF3B2033, 0xFF80496A),
-        theme("midnight", "Midnight", 0xFF39456B, 0xFF4A588A, 0xFFB4C2F5, 0xFF7F91DB, 0xFF4A517D, 0xFF2A2F52, 0xFFAFC0FA, 0xFF161A30, 0xFF333F70),
-        theme("emerald", "Emerald", 0xFFD6C497, 0xFFE7D9B3, 0xFF4F8F6C, 0xFF5DA47E, 0xFF4C8A6A, 0xFF2C5844, 0xFFE5CB82, 0xFF152E24, 0xFF356B55),
-        theme("royal", "Royal", 0xFFCFB2E0, 0xFFE0CBEE, 0xFF7D57B0, 0xFF9A74C9, 0xFF7E55AE, 0xFF4D3375, 0xFFF5CE7A, 0xFF231639, 0xFF5B3F86),
-        theme("crimson", "Crimson", 0xFFE3BA8C, 0xFFF0D2A8, 0xFFA9505C, 0xFFC56C76, 0xFFA94F5B, 0xFF6B2F39, 0xFFF3CE84, 0xFF35151A, 0xFF7E3D46),
-        theme("ocean", "Ocean", 0xFFA9D2DC, 0xFFC3E2E9, 0xFF3B7F9F, 0xFF56A0BE, 0xFF3F83A6, 0xFF245673, 0xFFA0E3E8, 0xFF102A3D, 0xFF2F6684),
-        theme("walnut", "Walnut", 0xFFA5754F, 0xFFBC8F68, 0xFFF1DBB6, 0xFF7C5338, 0xFF6E4A33, 0xFF432C1D, 0xFFDDB172, 0xFF251912, 0xFF67452F),
-        theme("slate", "Slate", 0xFFBCC3CB, 0xFFD2D8DF, 0xFF5B6778, 0xFF7B8799, 0xFF636E7D, 0xFF3B434E, 0xFFC3CEDB, 0xFF1B2027, 0xFF485362),
-        theme("sunset", "Sunset", 0xFFEDB08A, 0xFFF7CBA6, 0xFFB35873, 0xFFD6778A, 0xFFD57A62, 0xFF8F4A68, 0xFFFADB96, 0xFF341B35, 0xFF97526F),
-        theme("neon", "Neon", 0xFF1E2230, 0xFF2A3042, 0xFF6FE3CF, 0xFF46B3A3, 0xFF2B3044, 0xFF171A27, 0xFFEE85D6, 0xFF10121C, 0xFF352861),
-        theme("mint", "Mint", 0xFFB9DEC4, 0xFFD2ECD9, 0xFF47917A, 0xFF65B49A, 0xFF6BB89D, 0xFF3F8069, 0xFFF7E9AE, 0xFF12322C, 0xFF3A7565),
+        theme("classic", "Wood", 0xFFD4A276, 0xFFE6BD95, 0xFF8C5E40, 0xFFE59A45, 0xFF5C3A2C, 0xFF3A2118, 0xFFF2A65A, 0xFF3D211D, 0xFF8A4A40),
+        theme("sakura", "Sakura", 0xFFE0A996, 0xFFEFC4B0, 0xFFA8506F, 0xFFD0718F, 0xFF8E3F62, 0xFF5C2440, 0xFFFAD7E2, 0xFF3B2033, 0xFF80496A),
+        theme("midnight", "Midnight", 0xFF39456B, 0xFF4A588A, 0xFFB4C2F5, 0xFF7F91DB, 0xFF2C3366, 0xFF161A3A, 0xFFAFC0FA, 0xFF161A30, 0xFF333F70),
+        theme("emerald", "Emerald", 0xFFD6C497, 0xFFE7D9B3, 0xFF4F8F6C, 0xFF5DA47E, 0xFF1F5C42, 0xFF0F3626, 0xFFE5CB82, 0xFF152E24, 0xFF356B55),
+        theme("royal", "Royal", 0xFFCFB2E0, 0xFFE0CBEE, 0xFF7D57B0, 0xFF9A74C9, 0xFF4E2A82, 0xFF2D1650, 0xFFF5CE7A, 0xFF231639, 0xFF5B3F86),
+        theme("crimson", "Crimson", 0xFFE3BA8C, 0xFFF0D2A8, 0xFFA9505C, 0xFFC56C76, 0xFF7A1F2E, 0xFF4A0E19, 0xFFF3CE84, 0xFF35151A, 0xFF7E3D46),
+        theme("ocean", "Ocean", 0xFFA9D2DC, 0xFFC3E2E9, 0xFF3B7F9F, 0xFF56A0BE, 0xFF175478, 0xFF0B3250, 0xFFA0E3E8, 0xFF102A3D, 0xFF2F6684),
+        theme("walnut", "Walnut", 0xFFA5754F, 0xFFBC8F68, 0xFFF1DBB6, 0xFF7C5338, 0xFF4A2C18, 0xFF2A180C, 0xFFDDB172, 0xFF251912, 0xFF67452F),
+        theme("slate", "Slate", 0xFFBCC3CB, 0xFFD2D8DF, 0xFF5B6778, 0xFF7B8799, 0xFF39434F, 0xFF20272F, 0xFFC3CEDB, 0xFF1B2027, 0xFF485362),
+        theme("sunset", "Sunset", 0xFFEDB08A, 0xFFF7CBA6, 0xFFB35873, 0xFFD6778A, 0xFF8C3550, 0xFF571C36, 0xFFFADB96, 0xFF341B35, 0xFF97526F),
+        theme("neon", "Neon", 0xFF1E2230, 0xFF2A3042, 0xFF6FE3CF, 0xFF46B3A3, 0xFF221A40, 0xFF100C22, 0xFFEE85D6, 0xFF10121C, 0xFF352861),
+        theme("mint", "Mint", 0xFFB9DEC4, 0xFFD2ECD9, 0xFF47917A, 0xFF65B49A, 0xFF1F6A52, 0xFF0F4232, 0xFFF7E9AE, 0xFF12322C, 0xFF3A7565),
     )
 
     fun get(key: String) = all.firstOrNull { it.key == key } ?: all[0]
@@ -114,7 +114,13 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
         drawRoundRect(t.line, top, lane, CornerRadius(32 * k), style = Stroke(5 * k))
         drawLine(t.line.copy(alpha = 0.5f), Offset(310 * k, 830 * k), Offset(690 * k, 830 * k), 2 * k)
         for (x in listOf(250f, 750f)) {
-            drawCircle(t.spot, 24 * k, Offset(x * k, 830 * k))
+            // Lane ends differ by board: dot, diamond or ring.
+            val s = Offset(x * k, 830 * k)
+            when (CarromThemes.all.indexOf(t) % 3) {
+                0 -> drawCircle(t.spot, 24 * k, s)
+                1 -> rotate(45f, s) { drawRect(t.spot, s - Offset(16 * k, 16 * k), Size(32 * k, 32 * k)) }
+                else -> { drawCircle(t.spot, 20 * k, s, style = Stroke(7 * k)); drawCircle(t.spot, 7 * k, s) }
+            }
             drawCircle(t.line, 32 * k, Offset(x * k, 830 * k), style = Stroke(5 * k))
         }
         drawLine(t.line, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 4 * k)
@@ -122,39 +128,146 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
         drawCircle(t.line, 8 * k, Offset(305 * k, 695 * k))
     }
     drawCircle(t.line, 172 * k, center, style = Stroke(3 * k))
-    drawCircle(t.line, 36 * k, center, style = Stroke(5 * k))
-    for (i in 0 until 8) rotate(i * 45f, center) {
-        fun petal(from: Float, tip: Float, w: Float) = Path().apply {
-            moveTo(center.x, center.y - from * k)
-            quadraticBezierTo(center.x + w * k, center.y - (from + tip) / 2 * k, center.x, center.y - tip * k)
-            quadraticBezierTo(center.x - w * k, center.y - (from + tip) / 2 * k, center.x, center.y - from * k)
+    carromCenter(k, t)
+}
+
+private fun DrawScope.starPath(n: Int, outer: Float, inner: Float, turn: Float = 0f) = Path().apply {
+    for (i in 0 until n * 2) {
+        val a = Math.toRadians(i * 180.0 / n - 90 + turn)
+        val d = if (i % 2 == 0) outer else inner
+        val x = center.x + d * cos(a).toFloat()
+        val y = center.y + d * sin(a).toFloat()
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+// Each board has its own centre ornament inside the ring.
+private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
+    val fill = t.spot.copy(alpha = 0.35f)
+    fun line(p: Path, w: Float = 4f) = drawPath(p, t.line, style = Stroke(w * k, join = StrokeJoin.Round))
+    fun around(n: Int, turn: Float = 0f, block: DrawScope.() -> Unit) {
+        for (i in 0 until n) rotate(turn + i * 360f / n, center) { block() }
+    }
+    fun up(d: Float) = Offset(center.x, center.y - d * k)
+    // A closed petal from [from] to [tip], [w] wide.
+    fun petal(from: Float, tip: Float, w: Float) = Path().apply {
+        moveTo(center.x, center.y - from * k)
+        quadraticBezierTo(center.x + w * k, center.y - (from + tip) / 2 * k, center.x, center.y - tip * k)
+        quadraticBezierTo(center.x - w * k, center.y - (from + tip) / 2 * k, center.x, center.y - from * k)
+    }
+    when (t.key) {
+        "sakura" -> {
+            around(5) {
+                val p = Path().apply {
+                    moveTo(center.x, center.y)
+                    cubicTo(center.x - 75 * k, center.y - 60 * k, center.x - 60 * k, center.y - 145 * k, center.x - 14 * k, center.y - 140 * k)
+                    lineTo(center.x, center.y - 118 * k)
+                    lineTo(center.x + 14 * k, center.y - 140 * k)
+                    cubicTo(center.x + 60 * k, center.y - 145 * k, center.x + 75 * k, center.y - 60 * k, center.x, center.y)
+                }
+                drawPath(p, fill)
+                line(p)
+                drawLine(t.line, center, up(70f), 3 * k)
+                drawCircle(t.line, 7 * k, up(76f))
+            }
+            drawCircle(t.spot, 20 * k)
         }
-        drawPath(petal(36f, 137f, 56f), t.line, style = Stroke(5 * k))
-        drawPath(petal(52f, 108f, 24f), t.line, style = Stroke(3 * k))
+        "midnight" -> {
+            line(starPath(8, 130 * k, 48 * k))
+            line(starPath(8, 70 * k, 30 * k, 22.5f), 3f)
+            around(8, 22.5f) { drawCircle(t.line, 7 * k, up(135f)) }
+            drawCircle(t.spot, 18 * k)
+        }
+        "emerald" -> around(6) {
+            drawPath(petal(28f, 145f, 75f), fill)
+            line(petal(28f, 145f, 75f))
+            drawLine(t.line, up(28f), up(110f), 3 * k)
+        }
+        "royal" -> {
+            line(starPath(4, 140 * k, 99 * k))
+            line(starPath(4, 140 * k, 99 * k, 45f))
+            drawPath(starPath(8, 80 * k, 38 * k), fill)
+            line(starPath(8, 80 * k, 38 * k), 3f)
+        }
+        "crimson" -> {
+            around(8) { drawCircle(t.line, 45 * k, up(75f), style = Stroke(4 * k)) }
+            drawCircle(t.spot, 30 * k)
+        }
+        "ocean" -> for (ring in listOf(55f, 95f, 135f)) {
+            val wave = Path()
+            for (a in 0..360 step 3) {
+                val rad = Math.toRadians(a.toDouble())
+                val d = (ring + 9f * sin(rad * 12).toFloat()) * k
+                val x = center.x + d * cos(rad).toFloat()
+                val y = center.y + d * sin(rad).toFloat()
+                if (a == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
+            }
+            line(wave)
+        }
+        "walnut" -> {
+            drawPath(starPath(4, 155 * k, 28 * k), fill)
+            line(starPath(4, 155 * k, 28 * k))
+            line(starPath(4, 100 * k, 24 * k, 45f), 3f)
+            drawCircle(t.line, 40 * k, style = Stroke(4 * k))
+        }
+        "slate" -> {
+            line(starPath(3, 140 * k, 121 * k))
+            line(starPath(3, 100 * k, 87 * k, 30f))
+            line(starPath(3, 60 * k, 52 * k))
+            around(6) { drawLine(t.line, up(60f), up(140f), 3 * k) }
+        }
+        "sunset" -> {
+            drawCircle(t.spot, 55 * k)
+            drawCircle(t.line, 55 * k, style = Stroke(4 * k))
+            around(8) { line(petal(68f, 150f, 30f)) }
+            around(8, 22.5f) { drawLine(t.line, up(70f), up(120f), 6 * k, StrokeCap.Round) }
+        }
+        "neon" -> {
+            line(starPath(3, 145 * k, 73 * k), 5f)
+            line(starPath(3, 145 * k, 73 * k, 60f), 5f)
+            line(starPath(6, 60 * k, 35 * k), 3f)
+        }
+        "mint" -> {
+            around(4) {
+                val heart = Path().apply {
+                    moveTo(center.x, center.y - 20 * k)
+                    cubicTo(center.x - 100 * k, center.y - 80 * k, center.x - 55 * k, center.y - 175 * k, center.x, center.y - 115 * k)
+                    cubicTo(center.x + 55 * k, center.y - 175 * k, center.x + 100 * k, center.y - 80 * k, center.x, center.y - 20 * k)
+                }
+                drawPath(heart, fill)
+                line(heart)
+            }
+            drawCircle(t.line, 20 * k, style = Stroke(5 * k))
+        }
+        else -> {
+            drawCircle(t.line, 36 * k, style = Stroke(5 * k))
+            around(8) {
+                line(petal(36f, 137f, 56f), 5f)
+                line(petal(52f, 108f, 24f), 3f)
+            }
+        }
     }
 }
 
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
-    val (hi, base, lo) = when (kind) {
-        0 -> Triple(Color(0xFFFFFFFF), Color(0xFFEBD9C8), Color(0xFFAD907A))
-        1 -> Triple(Color(0xFF8E8E95), Color(0xFF2B2B2E), Color(0xFF070708))
-        else -> Triple(Color(0xFFFF9C92), Color(0xFFDC1F2B), Color(0xFF73050F))
-    }
-    // Flat disc; the depth comes only from light falling on the top face from above.
-    drawCircle(Color(0x33000000), r * 1.03f, o + Offset(0f, r * 0.08f))
-    fun shade(f: Float, top: Color, bottom: Color) =
-        drawCircle(Brush.verticalGradient(listOf(top, bottom), o.y - r * f, o.y + r * f), r * f, o)
-    shade(1f, hi, lo) // rounded outer edge
-    shade(0.9f, lerp(base, hi, 0.45f), lerp(base, lo, 0.25f)) // rim
-    shade(0.72f, lo, lerp(base, hi, 0.7f)) // groove
-    shade(0.62f, lerp(base, hi, 0.6f), lerp(base, lo, 0.4f)) // ridge
-    shade(0.42f, lerp(base, lo, 0.7f), lerp(base, hi, 0.4f)) // inner groove
-    drawCircle(Brush.radialGradient(listOf(lerp(base, hi, 0.8f), base, lerp(base, lo, 0.35f)), o - Offset(r * 0.08f, r * 0.14f), r * 0.45f), r * 0.32f, o) // dome
-    // Soft sheen near the top and a crisp edge.
-    val sheen = o - Offset(0f, r * 0.62f)
-    drawCircle(Brush.radialGradient(listOf(Color(0x66FFFFFF), Color.Transparent), sheen, r * 0.45f), r * 0.45f, sheen)
-    drawCircle(lo.copy(alpha = 0.6f), r, o, style = Stroke(r * 0.05f))
+    // face top, face bottom, edge, groove, lip under the groove, gloss
+    val c = when (kind) {
+        0 -> longArrayOf(0xFFFFFCF7, 0xFFE9D6C3, 0xFFB4937A, 0xFFC7A992, 0xFFFFFFFF, 0xF2FFFFFF)
+        1 -> longArrayOf(0xFF45454A, 0xFF141416, 0xFF030304, 0xFF050506, 0xFF66666D, 0x66FFFFFF)
+        else -> longArrayOf(0xFFFF4A50, 0xFFCC0A18, 0xFF80040E, 0xFF97050F, 0xFFFF7C80, 0x80FFFFFF)
+    }.map { Color(it) }
+    fun arc(color: Color, f: Float, start: Float, w: Float) = drawArc(color, start, 120f, false, o - Offset(r * f, r * f), Size(2 * r * f, 2 * r * f), style = Stroke(r * w, cap = StrokeCap.Round))
+    fun face(f: Float, top: Color, bottom: Color) = drawCircle(Brush.verticalGradient(listOf(top, bottom), o.y - r * f, o.y + r * f), r * f, o)
+    drawCircle(Color(0x44000000), r * 1.02f, o + Offset(0f, r * 0.11f))
+    drawCircle(c[2], r, o)
+    face(0.93f, c[0], c[1])
+    arc(c[5], 0.8f, 210f, 0.09f) // light on the rim
+    drawCircle(c[3], r * 0.63f, o, style = Stroke(r * 0.1f))
+    face(0.57f, lerp(c[1], c[0], 0.35f), lerp(c[1], c[0], 0.75f))
+    arc(c[4], 0.56f, 30f, 0.07f)
+    drawCircle(c[3].copy(alpha = 0.6f), r * 0.36f, o, style = Stroke(r * 0.06f))
 }
 
 // Lit edge and sheen that make the striker's flat face look rounded.
