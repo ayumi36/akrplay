@@ -13,6 +13,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -41,7 +44,7 @@ private fun theme(key: String, name: String, vararg c: Long) = CarromTheme(
 
 object CarromThemes {
     val all = listOf(
-        theme("classic", "Classic", 0xFFE9BC7E, 0xFFF7D7A2, 0xFF6FB3A2, 0xFF4F9C7A, 0xFF3F928C, 0xFF1C5955, 0xFFFFC928, 0xFF063F42, 0xFF0C8C8A),
+        theme("classic", "Wood", 0xFFD2A077, 0xFFE6BB93, 0xFF8A5A36, 0xFFE0850F, 0xFF7A5142, 0xFF4A2D24, 0xFFF58A14, 0xFF431210, 0xFF9C372C),
         theme("sakura", "Sakura", 0xFFF6D5D0, 0xFFFFEDE8, 0xFFD9779A, 0xFFE58FAE, 0xFFE0789C, 0xFF9C3F63, 0xFFFFD9E6, 0xFF3A1430, 0xFF9C3F6E),
         theme("midnight", "Midnight", 0xFF26304F, 0xFF354270, 0xFF8FA6FF, 0xFF5C6FD6, 0xFF2A2F55, 0xFF11142B, 0xFF9DB0FF, 0xFF070914, 0xFF1E2A66),
         theme("emerald", "Emerald", 0xFFD9C08A, 0xFFEFDCAE, 0xFF2F8F5B, 0xFF1F7A4A, 0xFF1F7A4A, 0xFF0B3D24, 0xFFE8C45A, 0xFF041F14, 0xFF12613C),
@@ -58,11 +61,47 @@ object CarromThemes {
     fun get(key: String) = all.firstOrNull { it.key == key } ?: all[0]
 }
 
+// Wood grain in board units, built once: long wavy streaks of darker and lighter fibre.
+private class Grain(val path: Path, val color: Color, val width: Float)
+
+private val GRAIN: List<Grain> by lazy {
+    val rnd = kotlin.random.Random(42)
+    List(170) { i ->
+        var y = rnd.nextFloat() * 1000f
+        var x = if (i % 3 == 0) rnd.nextFloat() * 600f else 0f
+        val end = if (i % 3 == 0) x + 150f + rnd.nextFloat() * 350f else 1000f
+        val p = Path().apply { moveTo(x, y) }
+        while (x < end) {
+            val step = 90f + rnd.nextFloat() * 120f
+            val ny = y + rnd.nextFloat() * 10f - 5f
+            p.quadraticBezierTo(x + step / 2, y + rnd.nextFloat() * 14f - 7f, x + step, ny)
+            x += step
+            y = ny
+        }
+        val color = when (i % 5) {
+            0 -> Color(0x20FFF0D8)
+            1 -> Color(0x26703A14)
+            else -> Color(0x14703A14)
+        }
+        Grain(p, color, 1f + rnd.nextFloat() * if (i % 11 == 0) 9f else 3f)
+    }
+}
+
 internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset(48f, 952f), Offset(952f, 952f))
 
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     drawRoundRect(Brush.radialGradient(listOf(t.woodLight, t.wood), center, size.width * 0.75f), cornerRadius = CornerRadius(48 * k))
-    for (i in 1..24) drawLine(Color(0x12000000), Offset(0f, i * 40 * k), Offset(size.width, (i * 40 + if (i % 2 == 0) 9 else -7) * k), (2 + i % 4) * k)
+    val surface = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(48 * k))) }
+    clipPath(surface) {
+        scale(k, k, pivot = Offset.Zero) { GRAIN.forEach { drawPath(it.path, it.color, style = Stroke(it.width)) } }
+        // Shade falling in from all four walls.
+        val dark = listOf(Color(0x80401C08), Color.Transparent)
+        val d = 60 * k
+        drawRect(Brush.verticalGradient(dark, 0f, d), size = Size(size.width, d))
+        drawRect(Brush.verticalGradient(dark.reversed(), size.height - d, size.height), Offset(0f, size.height - d), Size(size.width, d))
+        drawRect(Brush.horizontalGradient(dark, 0f, d), size = Size(d, size.height))
+        drawRect(Brush.horizontalGradient(dark.reversed(), size.width - d, size.width), Offset(size.width - d, 0f), Size(d, size.height))
+    }
     // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
         val o = Offset(it.x + if (it.x < 500f) 6f else -6f, it.y + if (it.y < 500f) 6f else -6f) * k
@@ -154,7 +193,11 @@ internal fun DrawScope.carromStriker(o: Offset, r: Float, art: ImageBitmap?) {
 internal fun Modifier.carromRim(t: CarromTheme): Modifier = drawBehind {
     val b = 6.dp.toPx()
     val r = 48f * (size.width - 2 * b) / 1000f + b
-    drawRoundRect(Color(0x55000000), Offset(0f, 5.dp.toPx()), size, CornerRadius(r))
+    // Soft shadow on all four sides, a little heavier underneath.
+    for (i in 1..8) {
+        val s = (i * 2).dp.toPx()
+        drawRoundRect(Color(0x10000000), Offset(-s, -s + 3.dp.toPx()), Size(size.width + 2 * s, size.height + 2 * s), CornerRadius(r + s))
+    }
     drawRoundRect(Brush.verticalGradient(listOf(t.rim, t.rimDark)), cornerRadius = CornerRadius(r))
     val arm = r * 2f
     for (x in listOf(0f, size.width - arm)) for (y in listOf(0f, size.height - arm)) {
