@@ -141,19 +141,26 @@ internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
         1 -> Triple(Color(0xFF55555A), Color(0xFF141416), Color(0xFF8C8C92))
         else -> Triple(Color(0xFFFF5A55), Color(0xFFB0101A), Color(0xFFFF9C96))
     }
-    drawCircle(Color(0x55000000), r, o + Offset(r * 0.08f, r * 0.2f))
-    drawCircle(Brush.radialGradient(listOf(light, dark), o - Offset(r * 0.3f, r * 0.35f), r * 1.6f), r, o)
-    drawCircle(Color(0x55000000), r * 0.95f, o, style = Stroke(r * 0.1f))
-    // Two grooves, each with a lit edge just below it.
-    for (f in listOf(0.66f, 0.38f)) {
-        drawCircle(light.copy(alpha = 0.55f), r * f, o + Offset(0f, r * 0.07f), style = Stroke(r * 0.09f))
-        drawCircle(ring, r * f, o, style = Stroke(r * 0.09f))
-    }
+    val deep = lerp(dark, Color.Black, 0.4f)
+    // Cast shadow, then the side wall that gives the coin its thickness.
+    drawCircle(Color(0x50000000), r, o + Offset(r * 0.14f, r * 0.3f))
+    drawCircle(Brush.verticalGradient(listOf(dark, deep), o.y - r, o.y + r), r * 0.97f, o + Offset(0f, r * 0.13f))
+    val top = o - Offset(0f, r * 0.08f)
+    fun bevel(a: Color, b: Color, f: Float) =
+        drawCircle(Brush.linearGradient(listOf(a, b), top - Offset(r * f, r * f) * 0.7f, top + Offset(r * f, r * f) * 0.7f), r * f, top)
+    bevel(light, dark, 0.95f) // raised outer lip
+    bevel(lerp(dark, Color.Black, 0.2f), light, 0.68f) // sunken groove
+    drawCircle(Brush.radialGradient(listOf(light, lerp(light, dark, 0.65f)), top - Offset(r * 0.15f, r * 0.18f), r * 0.75f), r * 0.5f, top)
+    drawCircle(ring.copy(alpha = 0.8f), r * 0.27f, top, style = Stroke(r * 0.07f))
+    // Gloss on the upper left.
+    drawArc(Color(0xB3FFFFFF), 190f, 75f, false, top - Offset(r * 0.8f, r * 0.8f), Size(r * 1.6f, r * 1.6f), style = Stroke(r * 0.1f, cap = StrokeCap.Round))
 }
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
-internal fun DrawScope.carromStriker(o: Offset, r: Float, art: ImageBitmap?) {
-    drawCircle(Color(0x55000000), r, o + Offset(r * 0.08f, r * 0.18f))
+internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
+    drawCircle(Color(0x50000000), r, at + Offset(r * 0.14f, r * 0.3f))
+    drawCircle(Brush.verticalGradient(listOf(Color(0xFFD8D3F0), Color(0xFF7D73AD)), at.y - r, at.y + r), r, at + Offset(0f, r * 0.12f))
+    val o = at - Offset(0f, r * 0.06f)
     if (art != null) {
         drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
         return
