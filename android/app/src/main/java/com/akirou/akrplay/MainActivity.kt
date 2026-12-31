@@ -150,7 +150,7 @@ fun Root() {
     // The Profile tab paints its own backdrop edge to edge (hero under the status bar), so the root adds no padding for it.
     val profileTab = openId == null && !createOpen && !tttOpen && !carromOpen && !chessOpen && tab >= 2
     val barsPad = when {
-        openId != null || profileTab -> Modifier
+        openId != null || carromOpen || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
     }
     // Every screen except the live game sits on the same lavender page tint as the Profile.
@@ -159,7 +159,7 @@ fun Root() {
         when {
             open != null && games?.any { it.id == open && it.kind == "carrom" } == true -> {
                 BackHandler { openId = null }
-                Box(Modifier.fillMaxSize().systemBarsPadding()) { CarromScreen(onBack = { openId = null }, openId = open) }
+                CarromScreen(onBack = { openId = null }, openId = open)
             }
             open != null -> {
                 BackHandler { openId = null }
