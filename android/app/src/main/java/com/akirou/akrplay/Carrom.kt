@@ -75,6 +75,7 @@ private const val COIN_E = 0.92f // bounciness, coin on coin
 private const val STRIKER_E = 0.86f // bounciness, striker on coin
 private const val GRIP = 0.06f // rubbing friction between touching discs
 private const val STRIKER_KEEP = 0.82f // speed the striker keeps after a real hit
+private const val COIN_KEEP = 0.78f // speed a coin keeps when the striker hits it
 private const val TURN_MS = 30_000f
 // Striker travel: centre of one end circle to the other.
 private const val LANE_LO = 250f
@@ -332,7 +333,10 @@ private class Carrom {
         val py = j * ny + jt * nx
         a.vx -= px / a.mass; a.vy -= py / a.mass
         b.vx += px / b.mass; b.vy += py / b.mass
-        if (rel < -40f) for (s in listOf(a, b)) if (s.kind == 3) { s.vx *= STRIKER_KEEP; s.vy *= STRIKER_KEEP }
+        if (rel < -40f && (a.kind == 3 || b.kind == 3)) for (s in listOf(a, b)) {
+            val keep = if (s.kind == 3) STRIKER_KEEP else COIN_KEEP
+            s.vx *= keep; s.vy *= keep
+        }
     }
 
     // Puts a pocketed coin back on the nearest free spot around the centre.
@@ -435,7 +439,7 @@ private class Carrom {
             if (score > best) {
                 best = score
                 bx = sx
-                val power = min(MAX_V, sqrt((len + toP.getDistance() / (cut * cut)) * 1900f) + 450f)
+                val power = min(MAX_V, sqrt((len + toP.getDistance() * 1.64f / (cut * cut)) * 1900f) + 450f)
                 bv = toG / len * power
             }
         }
