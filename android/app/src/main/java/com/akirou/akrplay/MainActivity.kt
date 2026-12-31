@@ -72,6 +72,7 @@ fun Root() {
     var tab by remember { mutableStateOf(0) }
     var chessOpen by remember { mutableStateOf(false) }
     var tttOpen by remember { mutableStateOf(false) }
+    var carromOpen by remember { mutableStateOf(false) }
     var createOpen by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
@@ -85,6 +86,7 @@ fun Root() {
                 openId = null
                 chessOpen = false
                 tttOpen = false
+                carromOpen = false
                 createOpen = false
                 appearance = false
                 settings = false
@@ -146,7 +148,7 @@ fun Root() {
 
     // The game screen paints its own backdrop under the system bars and pads itself.
     // The Profile tab paints its own backdrop edge to edge (hero under the status bar), so the root adds no padding for it.
-    val profileTab = openId == null && !createOpen && !tttOpen && !chessOpen && tab >= 2
+    val profileTab = openId == null && !createOpen && !tttOpen && !carromOpen && !chessOpen && tab >= 2
     val barsPad = when {
         openId != null || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
@@ -178,6 +180,10 @@ fun Root() {
                     onOpen = { openId = it },
                 )
             }
+            carromOpen -> {
+                BackHandler { carromOpen = false }
+                CarromScreen(onBack = { carromOpen = false })
+            }
             chessOpen -> {
                 BackHandler { chessOpen = false }
                 ChessGamesScreen(
@@ -191,7 +197,7 @@ fun Root() {
             else -> {
                 BackHandler(enabled = tab != 0) { tab = 0 }
                 when (tab) {
-                    0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true })
+                    0 -> GamesTab(games, onOpenChess = { chessOpen = true }, onOpenTtt = { tttOpen = true }, onOpenCarrom = { carromOpen = true })
                     1 -> HistoryScreen(games, onOpen = { openId = it })
                     else -> ProfileScreen(games, onSettings = { settings = true }, onHistory = { tab = 1 })
                 }
