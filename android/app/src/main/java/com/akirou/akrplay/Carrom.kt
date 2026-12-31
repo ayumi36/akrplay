@@ -526,15 +526,15 @@ private suspend fun glide(ms: Int, step: (Float) -> Unit) {
 // The bot slides the striker over, then draws back its aim where it can be seen.
 private suspend fun Carrom.showShot(x: Float, v: Offset) {
     while (striker.slide < 1f) delay(50)
-    delay(250)
+    delay(100)
     val from = striker.x
-    glide(650) { place(from + (x - from) * it) }
-    delay(150)
-    glide(750) {
+    glide(300) { place(from + (x - from) * it) }
+    delay(50)
+    glide(350) {
         val swing = 0.12f * (1f - it)
         aim = Offset(v.x * cos(swing) - v.y * sin(swing), v.x * sin(swing) + v.y * cos(swing)) * (0.25f + 0.75f * it)
     }
-    delay(350)
+    delay(100)
     aim = Offset.Zero
 }
 
@@ -736,7 +736,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     }
     LaunchedEffect(g, g.shots) {
         if (online == null && bot && g.turn == 1 && g.winner == null) {
-            delay(900)
+            delay(300)
             val (x, v) = g.botShot()
             g.showShot(x, v)
             g.place(x) // the exact spot it tried
