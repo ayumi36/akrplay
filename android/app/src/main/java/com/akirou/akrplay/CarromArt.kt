@@ -90,18 +90,7 @@ private val GRAIN: List<Grain> by lazy {
 internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset(48f, 952f), Offset(952f, 952f))
 
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
-    drawRoundRect(Brush.radialGradient(listOf(t.woodLight, t.wood), center, size.width * 0.75f), cornerRadius = CornerRadius(48 * k))
-    val surface = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(48 * k))) }
-    clipPath(surface) {
-        scale(k, k, pivot = Offset.Zero) { GRAIN.forEach { drawPath(it.path, it.color, style = Stroke(it.width)) } }
-        // Shade falling in from all four walls.
-        val dark = listOf(Color(0x80401C08), Color.Transparent)
-        val d = 60 * k
-        drawRect(Brush.verticalGradient(dark, 0f, d), size = Size(size.width, d))
-        drawRect(Brush.verticalGradient(dark.reversed(), size.height - d, size.height), Offset(0f, size.height - d), Size(size.width, d))
-        drawRect(Brush.horizontalGradient(dark, 0f, d), size = Size(d, size.height))
-        drawRect(Brush.horizontalGradient(dark.reversed(), size.width - d, size.width), Offset(size.width - d, 0f), Size(d, size.height))
-    }
+    drawRoundRect(t.woodLight, cornerRadius = CornerRadius(48 * k))
     // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
         val o = Offset(it.x + if (it.x < 500f) 6f else -6f, it.y + if (it.y < 500f) 6f else -6f) * k
