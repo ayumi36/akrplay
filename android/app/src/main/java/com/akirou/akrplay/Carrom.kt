@@ -25,6 +25,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
@@ -447,24 +454,27 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back", color = pal.fg) }
-            Text("Carrom", color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { vsBot = !vsBot }) { Text(if (vsBot) "vs Bot" else "2 Players", color = pal.fg) }
-            TextButton(onClick = { pick = true }) { Text("AI", color = pal.fg) }
-            TextButton(onClick = { online = null; round++ }) { Text("New", color = pal.fg) }
+    var menu by remember { mutableStateOf(false) }
+    val look = rememberGameLook()
+    GameSystemBars()
+    CompositionLocalProvider(LocalPal provides look.pal, LocalGlow provides look.glow) {
+    val pal = LocalPal.current
+    Column(Modifier.fillMaxSize().gameBackdrop(look).systemBarsPadding().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val f = g.frame
+        val mine = if (online != null) g.me else 0
+        val meName = if (online == null && !vsBot) "White" else Store.playerName.ifBlank { "You" }
+        val oppName = if (online != null) aiName else if (vsBot) "Bot" else "Black"
+        val names = if (mine == 0) listOf(meName, oppName) else listOf(oppName, meName)
+        fun side(c: Int) = (if (c == 0) "White " else "Black ") + if (f >= 0) g.left(c) else 0
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+            PlayerCard(isAi = false, ai = "claude", name = meName, white = mine == 0, active = g.turn == mine, thinking = false, pulse = 1f, label = side(mine))
+            Text("Carrom", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f).padding(top = 24.dp))
+            PlayerCard(isAi = online != null, ai = aiKeyOf(aiName), name = oppName, white = mine == 1, active = g.turn != mine, thinking = false, pulse = 1f, other = online == null, label = side(1 - mine))
         }
         Spacer(Modifier.weight(1f))
-        val f = g.frame
-        val top = if (online != null) { if (g.me == 0) aiName else "You" } else if (vsBot) "Bot" else "Black"
-        val bottom = if (online != null) { if (g.me == 0) "You" else aiName } else if (vsBot) "You" else "White"
-        if (online != null) TextButton(onClick = { invite() }) { Text("Copy invite for $aiName", color = pal.fg) }
-        Text(if (f >= 0) "$top (black): ${g.left(1)} left" else "", color = if (g.turn == 1) pal.fg else pal.dim)
+        BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth().boardGlow(glowTone(look.deep))) {
         Canvas(
-            Modifier.padding(vertical = 12.dp).fillMaxWidth()
-                .background(Brush.linearGradient(listOf(Color(0xFF8B5A2B), Color(0xFF4A2A14), Color(0xFF7A4A22))), RoundedCornerShape(22.dp))
-                .padding(14.dp).aspectRatio(1f).pointerInput(g, botTurn) {
+            Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(g, botTurn) {
                 if (botTurn) return@pointerInput
                 var drag = Offset.Zero
                 detectDragGestures(
@@ -495,41 +505,97 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null) {
                 }
             }
         }
-        Text("$bottom (white): ${g.left(0)} left", color = if (g.turn == 0) pal.fg else pal.dim)
-        Slider(
-            value = if (f >= 0) g.striker.x else 500f,
-            onValueChange = { g.place(it) },
-            valueRange = 220f..780f,
-            enabled = !g.moving && !botTurn && g.winner == null,
-        )
+        }
+        Spacer(Modifier.height(18.dp))
         val w = g.winner
-        Text(
-            if (w != null) "${if (w == 0) bottom else top} won!" else g.note,
-            color = if (w != null) pal.fg else pal.dim,
-            fontSize = if (w != null) 24.sp else 14.sp,
+        StatusPill(
+            if (w != null) "${names[w]} won!" else g.note.ifBlank { if (g.turn == mine) "Your move" else "$oppName's move" },
+            active = w == null && !botTurn,
         )
         Spacer(Modifier.weight(1f))
+        // Striker pill: drag or tap to slide the striker along the baseline.
+        Canvas(
+            Modifier.fillMaxWidth(0.72f).height(58.dp).pointerInput(g, botTurn) {
+                if (botTurn) return@pointerInput
+                fun move(x: Float) {
+                    val r = size.height / 2f
+                    if (g.winner == null) g.place(220f + ((x - r) / (size.width - 2 * r)) * 560f)
+                }
+                awaitEachGesture {
+                    var c = awaitFirstDown()
+                    do {
+                        move(c.position.x)
+                        c.consume()
+                        c = awaitPointerEvent().changes.first()
+                    } while (c.pressed)
+                }
+            },
+        ) {
+            val r = size.height / 2f
+            val round = CornerRadius(r)
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF2D3A2), Color(0xFFD9A86C))), cornerRadius = round)
+            drawRoundRect(look.glow, cornerRadius = round, style = Stroke(3.dp.toPx()))
+            val x = r + (if (g.frame >= 0) (g.striker.x - 220f) / 560f else 0.5f) * (size.width - 2 * r)
+            val d = Disc(0f, 0f, 1f, 3)
+            translate(x, r) { disc(Disc(0f, 0f, r * 0.82f, d.kind), 1f) }
+        }
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            RoundButton("\u2190", pal.fg, onBack)
+            Box {
+                RoundButton("\u22EF", pal.fg) { menu = true }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text("Play an AI") }, { menu = false; pick = true })
+                    if (online != null) DropdownMenuItem({ Text("Copy invite") }, { menu = false; invite() })
+                    DropdownMenuItem({ Text(if (vsBot) "2 Players" else "vs Bot") }, { menu = false; online = null; vsBot = !vsBot })
+                    DropdownMenuItem({ Text("New game") }, { menu = false; online = null; round++ })
+                }
+            }
+        }
     }
+    }
+}
+
+@Composable
+private fun RoundButton(icon: String, color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(52.dp).clip(RoundedCornerShape(26.dp)).border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(26.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(icon, color = color, fontSize = 22.sp) }
 }
 
 // Games tab card. Tapping it opens Carrom.
 @Composable
 fun CarromHeroCard(onClick: () -> Unit) {
-    val pal = LocalPal.current
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val ink = Color(0xFF06403F)
+    val teal = Color(0xFF0E9C97)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().aspectRatio(1.78f).clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFFF2FFFD), Color(0xFFBFF0EA), Color(0xFF3FC3BB))))
+            .clickable(onClick = onClick),
     ) {
-        Canvas(Modifier.size(96.dp)) {
+        val u = maxWidth / 360f
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        fun t(n: Float) = with(dens) { (u * n).toSp() }
+        Canvas(Modifier.align(Alignment.CenterEnd).padding(end = u * 14f).size(u * 142f).rotate(5f)) {
             val k = size.width / 1000f
+            drawRoundRect(ink, Offset(-40 * k, -40 * k), Size(1080 * k, 1080 * k), CornerRadius(70 * k))
             board(k)
-            disc(Disc(500f, 500f, 90f, 2), k)
-            disc(Disc(360f, 400f, 90f, 0), k)
-            disc(Disc(640f, 600f, 90f, 1), k)
+            disc(Disc(500f, 500f, 55f, 2), k)
+            disc(Disc(400f, 450f, 55f, 0), k)
+            disc(Disc(605f, 545f, 55f, 1), k)
+            disc(Disc(500f, 830f, 65f, 3), k)
         }
-        Column(Modifier.padding(start = 16.dp)) {
-            Text("Carrom", color = pal.fg, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Text("vs Bot or 2 players", color = pal.dim, fontSize = 14.sp)
+        Column(Modifier.align(Alignment.CenterStart).padding(start = u * 22f).width(u * 170f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Carrom", color = ink, fontSize = t(44f), fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+            Text("Classic Board Game", color = ink, fontSize = t(12f), fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(u * 8f))
+            Text("Aim \u00B7 Strike \u00B7 Pocket", color = teal, fontSize = t(11f))
+            Spacer(Modifier.height(u * 12f))
+            Text(
+                "\u25B6  Play Now", color = Color.White, fontSize = t(13f), fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(u * 20f)).background(teal).padding(horizontal = u * 22f, vertical = u * 8f),
+            )
         }
     }
 }
