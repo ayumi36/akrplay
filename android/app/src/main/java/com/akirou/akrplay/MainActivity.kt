@@ -149,15 +149,19 @@ fun Root() {
     // The game screen paints its own backdrop under the system bars and pads itself.
     // The Profile tab paints its own backdrop edge to edge (hero under the status bar), so the root adds no padding for it.
     val profileTab = openId == null && !createOpen && !tttOpen && !carromOpen && !chessOpen && tab >= 2
+    // Carrom: the room just made (the games feed may not list it yet) and the offline game, if one is open.
+    var carromRoom by remember { mutableStateOf<String?>(null) }
+    var carromLocal by remember { mutableStateOf<String?>(null) }
+
     val barsPad = when {
-        openId != null || carromOpen || profileTab -> Modifier
+        openId != null || (carromOpen && carromLocal != null) || profileTab -> Modifier
         else -> Modifier.systemBarsPadding()
     }
     // Every screen except the live game sits on the same lavender page tint as the Profile.
     Box(Modifier.fillMaxSize().background(if (openId != null) pal.bg else pageBg).then(barsPad)) {
         val open = openId
         when {
-            open != null && games?.any { it.id == open && it.kind == "carrom" } == true -> {
+            open != null && (open == carromRoom || games?.any { it.id == open && it.kind == "carrom" } == true) -> {
                 BackHandler { openId = null }
                 CarromScreen(onBack = { openId = null }, openId = open)
             }
@@ -184,9 +188,19 @@ fun Root() {
                     onOpen = { openId = it },
                 )
             }
+            carromOpen && carromLocal != null -> {
+                BackHandler { carromLocal = null }
+                CarromScreen(onBack = { carromLocal = null }, bot = carromLocal == "bot")
+            }
             carromOpen -> {
                 BackHandler { carromOpen = false }
-                CarromScreen(onBack = { carromOpen = false })
+                CarromGamesScreen(
+                    games = games,
+                    feedError = feedError,
+                    onBack = { carromOpen = false },
+                    onOpen = { carromRoom = it; openId = it },
+                    onLocal = { carromLocal = if (it) "bot" else "two" },
+                )
             }
             chessOpen -> {
                 BackHandler { chessOpen = false }
