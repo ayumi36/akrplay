@@ -36,6 +36,15 @@ jobs:
           echo "Using $BIN"
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp "$BIN" android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Render carrom art (Blender)
+        run: |
+          pip install bpy==4.5.*
+          python art/carrom_render.py android/app/src/main/res/drawable-nodpi
+          test -f android/app/src/main/res/drawable-nodpi/carrom_striker.webp
+          test -f android/app/src/main/res/drawable-nodpi/carrom_trail.webp
       - name: Build APK
         working-directory: android
         run: gradle --no-daemon testReleaseUnitTest assembleRelease
