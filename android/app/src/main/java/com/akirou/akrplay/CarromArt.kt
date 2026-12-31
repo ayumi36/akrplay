@@ -114,13 +114,8 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
         drawRoundRect(t.line, top, lane, CornerRadius(32 * k), style = Stroke(5 * k))
         drawLine(t.line.copy(alpha = 0.5f), Offset(310 * k, 830 * k), Offset(690 * k, 830 * k), 2 * k)
         for (x in listOf(250f, 750f)) {
-            // Lane ends differ by board: dot, diamond or ring.
-            val s = Offset(x * k, 830 * k)
-            when (CarromThemes.all.indexOf(t) % 3) {
-                0 -> drawCircle(t.spot, 24 * k, s)
-                1 -> rotate(45f, s) { drawRect(t.spot, s - Offset(16 * k, 16 * k), Size(32 * k, 32 * k)) }
-                else -> { drawCircle(t.spot, 20 * k, s, style = Stroke(7 * k)); drawCircle(t.spot, 7 * k, s) }
-            }
+            // Lane ends are filled circles on every board.
+            drawCircle(t.spot, 23 * k, Offset(x * k, 830 * k))
             drawCircle(t.line, 32 * k, Offset(x * k, 830 * k), style = Stroke(5 * k))
         }
         drawLine(t.line, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 4 * k)
@@ -251,7 +246,7 @@ private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
 }
 
 // kind: 0 white, 1 black, 2 queen
-internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
+internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f) {
     // face top, face bottom, edge, groove, lip under the groove, gloss
     val c = when (kind) {
         0 -> longArrayOf(0xFFFFFCF7, 0xFFE9D6C3, 0xFFB4937A, 0xFFC7A992, 0xFFFFFFFF, 0xF2FFFFFF)
@@ -268,6 +263,11 @@ internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int) {
     face(0.57f, lerp(c[1], c[0], 0.35f), lerp(c[1], c[0], 0.75f))
     arc(c[4], 0.56f, 30f, 0.07f)
     drawCircle(c[3].copy(alpha = 0.6f), r * 0.36f, o, style = Stroke(r * 0.06f))
+    // Two small marks so the spin can be seen.
+    val mark = if (kind == 0) c[2] else c[4]
+    rotate(angle, o) {
+        for (s in listOf(-1f, 1f)) drawCircle(mark, r * 0.07f, o + Offset(0f, s * r * 0.78f))
+    }
 }
 
 // Lit edge and sheen that make the striker's flat face look rounded.
@@ -278,11 +278,13 @@ private fun DrawScope.strikerGloss(o: Offset, r: Float) {
 }
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
-internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
+internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?, angle: Float = 0f) {
     drawCircle(Color(0x33000000), r * 1.03f, at + Offset(0f, r * 0.08f))
     val o = at
     if (art != null) {
-        drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
+        rotate(angle, o) {
+            drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
+        }
         strikerGloss(o, r)
         return
     }
@@ -308,6 +310,7 @@ internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
         curve(605f, 500f, 580f, 430f, 538f, 413f)
         return p
     }
+    rotate(angle, o) {
     for (m in listOf(false, true)) {
         val p = path(m)
         drawPath(p, glow, style = Stroke(r * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -315,6 +318,7 @@ internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?) {
         drawCircle(purple, r * 0.028f, Offset(x(if (m) 715f else 535f), y(413f)))
     }
     drawOval(purple, Offset(x(611f), y(597f)), Size(28f / 553f * r, 175f / 553f * r))
+    }
     strikerGloss(o, r)
 }
 
