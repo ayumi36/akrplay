@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.cos
@@ -471,11 +472,8 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     val power = len / MAX_V
     val from = Offset(g.striker.x, g.striker.y)
     fun at(d: Float) = (from + dir * d) * k
-    var hit = 1500f
-    if (dir.x > 0f) hit = min(hit, (1000f - STRIKER - from.x) / dir.x)
-    if (dir.x < 0f) hit = min(hit, (STRIKER - from.x) / dir.x)
-    if (dir.y > 0f) hit = min(hit, (1000f - STRIKER - from.y) / dir.y)
-    if (dir.y < 0f) hit = min(hit, (STRIKER - from.y) / dir.y)
+    // Capped length. No stop at the rails: the dots run on over the frame.
+    var hit = 540f + 140f * power
     for (c in g.coins) if (c.on) {
         val ox = c.x - from.x
         val oy = c.y - from.y
@@ -508,8 +506,8 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     val side = Offset(-dir.y, dir.x) * k
     val arrow = Path().apply {
         fun p(along: Float, across: Float) = at(along) + side * across
-        p(start, -6f).let { moveTo(it.x, it.y) }
-        listOf(p(neck, -8f), p(neck, -21f), p(reach, 0f), p(neck, 21f), p(neck, 8f), p(start, 6f)).forEach { lineTo(it.x, it.y) }
+        p(start, -8f).let { moveTo(it.x, it.y) }
+        listOf(p(neck, -8f), p(neck, -21f), p(reach, 0f), p(neck, 21f), p(neck, 8f), p(start, 8f)).forEach { lineTo(it.x, it.y) }
         close()
     }
     val flow = start + phase() * 90f
@@ -665,7 +663,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             }
         }
         Spacer(Modifier.weight(1.35f))
-        Box(Modifier.widerBy(12.dp).fillMaxWidth().boardGlow(glowTone(t.bgGlow)).carromRim(t).padding(6.dp)) {
+        Box(Modifier.zIndex(1f).widerBy(12.dp).fillMaxWidth().boardGlow(androidx.compose.ui.graphics.lerp(t.bgGlow, Color.White, 0.12f)).carromRim(t).padding(6.dp)) {
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.pointerInput(g, botTurn) {
                     if (botTurn) return@pointerInput
