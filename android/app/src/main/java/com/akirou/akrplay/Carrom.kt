@@ -1,5 +1,10 @@
 package com.akirou.akrplay
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,6 +63,9 @@ private const val FRICTION = 520f
 private const val DRAG = 0.45f
 private const val RAIL = 0.78f
 private const val TURN_MS = 30_000f
+// Striker travel: centre of one end circle to the other.
+private const val LANE_LO = 250f
+private const val LANE_HI = 750f
 
 private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { // 0 white, 1 black, 2 queen, 3 striker
     var vx = 0f
@@ -113,6 +121,7 @@ private class Carrom {
             val p = v.lastUci?.split(" ")?.mapNotNull { it.toFloatOrNull() }
             if (seen >= 0 && n == seen + 1 && p?.size == 3) {
                 place(p[0])
+                striker.x = p[0] // replay the server's exact spot
                 val a = Math.toRadians(p[1].toDouble())
                 target = v.fen
                 start(Offset(p[2] * 34 * cos(a).toFloat(), -p[2] * 34 * sin(a).toFloat()))
@@ -136,7 +145,7 @@ private class Carrom {
 
     fun place(x: Float) {
         if (moving) return
-        striker.x = x.coerceIn(220f, 780f)
+        striker.x = x.coerceIn(LANE_LO, LANE_HI)
         striker.y = baseY
         frame++
     }
@@ -233,8 +242,8 @@ private class Carrom {
         striker.on = true
         place(500f)
         // Slide to a free spot if a coin sits on the middle of the baseline.
-        var x = 220f
-        while (blocked() && x <= 780f) { place(x); x += 20f }
+        var x = LANE_LO
+        while (blocked() && x <= LANE_HI) { place(x); x += 20f }
         shots++
     }
 
@@ -294,7 +303,7 @@ private class Carrom {
         var bv = Offset(0f, 2000f)
         val targets = coins.filter { it.on && (it.kind == turn || it.kind == 2) }
         for (c in targets) for (p in CARROM_POCKETS) for (i in 0..14) {
-            val sx = 220f + i * 40f
+            val sx = LANE_LO + i * (LANE_HI - LANE_LO) / 14f
             val toP = Offset(p.x - c.x, p.y - c.y)
             val u = toP / toP.getDistance()
             val from = Offset(sx, baseY)
@@ -335,9 +344,9 @@ private fun CarromPlayer(
     avatar: @Composable () -> Unit,
 ) {
     val pal = LocalPal.current
-    Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val shape = RoundedCornerShape(10.dp)
-        Box(Modifier.size(56.dp).clip(shape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(66.dp).clip(shape), contentAlignment = Alignment.Center) {
             avatar()
             Canvas(Modifier.fillMaxSize()) {
                 if (active) {
@@ -368,7 +377,7 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
             if (!enabled) return@pointerInput
             fun move(x: Float) {
                 val r = size.height / 2f
-                if (g.winner == null) g.place(220f + ((x - r) / (size.width - 2 * r)) * 560f)
+                if (g.winner == null) g.place(LANE_LO + ((x - r) / (size.width - 2 * r)) * (LANE_HI - LANE_LO))
             }
             awaitEachGesture {
                 var c = awaitFirstDown()
@@ -381,18 +390,22 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
         },
     ) {
         val r = size.height / 2f
-        val round = CornerRadius(r)
-        drawRoundRect(t.wood.copy(alpha = 0.35f), cornerRadius = round)
-        drawRoundRect(t.rim, cornerRadius = round, style = Stroke(2.dp.toPx()))
+        // Wooden track in a dark frame, with a soft drop shadow.
+        val e = size.height * 0.11f
+        val inner = Size(size.width - 2 * e, size.height - 2 * e)
+        drawRoundRect(Color(0x55000000), Offset(0f, e), size, CornerRadius(r))
+        drawRoundRect(t.rimDark, cornerRadius = CornerRadius(r))
+        drawRoundRect(Brush.verticalGradient(listOf(t.wood, t.woodLight, t.wood)), Offset(e, e), inner, CornerRadius(r - e))
+        drawRoundRect(t.rim, Offset(e, e), inner, CornerRadius(r - e), style = Stroke(size.height * 0.035f))
         // The handle rests in the middle while a shot rolls or on the other player's turn.
-        val at = if (g.frame >= 0 && !g.moving && g.turn == side) g.striker.x.coerceIn(220f, 780f) else 500f
-        val x = r + (at - 220f) / 560f * (size.width - 2 * r)
-        translate(x, r) { carromStriker(Offset.Zero, r, art) }
+        val at = if (g.frame >= 0 && !g.moving && g.turn == side) g.striker.x.coerceIn(LANE_LO, LANE_HI) else 500f
+        val x = r + (at - LANE_LO) / (LANE_HI - LANE_LO) * (size.width - 2 * r)
+        translate(x, r) { carromStriker(Offset.Zero, r * 0.88f, art) }
     }
 }
 
-// Power arrow, dotted path up to the first coin or rail, and the pull-back dots behind the striker.
-private fun DrawScope.carromAim(g: Carrom, k: Float) {
+// Shrinking dots up to the first coin or rail; animated power arrow and dark dots on the pull side.
+private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     val len = g.aim.getDistance()
     if (len <= 0f) return
     val dir = g.aim / len
@@ -412,37 +425,48 @@ private fun DrawScope.carromAim(g: Carrom, k: Float) {
         val touch = (STRIKER + COIN) * (STRIKER + COIN)
         if (along > 0f && off < touch) hit = min(hit, along - sqrt(touch - off))
     }
-    val reach = 60f + 180f * power
+    val first = STRIKER + 18f
+    var d = first
+    while (d < hit) {
+        val r = 9f - 6.5f * ((d - first) / (hit - first).coerceAtLeast(1f))
+        drawCircle(Color(0x55000000), (r + 1f) * k, at(d) + Offset(0f, 2 * k))
+        drawCircle(Color.White, r * k, at(d))
+        d += r * 2f + 9f
+    }
+
+    val t = phase()
+    val start = STRIKER + 8f
+    val tip = start + 40f + 120f * power + 7f * sin(t * 6.2832f)
+    val reach = start + 108f + 120f * power
     drawCircle(Color(0x12000000), reach * k, from * k)
     drawCircle(Color(0x66000000), reach * k, from * k, style = Stroke(2 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * k, 9 * k))))
-    var d = STRIKER + 24f
-    while (d < STRIKER + 24f + 220f * power) {
-        drawCircle(Color(0x55000000), 8 * k, at(-d))
-        d += 30f
-    }
-    val start = STRIKER + 14f
-    val tip = start + 70f + 170f * power
-    val side = Offset(-dir.y, dir.x) * (24f * k)
+    val side = Offset(-dir.y, dir.x) * k
     drawLine(
-        Brush.linearGradient(listOf(Color(0xFFFF2D20), Color(0xFFFFD21F)), at(start), at(tip)),
-        at(start), at(tip - 30f), 16 * k, StrokeCap.Round,
+        Brush.linearGradient(listOf(Color(0xFFFF2D20), Color(0xFFFFD21F)), at(-start), at(-tip)),
+        at(-start), at(-(tip - 30f)), 16 * k, StrokeCap.Round,
     )
-    val base = at(tip - 36f)
+    val base = at(-(tip - 36f))
     drawPath(
         Path().apply {
-            val end = at(tip)
+            val end = at(-tip)
             moveTo(end.x, end.y)
-            lineTo(base.x + side.x, base.y + side.y)
-            lineTo(base.x - side.x, base.y - side.y)
+            lineTo(base.x + side.x * 24f, base.y + side.y * 24f)
+            lineTo(base.x - side.x * 24f, base.y - side.y * 24f)
             close()
         },
         Color(0xFFFFC21F),
     )
-    d = tip + 22f
-    while (d < hit) {
-        drawCircle(Color(0x55000000), 8 * k, at(d) + Offset(0f, 2 * k))
-        drawCircle(Color.White, 7 * k, at(d))
-        d += 28f
+    // A light chevron runs along the shaft.
+    val c = start + (tip - 36f - start) * t
+    val shine = Color.White.copy(alpha = 0.9f * (1f - t))
+    drawLine(shine, at(-c) + side * 8f, at(-(c + 9f)), 4 * k, StrokeCap.Round)
+    drawLine(shine, at(-c) - side * 8f, at(-(c + 9f)), 4 * k, StrokeCap.Round)
+    var r = 8f
+    d = tip + 18f
+    while (d < reach - 6f && r > 2f) {
+        drawCircle(Color(0x77000000), r * k, at(-d))
+        d += r * 2f + 5f
+        r -= 2f
     }
 }
 
@@ -550,6 +574,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     }
 
     var menu by remember { mutableStateOf(false) }
+    val pulse = rememberInfiniteTransition(label = "aim").animateFloat(0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "pulse")
     val look = rememberGameLook()
     val t = CarromThemes.get(Store.carromBoard)
     GameSystemBars()
@@ -567,17 +592,17 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
         val names = if (mine == 0) listOf(meName, oppName) else listOf(oppName, meName)
         // The striker on the board sets the height of both sliders.
         var boardPx by remember { mutableIntStateOf(0) }
-        val sliderH = with(LocalDensity.current) { if (boardPx > 0) (boardPx * STRIKER * 2 / 1000f).toDp() else 26.dp }
+        val sliderH = with(LocalDensity.current) { if (boardPx > 0) (boardPx * STRIKER * 2.36f / 1000f).toDp() else 30.dp }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
             CarromPlayer(meName, mine, if (f >= 0) g.left(mine) else 0, g.queenBy == mine, g.turn == mine && g.winner == null, { time }, false, t.corner) {
-                HumanAvatar(meName, 56.dp)
+                HumanAvatar(meName, 66.dp)
             }
             CarromSlider(g, 1, !botTurn && g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp))
             CarromPlayer(oppName, 1 - mine, if (f >= 0) g.left(1 - mine) else 0, g.queenBy == 1 - mine, g.turn != mine && g.winner == null, { time }, true, t.corner) {
-                if (online != null) AiAvatar(aiKeyOf(aiName), 56.dp) else PhotoAvatar(oppName, "", 56.dp)
+                if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
             }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(1.35f))
         Box(Modifier.widerBy(12.dp).fillMaxWidth().boardGlow(glowTone(t.bgGlow)).carromRim(t).padding(6.dp)) {
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.pointerInput(g, botTurn) {
@@ -601,7 +626,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     carromBoard(k, t)
                     g.coins.forEach { if (it.on) carromCoin(Offset(it.x * k, it.y * k), it.r * k, it.kind) }
                     if (g.striker.on) carromStriker(Offset(g.striker.x * k, g.striker.y * k), STRIKER * k, art)
-                    carromAim(g, k)
+                    carromAim(g, k) { pulse.value }
                 }
             }
         }
@@ -610,9 +635,9 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
         Box(Modifier.padding(top = 10.dp).height(24.dp), contentAlignment = Alignment.Center) {
             Text(if (w != null) "${names[w]} won!" else g.note, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(1.05f))
         CarromSlider(g, 0, !botTurn && g.turn == 0, t, art, sliderH, Modifier.fillMaxWidth(0.62f))
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(0.2f))
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             RoundButton("\u2190", pal.fg, onBack)
             Box {
