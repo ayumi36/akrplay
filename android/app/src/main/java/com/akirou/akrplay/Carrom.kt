@@ -1,5 +1,12 @@
 package com.akirou.akrplay
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -66,12 +73,28 @@ private const val TURN_MS = 30_000f
 // Striker travel: centre of one end circle to the other.
 private const val LANE_LO = 250f
 private const val LANE_HI = 750f
+private const val DROP_TIME = 1.6f // seconds a pocketed piece rests in the pocket
+private const val SLIDE_TIME = 0.55f
 
 private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { // 0 white, 1 black, 2 queen, 3 striker
     var vx = 0f
     var vy = 0f
     var on = true
     val mass = if (kind == 3) 2.3f else 1f
+
+    // Drawing only: 0..1 is the way from [from] to the real spot, below 0 is still waiting.
+    var slide = 1f
+    var from = Offset.Zero
+    fun shown(): Offset? {
+        if (slide < 0f) return null
+        val left = 1f - slide
+        return lerp(from, Offset(x, y), 1f - left * left * left)
+    }
+}
+
+// A piece sinking into a pocket.
+private class Drop(val disc: Disc, val from: Offset, val to: Offset) {
+    var age = 0f
 }
 
 private class Carrom {
@@ -84,6 +107,9 @@ private class Carrom {
     var shots by mutableStateOf(0)
     var aim by mutableStateOf(Offset.Zero) // shot velocity while dragging
     var note by mutableStateOf("")
+    var alertText by mutableStateOf("")
+    var alerts by mutableStateOf(0)
+    val drops = mutableListOf<Drop>()
     var queenBy by mutableStateOf<Int?>(null)
     private var covered = false
     private var pending: Int? = null
@@ -96,13 +122,37 @@ private class Carrom {
     var seen by mutableStateOf(-1) // server moves already shown
     private var target: String? = null // server board to snap to after a replay
 
-    fun load(fen: String) {
+    private fun alert(text: String) { alertText = text; alerts++ }
+
+    // Starts a slide from [from], after the piece has left the pocket if it is still in one.
+    private fun enter(d: Disc, from: Offset) {
+        val wait = drops.firstOrNull { it.disc === d }?.let { DROP_TIME - it.age } ?: 0f
+        d.from = from
+        d.slide = -wait / SLIDE_TIME
+    }
+
+    private fun enterStriker() = enter(striker, Offset(500f, if (turn == 0) 1060f else -60f))
+
+    fun animate(dt: Float) {
+        var busy = drops.isNotEmpty()
+        drops.forEach { it.age += dt }
+        drops.removeAll { it.age >= DROP_TIME }
+        for (d in coins + striker) if (d.slide < 1f) {
+            d.slide = (d.slide + dt / SLIDE_TIME).coerceAtMost(1f)
+            busy = true
+        }
+        if (busy) frame++
+    }
+
+    fun load(fen: String, slideBack: Boolean = false) {
         val s = org.json.JSONObject(fen)
         val c = s.getJSONArray("c")
         coins.forEachIndexed { i, d ->
             val a = c.getJSONArray(i)
+            val was = d.on
             d.x = a.getDouble(0).toFloat(); d.y = a.getDouble(1).toFloat()
             d.on = d.x >= 0; d.vx = 0f; d.vy = 0f
+            if (slideBack && !was && d.on) enter(d, Offset(d.x, if (turn == 0) 1000f - COIN else COIN))
         }
         covered = s.optBoolean("q")
         pending = if (s.isNull("p")) null else s.optInt("p")
@@ -147,6 +197,7 @@ private class Carrom {
         if (moving) return
         striker.x = x.coerceIn(LANE_LO, LANE_HI)
         striker.y = baseY
+        striker.slide = 1f
         frame++
     }
 
@@ -154,6 +205,7 @@ private class Carrom {
 
     private fun start(v: Offset) {
         sunk.clear(); foul = false; acc = 0f; tick = 0
+        (coins + striker).forEach { it.slide = 1f }
         striker.vx = v.x; striker.vy = v.y
         moving = true
         CarromSfx.play("strike", 0.35f + v.getDistance() / MAX_V)
@@ -194,7 +246,10 @@ private class Carrom {
                 CarromSfx.play("rail", kotlin.math.abs(d.vy) / 2000f)
                 d.vy *= -RAIL; d.vx *= 0.98f
             }
-            if (CARROM_POCKETS.any { hypot(it.x - d.x, it.y - d.y) < POCKET }) {
+            val hole = CARROM_POCKETS.firstOrNull { hypot(it.x - d.x, it.y - d.y) < POCKET }
+            if (hole != null) {
+                val rest = Offset(hole.x + if (hole.x < 500f) 6f else -6f, hole.y + if (hole.y < 500f) 6f else -6f)
+                drops += Drop(d, Offset(d.x, d.y), rest)
                 d.on = false; d.vx = 0f; d.vy = 0f
                 CarromSfx.play("pocket")
                 if (d === striker) foul = true else sunk += d
@@ -236,14 +291,13 @@ private class Carrom {
             n++
         } while (n < 120 && coins.any { it !== c && it.on && hypot(it.x - c.x, it.y - c.y) < COIN * 2 })
         c.on = true
+        enter(c, Offset(c.x, if (turn == 0) 1000f - COIN else COIN))
     }
 
     private fun resetStriker() {
         striker.on = true
-        place(500f)
-        // Slide to a free spot if a coin sits on the middle of the baseline.
-        var x = LANE_LO
-        while (blocked() && x <= LANE_HI) { place(x); x += 20f }
+        place(500f) // always the centre
+        enterStriker()
         shots++
     }
 
@@ -254,6 +308,7 @@ private class Carrom {
         aim = Offset.Zero
         turn = 1 - turn
         note = "Time's up!"
+        alert("Time's up!")
         resetStriker()
     }
 
@@ -263,7 +318,9 @@ private class Carrom {
         val p = turn
         target?.let {
             target = null
-            load(it)
+            load(it, true)
+            if (foul) alert("Foul! Striker pocketed")
+            enterStriker()
             if (covered && queenBy == null) queenBy = p
             shots++
             return
@@ -277,17 +334,19 @@ private class Carrom {
             putBack(coins.firstOrNull { !it.on && it.kind == p })
             if (gotQueen || pending == p) { putBack(queen); pending = null }
             note = "Foul! Striker pocketed"
+            alert(note)
         } else {
             if (gotQueen) pending = p
             if (pending == p && own > 0) { covered = true; queenBy = p; pending = null; note = "Queen covered!" }
             else if (pending == p && gotQueen) note = "Cover the Queen"
-            else if (pending == p) { putBack(queen); pending = null; note = "Queen not covered, it's back" }
+            else if (pending == p) { putBack(queen); pending = null; note = "Queen not covered, it's back"; alert(note) }
             else note = ""
             again = own > 0 || gotQueen
             // The last coin of a colour can't go before the Queen is covered.
             for (k in 0..1) if (left(k) == 0 && !covered) {
                 putBack(coins.first { !it.on && it.kind == k })
                 note = "Cover the Queen first"
+                alert(note)
             }
             winner = if (left(p) == 0) p else if (left(1 - p) == 0) 1 - p else null
             if (winner != null) Sfx.play("win")
@@ -555,12 +614,27 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     }
     LaunchedEffect(g, g.shots) {
         if (online == null && bot && g.turn == 1 && g.winner == null) {
-            delay(700)
+            delay(1500)
             val (x, v) = g.botShot()
             g.place(x)
             delay(500)
             g.shoot(v)
         }
+    }
+
+    LaunchedEffect(g) {
+        var last = withFrameNanos { it }
+        while (true) withFrameNanos {
+            g.animate(((it - last) / 1e9f).coerceAtMost(0.033f))
+            last = it
+        }
+    }
+    var banner by remember(g) { mutableStateOf(false) }
+    LaunchedEffect(g, g.alerts) {
+        if (g.alerts == 0) return@LaunchedEffect
+        banner = true
+        delay(1800)
+        banner = false
     }
 
     // 30 second turn clock.
@@ -624,11 +698,26 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 val k = size.width / 1000f
                 if (g.frame >= 0) {
                     carromBoard(k, t)
-                    g.coins.forEach { if (it.on) carromCoin(Offset(it.x * k, it.y * k), it.r * k, it.kind) }
-                    if (g.striker.on) carromStriker(Offset(g.striker.x * k, g.striker.y * k), STRIKER * k, art)
+                    g.drops.forEach {
+                        // Glides to the middle of the pocket, rests there, then shrinks away.
+                        val s = 0.9f * ((DROP_TIME - it.age) / 0.3f).coerceIn(0f, 1f)
+                        if (s > 0.05f) {
+                            val o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
+                            val r = it.disc.r * s * k
+                            if (it.disc.kind == 3) carromStriker(o, r, art) else carromCoin(o, r, it.disc.kind)
+                            drawCircle(Color(0x40000000), r, o)
+                        }
+                    }
+                    g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind) } }
+                    if (g.striker.on) g.striker.shown()?.let {
+                        carromStriker(it * k, STRIKER * k, art)
+                        // Red ring: a coin is in the way, slide the striker.
+                        if (!g.moving && g.striker.slide >= 1f && g.blocked()) drawCircle(Color(0xFFFF3B30), (STRIKER + 7f) * k, it * k, style = Stroke(5 * k))
+                    }
                     carromAim(g, k) { pulse.value }
                 }
             }
+            FoulBanner(banner, g.alertText, Modifier.align(Alignment.Center))
         }
         // Only results and short messages show here.
         val w = g.winner
@@ -651,6 +740,22 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             }
         }
     }
+    }
+}
+
+@Composable
+private fun FoulBanner(visible: Boolean, text: String, modifier: Modifier) {
+    AnimatedVisibility(
+        visible, modifier,
+        enter = slideInVertically { -it * 3 } + fadeIn() + scaleIn(initialScale = 0.7f),
+        exit = fadeOut() + slideOutVertically { -it },
+    ) {
+        val shape = RoundedCornerShape(30.dp)
+        Text(
+            text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFFFF5A55), Color(0xFFB0101A))))
+                .border(2.dp, Color.White.copy(alpha = 0.7f), shape).padding(horizontal = 22.dp, vertical = 11.dp),
+        )
     }
 }
 
