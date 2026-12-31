@@ -234,12 +234,8 @@ private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
 
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f) {
-    val side = Color(if (kind == 0) 0xFFAE8B6C else if (kind == 1) 0xFF050506 else 0xFF74000A)
-    drawCircle(Color(0x26000000), r * 1.1f, o + Offset(0f, r * 0.2f))
-    drawCircle(Color(0x40000000), r, o + Offset(0f, r * 0.15f))
-    drawCircle(side, r * 0.99f, o + Offset(0f, r * 0.08f))
-    val top = o - Offset(0f, r * 0.06f)
-    drawImage(COIN_ART[kind], dstOffset = IntOffset((top.x - r).roundToInt(), (top.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
+    // Seen straight from above: no side wall or drop shadow, the height map does the depth.
+    drawImage(COIN_ART[kind], dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
 }
 
 // Height-map light over the striker's face.
@@ -249,11 +245,7 @@ private fun DrawScope.strikerGloss(o: Offset, r: Float) {
 
 // White glossy striker with a purple butterfly. Uses res/drawable-nodpi/carrom_striker.webp when it exists.
 internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?, angle: Float = 0f) {
-    drawCircle(Color(0x26000000), r * 1.1f, at + Offset(0f, r * 0.2f))
-    drawCircle(Color(0x40000000), r, at + Offset(0f, r * 0.16f))
-    // Thick side wall under the face.
-    drawCircle(Brush.verticalGradient(listOf(Color(0xFFCFC9E8), Color(0xFF6F62A0)), at.y - r, at.y + r), r, at + Offset(0f, r * 0.1f))
-    val o = at - Offset(0f, r * 0.04f)
+    val o = at
     if (art != null) {
         rotate(angle, o) {
             drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
