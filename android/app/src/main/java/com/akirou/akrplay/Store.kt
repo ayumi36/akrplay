@@ -107,17 +107,9 @@ object Store {
         return bmp
     }
 
-    // Copies the picked image into app storage as a centered square, max about 512px.
-    fun changeDp(c: Context, uri: Uri) {
+    // Saves the square cut in DpAdjuster.
+    fun saveDp(square: Bitmap) {
         try {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            c.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (bounds.outWidth / (sample * 2) >= 512 && bounds.outHeight / (sample * 2) >= 512) sample *= 2
-            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            val bmp = c.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return
-            val side = minOf(bmp.width, bmp.height)
-            val square = Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
             FileOutputStream(dpFile).use { square.compress(Bitmap.CompressFormat.JPEG, 90, it) }
             dpVersion += 1
         } catch (e: Exception) {
