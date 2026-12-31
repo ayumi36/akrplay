@@ -664,6 +664,8 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val art: ImageBitmap? = if (artId != 0) ImageBitmap.imageResource(artId) else null
     val trailId = remember { ctx.resources.getIdentifier("carrom_trail", "drawable", ctx.packageName) }
     val trailArt: ImageBitmap? = if (trailId != 0) ImageBitmap.imageResource(trailId) else null
+    val sparkId = remember { ctx.resources.getIdentifier("carrom_spark", "drawable", ctx.packageName) }
+    val sparkArt: ImageBitmap? = if (sparkId != 0) ImageBitmap.imageResource(sparkId) else null
 
     LaunchedEffect(g) {
         val id = online ?: return@LaunchedEffect
@@ -831,7 +833,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         }
                     }
                     g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind, c.angle) } }
-                    with(g.trail) { draw(k, trailArt) }
+                    with(g.trail) { draw(k, trailArt, sparkArt) }
                     if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
                     carromAim(g, k) { pulse.value }
                 }
