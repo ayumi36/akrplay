@@ -251,7 +251,6 @@ internal fun DrawScope.carromStriker(at: Offset, r: Float, art: ImageBitmap?, an
         rotate(angle, o) {
             drawImage(art, dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
         }
-        strikerGloss(o, r)
         return
     }
     val purple = Color(0xFF7A0BD0)
