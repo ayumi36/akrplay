@@ -32,6 +32,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
@@ -297,40 +301,53 @@ private fun DrawScope.disc(d: Disc, k: Float) {
 }
 
 private fun DrawScope.board(k: Float) {
-    val line = Color(0xFF8A5A33)
-    val red = Color(0xFFC0392B)
-    drawRoundRect(Brush.radialGradient(listOf(Color(0xFFF7DDB0), Color(0xFFE2B57C)), center, size.width * 0.75f), cornerRadius = CornerRadius(14 * k))
-    // Faint wood grain.
-    for (i in 1..16) drawLine(Color(0x10704214), Offset(0f, i * 60 * k), Offset(size.width, (i * 60 + if (i % 2 == 0) 14 else -10) * k), (2 + i % 3 * 2) * k)
-    pockets.forEach {
-        drawCircle(Color(0xFF8A5A33), (POCKET + 7) * k, it * k)
-        drawCircle(Brush.radialGradient(listOf(Color.Black, Color(0xFF3A281C)), it * k, POCKET * k), POCKET * k, it * k)
+    val teal = Color(0xFF86BDAE)
+    val green = Color(0xFF5FA27F)
+    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFEEC48A), Color(0xFFF7D7A2), Color(0xFFE9BC7E))), cornerRadius = CornerRadius(POCKET * k))
+    for (i in 1..24) drawLine(Color(0x12A86A2C), Offset(0f, i * 40 * k), Offset(size.width, (i * 40 + if (i % 2 == 0) 9 else -7) * k), (2 + i % 4) * k)
+    pockets.forEach { drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), it * k, POCKET * k), POCKET * k, it * k) }
+    // Four separate baseline lanes with a gap at every corner.
+    for (side in 0 until 4) rotate(side * 90f, center) {
+        val top = Offset(218 * k, 798 * k)
+        val lane = Size(564 * k, 64 * k)
+        drawRoundRect(Color(0x45FFF4DC), top, lane, CornerRadius(32 * k))
+        drawRoundRect(teal, top, lane, CornerRadius(32 * k), style = Stroke(5 * k))
+        drawLine(Color(0x55A07848), Offset(310 * k, 830 * k), Offset(690 * k, 830 * k), 2 * k)
+        for (x in listOf(310f, 690f)) drawCircle(Color(0x88A07848), 7 * k, Offset(x * k, 830 * k))
+        for (x in listOf(250f, 750f)) {
+            drawCircle(green, 24 * k, Offset(x * k, 830 * k))
+            drawCircle(teal, 32 * k, Offset(x * k, 830 * k), style = Stroke(5 * k))
+        }
+        drawLine(teal, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 4 * k)
+        drawCircle(teal, 8 * k, Offset(115 * k, 885 * k))
+        drawCircle(teal, 8 * k, Offset(305 * k, 695 * k))
     }
-    drawCircle(line, 140 * k, center, style = Stroke(4 * k))
-    drawCircle(line, 128 * k, center, style = Stroke(2 * k))
-    for (i in 0 until 8) {
-        val a = i * Math.PI / 4
-        val v = Offset(cos(a).toFloat(), sin(a).toFloat())
-        drawLine(if (i % 2 == 0) red else line, center + v * (30 * k), center + v * ((if (i % 2 == 0) 125 else 90) * k), 4 * k)
+    drawCircle(teal, 172 * k, center, style = Stroke(3 * k))
+    drawCircle(teal, 36 * k, center, style = Stroke(5 * k))
+    for (i in 0 until 8) rotate(i * 45f, center) {
+        fun petal(from: Float, tip: Float, w: Float) = Path().apply {
+            moveTo(center.x, center.y - from * k)
+            quadraticBezierTo(center.x + w * k, center.y - (from + tip) / 2 * k, center.x, center.y - tip * k)
+            quadraticBezierTo(center.x - w * k, center.y - (from + tip) / 2 * k, center.x, center.y - from * k)
+        }
+        drawPath(petal(36f, 137f, 56f), teal, style = Stroke(5 * k))
+        drawPath(petal(52f, 108f, 24f), teal, style = Stroke(3 * k))
     }
-    drawCircle(red, COIN * k, center, style = Stroke(4 * k))
-    // Diagonal guides running to each pocket.
-    pockets.forEach {
-        val c = it * k
-        val v = (center - c) / (center - c).getDistance()
-        drawLine(line, c + v * (80 * k), c + v * (330 * k), 3 * k)
-        drawCircle(red, 12 * k, c + v * (330 * k), style = Stroke(3 * k))
+}
+
+// Teal rim with gold corners and side strips. Its corners curve around the pockets.
+private fun Modifier.carromFrame(): Modifier = drawBehind {
+    val b = 14.dp.toPx()
+    val r = POCKET * (size.width - 2 * b) / 1000f + b
+    val gold = Color(0xFFFFC928)
+    drawRoundRect(Color(0x55000000), Offset(0f, 7.dp.toPx()), size, CornerRadius(r))
+    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF3F928C), Color(0xFF1C5955))), cornerRadius = CornerRadius(r))
+    val arm = r * 1.9f
+    for (x in listOf(0f, size.width - arm)) for (y in listOf(0f, size.height - arm)) {
+        clipRect(x, y, x + arm, y + arm) { drawRoundRect(gold, cornerRadius = CornerRadius(r)) }
     }
-    for (p in listOf(180f, 820f)) for (q in listOf(170f, 830f)) {
-        drawCircle(red, 30 * k, Offset((p + if (p < 500) 34 else -34) * k, q * k))
-        drawCircle(red, 30 * k, Offset(q * k, (p + if (p < 500) 34 else -34) * k))
-    }
-    for (y in listOf(170f, 830f)) {
-        drawRoundRect(line, Offset(180 * k, (y - 34) * k), Size(640 * k, 68 * k), CornerRadius(34 * k), style = Stroke(3 * k))
-    }
-    for (x in listOf(170f, 830f)) {
-        drawRoundRect(line, Offset((x - 34) * k, 180 * k), Size(68 * k, 640 * k), CornerRadius(34 * k), style = Stroke(3 * k))
-    }
+    val len = size.height * 0.26f
+    for (x in listOf(2.dp.toPx(), size.width - 7.dp.toPx())) drawRoundRect(gold, Offset(x, (size.height - len) / 2), Size(5.dp.toPx(), len), CornerRadius(3.dp.toPx()))
 }
 
 @Composable
@@ -472,7 +489,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null) {
             PlayerCard(isAi = online != null, ai = aiKeyOf(aiName), name = oppName, white = mine == 1, active = g.turn != mine, thinking = false, pulse = 1f, other = online == null, label = side(1 - mine))
         }
         Spacer(Modifier.weight(1f))
-        BoardFrame(Modifier.widerBy(14.dp).fillMaxWidth().boardGlow(glowTone(look.deep))) {
+        Box(Modifier.widerBy(12.dp).fillMaxWidth().boardGlow(glowTone(look.deep)).carromFrame().padding(14.dp)) {
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(g, botTurn) {
                 if (botTurn) return@pointerInput
@@ -515,7 +532,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null) {
         Spacer(Modifier.weight(1f))
         // Striker pill: drag or tap to slide the striker along the baseline.
         Canvas(
-            Modifier.fillMaxWidth(0.72f).height(58.dp).pointerInput(g, botTurn) {
+            Modifier.fillMaxWidth(0.66f).height(40.dp).pointerInput(g, botTurn) {
                 if (botTurn) return@pointerInput
                 fun move(x: Float) {
                     val r = size.height / 2f
@@ -533,11 +550,12 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null) {
         ) {
             val r = size.height / 2f
             val round = CornerRadius(r)
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF2D3A2), Color(0xFFD9A86C))), cornerRadius = round)
-            drawRoundRect(look.glow, cornerRadius = round, style = Stroke(3.dp.toPx()))
-            val x = r + (if (g.frame >= 0) (g.striker.x - 220f) / 560f else 0.5f) * (size.width - 2 * r)
-            val d = Disc(0f, 0f, 1f, 3)
-            translate(x, r) { disc(Disc(0f, 0f, r * 0.82f, d.kind), 1f) }
+            drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFD9A462), Color(0xFFF0C788))), cornerRadius = round)
+            drawRoundRect(Color(0xFF1C5955), cornerRadius = round, style = Stroke(5.dp.toPx()))
+            // While a shot is rolling the striker is anywhere on the board, so rest the handle in the middle.
+            val at = if (g.frame >= 0 && !g.moving) g.striker.x.coerceIn(220f, 780f) else 500f
+            val x = r + (at - 220f) / 560f * (size.width - 2 * r)
+            translate(x, r) { disc(Disc(0f, 0f, r * 0.95f, 3), 1f) }
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
