@@ -3,6 +3,7 @@ package com.akirou.akrplay
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -21,11 +22,14 @@ private fun step(d: Float, at: Float, w: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-// Height at distance d from the middle (0..1): low rim, flat middle terrace, raised flat centre.
+// A rounded ridge running from [from] to [to].
+private fun ridge(d: Float, from: Float, to: Float) =
+    exp(-abs((d - (from + to) / 2f) / ((to - from) / 2f + 0.01f)).pow(2.6f))
+
+// Height at distance d from the middle (0..1): raised rim, groove, raised ring, groove, raised centre.
 private fun coinHeight(d: Float): Float {
-    val edge = ((d - 0.90f) / 0.10f).coerceIn(0f, 1f)
-    return -0.05f * edge * edge + 0.050f * step(d, 0.77f, 0.045f) + 0.045f * step(d, 0.50f, 0.045f) -
-        0.012f * bump(d, 0.86f, 0.045f) - 0.008f * bump(d, 0.59f, 0.06f)
+    val dome = (1f - (d / 0.505f) * (d / 0.505f)).coerceIn(0f, 1f)
+    return 0.046f * (step(d, 0.505f, 0.065f) + 0.25f * dome) + 0.036f * ridge(d, 0.685f, 0.81f) + 0.030f * ridge(d, 0.885f, 0.99f)
 }
 
 private fun strikerHeight(d: Float): Float {
@@ -63,11 +67,11 @@ private fun light(
 
 private fun argb(a: Int, r: Int, g: Int, b: Int) = (a shl 24) or (r shl 16) or (g shl 8) or b
 
-// Coins are lit from almost straight above. [sky] brightens the top half, [ring] shades the foot of each step.
-private fun coin(r: Int, g: Int, b: Int, lift: Float, gloss: Float, sky: Float, ring: Float) =
-    light(::coinHeight, -0.25f, -0.80f, 0.55f, 24) { lit, shine, d, alpha, y ->
-    val hollow = 1f - ring * (bump(d, 0.825f, 0.04f) + bump(d, 0.555f, 0.04f) + 0.5f * bump(d, 0.94f, 0.03f))
-    val tone = hollow * (1f - sky * y * 0.5f)
+// Coins are lit from almost straight above. [sky] brightens the top half, [inner] and [outer] shade the two grooves.
+private fun coin(r: Int, g: Int, b: Int, lift: Float, gloss: Float, sky: Float, inner: Float, outer: Float, rim: Float) =
+    light(::coinHeight, -0.155f, -0.891f, 0.426f, 24) { lit, shine, d, alpha, y ->
+    val hollow = 1f - inner * bump(d, 0.555f, 0.045f) - outer * bump(d, 0.848f, 0.035f)
+    val tone = hollow * (1f - sky * y * 0.5f) * (1f - rim * ((d - 0.9f) / 0.1f).coerceIn(0f, 1f))
     fun ch(c: Int) = ((c * (1f + (lit - 1f) * 0.36f) + (lit - 1f) * lift) * tone + shine * gloss * 255f).toInt().coerceIn(0, 255)
     argb((alpha * 255).toInt(), ch(r), ch(g), ch(b))
 }
@@ -75,9 +79,9 @@ private fun coin(r: Int, g: Int, b: Int, lift: Float, gloss: Float, sky: Float, 
 // Index is the coin kind: 0 white, 1 black, 2 queen.
 internal val COIN_ART: List<ImageBitmap> by lazy {
     listOf(
-        coin(236, 219, 201, 0f, 0.22f, 0.06f, 0.13f),
-        coin(52, 52, 54, 62f, 0.55f, 0.14f, 0.34f),
-        coin(218, 26, 40, 14f, 0.34f, 0.08f, 0.20f),
+        coin(235, 212, 192, 0f, 0.22f, 0.03f, 0.17f, 0.16f, 0.08f),
+        coin(58, 58, 59, 52f, 0.42f, 0.25f, 0.16f, 0.45f, 0.55f),
+        coin(218, 28, 42, 14f, 0.34f, 0.08f, 0.15f, 0.28f, 0.08f),
     )
 }
 
