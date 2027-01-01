@@ -1,5 +1,6 @@
 # Renders the carrom striker and trail in Blender: python carrom_render.py <output folder>
 import bpy, math, sys, os
+import numpy as np
 out = os.path.abspath(sys.argv[-1])
 os.makedirs(out, exist_ok=True)
 
@@ -99,44 +100,83 @@ def striker():
 # Ribbon strands: offset, wave height, wave speed, phase.
 SILK = ((-0.5, 0.25, 9, 0.0), (0.5, 0.25, 9, 3.14), (0.0, 0.42, 13, 1.2), (0.0, 0.42, 13, 4.3))
 
+def noise(x, y, seed):  # smooth value noise, 0..1
+    xi, yi = np.floor(x), np.floor(y)
+    fx, fy = x - xi, y - yi
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    def h(a, b): return np.mod(np.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453, 1.0)
+    low = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * fx
+    high = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * fx
+    return low + (high - low) * fy
+
+def fbm(x, y, seed):
+    return sum(noise(x * 2 ** o, y * 2 ** o, seed + o) * 0.5 ** o for o in range(4)) / 1.875
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+def trail_pixels(tones, pale, strands, lick, nx=1023, ny=255):
+    t, v = np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(-1, 1, ny + 1), indexing='ij')
+    y = v * 65  # board units across
+    half = 3 + 30 * np.minimum(t / 0.85, 1) ** 0.9  # 33 where it meets the striker, whose radius is 34
+    flame = 1 - smooth(0.6, 0.85, t)
+    half = half * (1 + lick * (np.sin(t * 31 + v * 3) + np.sin(t * 17 - v * 5) + 2.4 * (fbm(t * 22, v * 7, 3) - 0.5)) * flame)
+    q = y / half
+    # turbulence that bends every thread a little, so nothing looks ruled
+    warp = (fbm(t * 9, q * 2.5, 11) - 0.5) * 0.24 + (fbm(t * 30, q * 6, 17) - 0.5) * 0.07
+    p = q + warp
+    d = np.abs(q)
+    body = 1 - smooth(0.8, 1.05, np.abs(q + warp * 0.8))
+    inside = 1 - smooth(0.85, 1.12, d)
+    def line(at, width): return np.exp(-((p - at) / width) ** 2)
+    # main ribbons, each with a bright thread, a soft sheath and two thin companions
+    silk = 0
+    for k, (c, a, f, ph) in enumerate(strands):
+        at = c + a * np.sin(t * f + ph)
+        pulse = 0.65 + 0.7 * fbm(t * 14, t * 0 + k, 23 + k)
+        silk = silk + line(at, 0.028) * pulse + 0.3 * line(at, 0.11)
+        silk = silk + 0.45 * line(at + 0.09 * np.sin(t * f * 2.3 + ph), 0.012) + 0.35 * line(at - 0.12 * np.sin(t * f * 1.7 + ph * 2), 0.01)
+    silk = silk * inside
+    # hair-fine filaments running the length of the tail
+    hair = 0
+    rnd = np.random.RandomState(7)
+    for k in range(22):
+        c, a = rnd.uniform(-0.8, 0.8), rnd.uniform(0.04, 0.22)
+        f, ph = rnd.uniform(7, 26), rnd.uniform(0, 6.28)
+        seg = smooth(0.35, 0.65, noise(t * rnd.uniform(6, 14), t * 0 + k, 41))  # breaks into dashes
+        hair = hair + line(c + a * np.sin(t * f + ph), 0.008) * seg
+    hair = hair * inside
+    grain = fbm(t * 26 - np.abs(p) * 5, p * 16, 31)  # streaks swept back from the middle
+    streak = smooth(0.45, 0.78, grain) * body
+    # dust: tiny dots, one chance per cell
+    gx, gy = t * 96, v * 24
+    cx, cy = np.floor(gx), np.floor(gy)
+    r1 = noise(cx, cy, 51); r2 = noise(cx, cy, 52); r3 = noise(cx, cy, 53)
+    dot = np.exp(-(((gx - cx - 0.2 - 0.6 * r2) ** 2 + (gy - cy - 0.2 - 0.6 * r3) ** 2) / (0.006 + 0.03 * r2 ** 3)))
+    dust = dot * (r1 > 0.8) * (1 - smooth(0.9, 1.25, d))
+    core = np.exp(-(d / 0.26) ** 2) * smooth(0.3, 1.0, t)
+    rim = np.exp(-((np.abs(p) - 0.9) / 0.03) ** 2) * (0.4 + 0.6 * smooth(0.3, 0.7, fbm(t * 20, v * 2, 61)))
+    glow = np.exp(-(d / 0.95) ** 2) * (1 - 0.7 * smooth(0.8, 1.0, t))
+    def mix(a, b, k): return a + (b - a) * k[..., None]
+    rgb = lambda c: np.array(lin(c)[:3])
+    col = mix(rgb(tones[0]) + t[..., None] * 0, rgb(tones[1]), smooth(0.05, 0.4, t + warp * 0.5))
+    col = mix(col, rgb(tones[2]), smooth(0.4, 0.75, t + warp))
+    col = mix(col, rgb(tones[3]), smooth(0.75, 1.0, t))
+    col = col * (0.72 + 0.6 * grain)[..., None]  # light and shade between the streaks
+    col = mix(col, rgb(pale), np.clip(core * 0.85 + silk * 0.6 + hair * 0.5 + rim * 0.45 + dust, 0, 1))
+    a = body * (0.34 + 0.3 * grain) + streak * 0.25 + silk * 0.6 + hair * 0.5 + rim * 0.5 + core * 0.55 + glow * 0.28 + dust * 0.95
+    a = np.clip(a, 0, 1) * smooth(0.0, 0.42, t) * (1 - smooth(0.62, 0.86, np.abs(v)))
+    return np.dstack([np.clip(col, 0, 1), a])
+
 def trail(name='carrom_trail', tones=('19C8FF', '2F55FF', '7A1FFF', 'C026F5'), pale='F4ECFF', strands=SILK, lick=0.0):
-    s = scene(512, 128, 4.0, 48)
-    nx, ny = 384, 128
-    def smooth(a, b, x):
-        t = min(max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t)
-    def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
-    verts, cols, faces = [], [], []
-    for i in range(nx + 1):
-        u = i / nx
-        t = u
-        for j in range(ny + 1):
-            v = j / ny * 2 - 1
-            verts.append((u * 4 - 2, v * 0.5, 0))
-            y = v * 65  # board units across
-            half = 3 + 30 * min(t / 0.85, 1) ** 0.9  # 33 where it meets the striker, whose radius is 34
-            half *= 1 + lick * (math.sin(t * 31 + v * 3) + math.sin(t * 17 - v * 5)) * (1 - smooth(0.6, 0.85, t))  # flame tongues
-            d = abs(y) / half
-            body = 1 - smooth(0.82, 1.04, d)
-            # silky ribbons that weave across each other
-            silk = sum(math.exp(-((y / half - c - a * math.sin(t * f + p)) / 0.075) ** 2)
-                       for c, a, f, p in strands)
-            silk *= (1 - smooth(0.8, 1.05, d))
-            core = math.exp(-(d / 0.28) ** 2) * smooth(0.3, 1.0, t)
-            glow = math.exp(-(d / 0.95) ** 2) * (1 - 0.7 * smooth(0.8, 1.0, t))
-            col = mix(lin(tones[0]), lin(tones[1]), smooth(0.05, 0.4, t))
-            col = mix(col, lin(tones[2]), smooth(0.4, 0.75, t))
-            col = mix(col, lin(tones[3]), smooth(0.75, 1.0, t))
-            col = mix(col, lin(pale), min(1, core * 0.9 + silk * 0.55))
-            a = body * 0.62 + silk * 0.55 + core * 0.6 + glow * 0.35
-            a = min(1, a) * smooth(0.0, 0.5, t) * (1 - smooth(0.6, 0.85, abs(v)))
-            cols.append((col[0], col[1], col[2], a))
-    for i in range(nx):
-        for j in range(ny):
-            k = i * (ny + 1) + j
-            faces.append((k, k + ny + 1, k + ny + 2, k + 1))
+    s = scene(1024, 256, 4.0, 48)
+    nx, ny = 1023, 255  # one vertex per pixel
+    cols = trail_pixels(tones, pale, strands, lick, nx, ny)
+    verts = [(i / nx * 4 - 2, j / ny - 0.5, 0) for i in range(nx + 1) for j in range(ny + 1)]
+    faces = [(k, k + ny + 1, k + ny + 2, k + 1) for i in range(nx) for k in range(i * (ny + 1), i * (ny + 1) + ny)]
     me = bpy.data.meshes.new('t'); me.from_pydata(verts, [], faces)
     ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
-    for i, c in enumerate(cols): ca.data[i].color = c
+    ca.data.foreach_set('color', cols.astype(np.float32).ravel())
     emit(s, me, name + '.webp')
 
 # Shows the mesh's vertex colours as flat light on a clear background.
