@@ -44,29 +44,66 @@ def torus(r, t, z, m):
     bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=t, major_segments=192, minor_segments=24, location=(0, 0, z))
     add(bpy.context.object, m)
 
-def striker():
-    s = scene(384, 384, 2.0, 96)
-    pearl, violet, gold = mat('F6F1FF', 0.18), mat('7B2BD6', 0.18, 0.45), mat('F0C878', 0.22, 0.95)
-    rose, blush = mat('F0266F', 0.12, 0.3), mat('FFB3D1', 0.15, 0.4)
-    disc(0.995, 0, 0.24, 0.09, gold)
-    disc(0.93, 0.05, 0.18, 0.05, violet)
-    disc(0.76, 0.10, 0.12, 0.035, pearl)
-    torus(0.93, 0.022, 0.135, gold)
-    torus(0.76, 0.028, 0.16, gold)
-    def gem(x, y, r, m):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(x, y, 0.15))
-        add(bpy.context.object, m)
-    for i in range(24):
-        a = i * math.pi / 12
-        gem(0.845 * math.cos(a), 0.845 * math.sin(a), 0.052 if i % 2 == 0 else 0.03, pearl if i % 2 == 0 else blush)
-    # a puffy heart: rings of the outline, shrinking and rising towards the middle
-    n, rings = 192, 24
-    edge = []
+# Outlines for the striker emblems, each one star-shaped around the middle so it can dome up.
+def outline(kind, n=192):
+    pts = []
     for i in range(n):
         t = i * 2 * math.pi / n
-        x = 16 * math.sin(t) ** 3
-        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
-        edge.append((x * 0.033, (y + 2.5) * 0.033))
+        if kind == 'heart':
+            x = 16 * math.sin(t) ** 3
+            y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+            pts.append((x * 0.033, (y + 2.5) * 0.033))
+            continue
+        a = t + math.pi / 2  # start at the top
+        if kind == 'star':  # five sharp points
+            u = abs((t / (2 * math.pi / 5)) % 1 - 0.5) * 2
+            p, q = (0.62, 0), (0.26 * math.cos(math.pi / 5), 0.26 * math.sin(math.pi / 5))
+            g = (1 - u) * math.pi / 5
+            r = p[0] * q[1] / (p[0] * math.sin(g) + q[1] * math.cos(g) - q[0] * math.sin(g))
+        elif kind == 'blossom':  # five round petals with a notch in each tip
+            w = 1 - abs((t / (2 * math.pi / 5)) % 1 - 0.5) * 2
+            r = 0.22 + 0.38 * math.sin(min(w * 1.25, 1) * math.pi / 2) ** 0.6 - 0.1 * max(0, (w - 0.82) / 0.18)
+        elif kind == 'flame':  # a sun of curling flames
+            u = (t / (2 * math.pi / 9)) % 1
+            r = 0.34 + 0.28 * u ** 2.2
+        else:  # wave: a six-lobed ripple
+            r = 0.46 + 0.11 * math.cos(6 * t)
+        pts.append((r * math.cos(a), r * math.sin(a)))
+    return pts
+
+# File suffix, rim metal, ring, face, emblem, emblem edge, big gem, small gem, emblem shape, gem count.
+STRIKERS = (
+    ('', 'F0C878', '7B2BD6', 'F6F1FF', 'F0266F', 'F0C878', 'F6F1FF', 'FFB3D1', 'heart', 24),
+    ('_galaxy', 'D5DCF0', '171B5E', '2A1B6B', '19C8FF', 'E879FF', 'F4ECFF', '9B4DFF', 'star', 32),
+    ('_sakura', 'E8B4A0', 'F0468F', 'FFF0F5', 'FF7EB8', 'FFFFFF', 'FFFFFF', 'FF9CCB', 'blossom', 20),
+    ('_phoenix', 'FFC24A', '7A0A12', '1C0A0A', 'FF5A00', 'FFD54A', 'FFB200', 'F0300C', 'flame', 18),
+    ('_ocean', 'C8D8E0', '0B4FA8', 'E8FFFF', '0FB5C8', 'FFFFFF', '7DF9E0', '1F4FD8', 'wave', 30),
+    ('_classic', '2B2B30', 'F5EFE0', 'FBF7EC', 'C8202C', '2B2B30', 'C8202C', '2B2B30', 'star', 16),
+)
+
+def striker(key, rim, ring, face, emblem, edge_c, big, small, shape, gems):
+    s = scene(384, 384, 2.0, 96)
+    gold, band, top = mat(rim, 0.22, 0.95), mat(ring, 0.18, 0.45), mat(face, 0.18)
+    jewel, bead, main, line = mat(big, 0.15, 0.3), mat(small, 0.15, 0.4), mat(emblem, 0.12, 0.3), mat(edge_c, 0.22, 0.8)
+    disc(0.995, 0, 0.24, 0.09, gold)
+    disc(0.93, 0.05, 0.18, 0.05, band)
+    disc(0.76, 0.10, 0.12, 0.035, top)
+    torus(0.93, 0.022, 0.135, gold)
+    torus(0.76, 0.028, 0.16, gold)
+    if key in ('_galaxy', '_phoenix', '_ocean'): torus(0.66, 0.012, 0.165, line)
+    def gem(x, y, r, m, z=0.15):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(x, y, z))
+        add(bpy.context.object, m)
+    for i in range(gems):
+        a = i * 2 * math.pi / gems
+        gem(0.845 * math.cos(a), 0.845 * math.sin(a), 0.052 if i % 2 == 0 else 0.03, jewel if i % 2 == 0 else bead)
+    if key == '_galaxy':  # a sprinkle of stars on the night face
+        for i in range(60):
+            a, r = i * 2.39996, 0.18 + 0.45 * ((i * 0.618) % 1)
+            gem(r * math.cos(a), r * math.sin(a), 0.006 + 0.012 * ((i * 0.37) % 1), jewel, 0.16)
+    # a puffy emblem: rings of the outline, shrinking and rising towards the middle
+    edge = outline(shape)
+    n, rings = len(edge), 24
     verts, faces = [], []
     for j in range(rings):
         k = 1 - j / rings
@@ -77,15 +114,20 @@ def striker():
         for i in range(n):
             a, b = j * n + i, j * n + (i + 1) % n
             faces.append((a, a + n, b + n, b))
-    top = len(verts) - 1
+    peak = len(verts) - 1
     for i in range(n):
-        faces.append(((rings - 1) * n + i, top, (rings - 1) * n + (i + 1) % n))
+        faces.append(((rings - 1) * n + i, peak, (rings - 1) * n + (i + 1) % n))
     me = bpy.data.meshes.new('h'); me.from_pydata(verts, [], faces)
-    o = bpy.data.objects.new('h', me); s.collection.objects.link(o); add(o, rose)
+    o = bpy.data.objects.new('h', me); s.collection.objects.link(o); add(o, main)
+    # wind the faces outwards whichever way the outline runs
+    me.validate(); import bmesh
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     c = bpy.data.curves.new('r', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = 0.03
     sp = c.splines.new('POLY'); sp.points.add(n - 1); sp.use_cyclic_u = True
     for i, (x, y) in enumerate(edge): sp.points[i].co = (x, y, 0.175, 1)
-    o = bpy.data.objects.new('r', c); s.collection.objects.link(o); o.data.materials.append(gold)
+    o = bpy.data.objects.new('r', c); s.collection.objects.link(o); o.data.materials.append(line)
+    if shape in ('blossom', 'wave'): gem(0, 0, 0.11, gold, 0.31)
+    if shape == 'flame': gem(0, 0, 0.16, jewel, 0.3)
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.75, 0.72, 0.85, 1); bg.inputs[1].default_value = 0.55
     def light(loc, energy, size, color):
@@ -94,7 +136,7 @@ def striker():
         o.rotation_euler = (-o.location).to_track_quat('-Z', 'Y').to_euler()
     light((-2, 2.4, 2.6), 90, 1.6, (1, 0.97, 0.95))
     light((2.4, -2, 1.6), 25, 2.0, (0.75, 0.6, 1.0))
-    s.render.filepath = os.path.join(out, 'carrom_striker.webp'); bpy.ops.render.render(write_still=True)
+    s.render.filepath = os.path.join(out, 'carrom_striker' + key + '.webp'); bpy.ops.render.render(write_still=True)
 
 # Trail texture: tail on the left, the striker's centre on the right edge.
 # Ribbon strands: offset, wave height, wave speed, phase.
@@ -270,4 +312,5 @@ def styles():
         trail('carrom_trail_' + key, tones, pale, strands, lick)
     bit('carrom_bit_heart', heart); bit('carrom_bit_petal', petal); bit('carrom_bit_bubble', bubble)
 
-striker(); trail(); spark(); styles()
+for look in STRIKERS: striker(*look)
+trail(); spark(); styles()
