@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -265,6 +267,19 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+const val GAMES_STEP = 20
+
+// Shows the first `shown` games; reaching the end of them asks for the next batch.
+fun LazyListScope.pagedGames(list: List<GameSummary>, shown: Int, onNext: () -> Unit, onOpen: (String) -> Unit) {
+    items(list.take(shown), key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
+    if (shown < list.size) {
+        item(key = "next") {
+            LaunchedEffect(shown) { onNext() }
+            Spacer(Modifier.height(1.dp))
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // History tab: finished games, newest first
 // ---------------------------------------------------------------------------------------------
@@ -276,6 +291,7 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit, onMore: s
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(GAMES_STEP) }
     val loadMore = {
         if (!loading) {
             loading = true
@@ -321,8 +337,8 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit, onMore: s
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(top = fadeH, bottom = 120.dp),
                 ) {
-                    items(done, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
-                    if (Api.hasMore) {
+                    pagedGames(done, shown, { shown += GAMES_STEP }, onOpen)
+                    if (Api.hasMore && shown >= done.size) {
                         item(key = "more") {
                             Box(Modifier.fillMaxWidth().clickable { loadMore() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                                 Text(
