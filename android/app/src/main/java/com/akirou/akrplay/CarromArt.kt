@@ -93,6 +93,8 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
         val top = Offset(190.5f * k, 807.5f * k)
         val lane = Size(619 * k, 71 * k)
         drawRoundRect(t.line, top, lane, CornerRadius(35.5f * k), style = Stroke(3 * k))
+        // The outer line is as bold as the end rings, the inner one stays thin.
+        drawLine(t.line, Offset(226 * k, 876 * k), Offset(774 * k, 876 * k), 7 * k)
         for (x in listOf(226f, 774f)) {
             // Lane ends: a thick ring with a disc inside.
             drawCircle(t.spot, 25 * k, Offset(x * k, 843 * k))
