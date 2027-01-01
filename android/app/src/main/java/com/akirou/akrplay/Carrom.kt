@@ -66,7 +66,7 @@ import kotlin.random.Random
 private const val COIN = 26f
 private const val STRIKER = 34f
 private const val POCKET = 48f
-private const val MAX_V = 3400f
+private const val MAX_V = 3740f
 private const val H = 1f / 600f
 private const val FRICTION = 520f
 private const val DRAG = 0.45f
