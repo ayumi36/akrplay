@@ -84,31 +84,42 @@ def striker():
     light((2.4, -2, 1.6), 25, 2.0, (0.75, 0.6, 1.0))
     s.render.filepath = os.path.join(out, 'carrom_striker.webp'); bpy.ops.render.render(write_still=True)
 
-# Trail texture: tail on the left, striker end on the right, soft V with fine streaks.
+# Trail texture: tail on the left. The striker's centre sits at u = 0.875, the last part is a round cap around it.
 def trail():
     s = scene(512, 128, 4.0, 48)
-    nx, ny = 320, 96
+    nx, ny = 384, 128
     def smooth(a, b, x):
         t = min(max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t)
     def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
     verts, cols, faces = [], [], []
     for i in range(nx + 1):
         u = i / nx
+        t = min(u / 0.875, 1)
+        past = max(u - 0.875, 0) * 520  # board units beyond the striker's centre
         for j in range(ny + 1):
             v = j / ny * 2 - 1
             verts.append((u * 4 - 2, v * 0.5, 0))
-            half = 0.02 + 0.62 * u ** 0.85
-            d = abs(v) / half
-            body = 1 - smooth(0.55, 1.08, d)
-            streak = sum(math.exp(-((v / half - c - 0.05 * math.sin(u * f + c * 9)) / 0.055) ** 2) * (0.5 + 0.5 * math.sin(u * f * 1.7 + c * 20))
-                         for c, f in ((-0.62, 9), (-0.3, 13), (0.0, 7), (0.33, 11), (0.64, 8)))
-            core = math.exp(-(d / 0.24) ** 2) * smooth(0.25, 1.0, u)
-            # cyan tail, violet middle, hot pink head, warm gold-white core
-            col = mix(lin('22D3FF'), lin('8B3DFF'), smooth(0.1, 0.55, u))
-            col = mix(col, lin('FF2E9A'), smooth(0.55, 0.95, u))
-            col = mix(col, lin('FFF1C9'), min(1, core * 0.95 + streak * 0.6))
-            glow = math.exp(-(d / 1.05) ** 2) * (1 - smooth(0.7, 1.0, abs(v)))
-            a = smooth(0.0, 0.55, u) * min(1, body * 0.75 + streak * 0.4 * body + core * 0.55 + glow * 0.45)
+            y = v * 65  # board units across
+            half = 3 + 34 * t ** 0.9
+            if past > 0: half = math.sqrt(max(37 ** 2 - past ** 2, 0.01))
+            d = abs(y) / half
+            body = 1 - smooth(0.45, 1.1, d)
+            # silky ribbons that weave across each other
+            silk = sum(math.exp(-((y / half - c - a * math.sin(t * f + p)) / 0.075) ** 2)
+                       for c, a, f, p in ((-0.5, 0.25, 9, 0.0), (0.5, 0.25, 9, 3.14), (0.0, 0.42, 13, 1.2), (0.0, 0.42, 13, 4.3)))
+            silk *= (1 - smooth(0.8, 1.05, d))
+            core = math.exp(-(d / 0.28) ** 2) * smooth(0.3, 1.0, t)
+            r = math.hypot(past, y)
+            glow = math.exp(-(d / 1.15) ** 2) if past == 0 else math.exp(-(r / 44) ** 4)
+            ring = math.exp(-((r - 39) / 9) ** 2) * smooth(0.8, 0.875, u)
+            tip = 1 - smooth(18, 34, past)
+            body *= tip; silk *= tip; core *= tip
+            col = mix(lin('19C8FF'), lin('2F55FF'), smooth(0.05, 0.4, t))
+            col = mix(col, lin('7A1FFF'), smooth(0.4, 0.75, t))
+            col = mix(col, lin('C026F5'), smooth(0.75, 1.0, t))
+            col = mix(col, lin('F4ECFF'), min(1, core * 0.9 + silk * 0.55))
+            a = body * 0.62 + silk * 0.55 + core * 0.6 + glow * 0.4 + ring * 0.6
+            a = min(1, a) * smooth(0.0, 0.5, t) * (1 - smooth(0.75, 1.0, abs(v))) * (1 - smooth(0.96, 1.0, u))
             cols.append((col[0], col[1], col[2], a))
     for i in range(nx):
         for j in range(ny):
@@ -131,18 +142,22 @@ def emit(s, me, name):
     nt.links.new(mx.outputs[0], op.inputs['Surface']); me.materials.append(m)
     s.render.filepath = os.path.join(out, name); bpy.ops.render.render(write_still=True)
 
-# A white four-point sparkle with a soft halo; the app tints it.
+# A white star with long thin rays, short diagonal rays and a soft halo; the app tints it.
 def spark():
     s = scene(128, 128, 2.0, 48)
     n = 128
     verts, alphas, faces = [], [], []
+    def ray(a, b, width, reach):  # a runs along the ray, b across it
+        f = max(0, 1 - abs(a) / reach)
+        return math.exp(-(b / (width * f + 0.004)) ** 2) * f ** 1.3
     for i in range(n + 1):
         x = i / n * 2 - 1
         for j in range(n + 1):
             y = j / n * 2 - 1
             r = math.hypot(x, y)
-            rays = math.exp(-(x / 0.04) ** 2) * (1 - abs(y)) ** 2 + math.exp(-(y / 0.04) ** 2) * (1 - abs(x)) ** 2
-            halo = math.exp(-(r / 0.16) ** 2) + 0.3 * math.exp(-(r / 0.4) ** 2) * max(0, 1 - r)
+            p, q = (x + y) / 1.4142, (x - y) / 1.4142
+            rays = ray(x, y, 0.075, 0.98) + ray(y, x, 0.075, 0.98) + 0.7 * (ray(p, q, 0.04, 0.5) + ray(q, p, 0.04, 0.5))
+            halo = math.exp(-(r / 0.14) ** 2) + 0.28 * math.exp(-(r / 0.36) ** 2) * max(0, 1 - r)
             verts.append((x, y, 0)); alphas.append(min(1, rays + halo))
     for i in range(n):
         for j in range(n):
