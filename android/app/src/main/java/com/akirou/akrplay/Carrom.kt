@@ -663,12 +663,14 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val ctx = androidx.compose.ui.platform.LocalContext.current
     remember { CarromSfx.init(ctx.applicationContext) }
     DisposableEffect(g) { onDispose { CarromSfx.slide(0f) } }
-    val artId = remember { ctx.resources.getIdentifier("carrom_striker", "drawable", ctx.packageName) }
+    val strikerArt = CarromStrikers.art(Store.carromStrikerKey)
+    val artId = remember(strikerArt) { ctx.resources.getIdentifier(strikerArt, "drawable", ctx.packageName) }
     val art: ImageBitmap? = if (artId != 0) ImageBitmap.imageResource(artId) else null
     val trailStyle = CarromTrails.get(Store.carromTrail)
     val trailArt = carromImage(trailStyle.art)
     val bitArt = carromImage(trailStyle.bitArt)
     var trails by remember { mutableStateOf(false) }
+    var strikers by remember { mutableStateOf(false) }
 
     LaunchedEffect(g) {
         val id = online ?: return@LaunchedEffect
@@ -781,6 +783,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     GameSystemBars()
     if (boards) CarromBoardPicker { boards = false }
     if (trails) CarromTrailPicker { trails = false }
+    if (strikers) CarromStrikerPicker { strikers = false }
     CompositionLocalProvider(LocalPal provides look.pal, LocalGlow provides look.glow) {
     val pal = LocalPal.current
     Column(
@@ -859,6 +862,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("Boards") }, { menu = false; boards = true })
                     DropdownMenuItem({ Text("Trails") }, { menu = false; trails = true })
+                    DropdownMenuItem({ Text("Strikers") }, { menu = false; strikers = true })
                     DropdownMenuItem({ Text(if (Store.sound) "Sound off" else "Sound on") }, { menu = false; Store.changeSound(!Store.sound) })
                     if (online != null) DropdownMenuItem({ Text("Copy invite") }, { menu = false; invite() })
                     else DropdownMenuItem({ Text("New game") }, { menu = false; round++ })
