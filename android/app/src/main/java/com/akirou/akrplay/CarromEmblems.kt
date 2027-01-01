@@ -15,26 +15,16 @@ internal fun DrawScope.carromEmblem(k: Float, t: CarromTheme) {
     translate(center.x, center.y) {
         scale(k, k, pivot = Offset.Zero) {
             when (t.key) {
-                "neon" -> petals(t, 4, 140f, 58f)
-                "classic" -> petals(t, 6, 140f, 48f)
-                "midnight" -> sparkle(t)
-                "crimson" -> translate(0f, 15f) { drawPath(heart(1.15f, 105f), t.line, style = Stroke(19f, join = StrokeJoin.Round)) }
-                "mint" -> lotus(t)
-                "slate" -> compass(t, 155f)
-                "emerald" -> around(4) { drawPath(heart(1f, 0f), t.line, style = Stroke(18f, join = StrokeJoin.Round)) }
-                "ocean" -> swirl(t)
-                "sunset" -> blossom(t, false)
-                "walnut" -> {
+                "glass" -> petals(t, 6, 140f, 48f)
+                "wood" -> {
                     for (r in listOf(128f, 108f)) drawCircle(t.line, r, Offset.Zero, style = Stroke(4f))
                     compass(t, 140f)
                     around(4) { drawPath(poly(0f, -163f, 12f, -148f, 0f, -133f, -12f, -148f), t.line) }
                 }
-                "royal" -> {
-                    around(8) { drawPath(petal(30f, 155f, 58f), t.line, style = Stroke(9f)) }
-                    rotate(22.5f, Offset.Zero) { around(8) { drawPath(petal(15f, 92f, 34f), t.line, style = Stroke(8f)) } }
-                    around(5) { drawCircle(t.line, 13f, Offset(0f, -17f)) }
-                    drawCircle(t.woodLight, 6f, Offset.Zero)
-                }
+                "lagoon" -> swirl(t)
+                "slate" -> compass(t, 155f)
+                "graphite" -> sparkle(t)
+                "emerald" -> around(4) { drawPath(heart(1f, 0f), t.line, style = Stroke(18f, join = StrokeJoin.Round)) }
                 else -> blossom(t, true)
             }
         }
