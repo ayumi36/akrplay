@@ -266,6 +266,8 @@ private class Carrom {
             acc -= H
             substep()
         }
+        // Fed right after the move, so the trail never lags a frame behind the striker.
+        trail.feed(if (striker.on && striker.slide >= 1f) striker.shown() else null)
         CarromSfx.slide(if (moving && striker.on) hypot(striker.vx, striker.vy) / 2200f else 0f)
         frame++
     }
