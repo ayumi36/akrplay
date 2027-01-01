@@ -96,7 +96,10 @@ def striker():
     s.render.filepath = os.path.join(out, 'carrom_striker.webp'); bpy.ops.render.render(write_still=True)
 
 # Trail texture: tail on the left, the striker's centre on the right edge.
-def trail():
+# Ribbon strands: offset, wave height, wave speed, phase.
+SILK = ((-0.5, 0.25, 9, 0.0), (0.5, 0.25, 9, 3.14), (0.0, 0.42, 13, 1.2), (0.0, 0.42, 13, 4.3))
+
+def trail(name='carrom_trail', tones=('19C8FF', '2F55FF', '7A1FFF', 'C026F5'), pale='F4ECFF', strands=SILK, lick=0.0):
     s = scene(512, 128, 4.0, 48)
     nx, ny = 384, 128
     def smooth(a, b, x):
@@ -111,18 +114,19 @@ def trail():
             verts.append((u * 4 - 2, v * 0.5, 0))
             y = v * 65  # board units across
             half = 3 + 23 * t ** 0.9  # narrower than the striker, so the head hides under it
+            half *= 1 + lick * (math.sin(t * 31 + v * 3) + math.sin(t * 17 - v * 5)) * (1 - 0.6 * t)  # flame tongues
             d = abs(y) / half
             body = 1 - smooth(0.45, 1.1, d)
             # silky ribbons that weave across each other
             silk = sum(math.exp(-((y / half - c - a * math.sin(t * f + p)) / 0.075) ** 2)
-                       for c, a, f, p in ((-0.5, 0.25, 9, 0.0), (0.5, 0.25, 9, 3.14), (0.0, 0.42, 13, 1.2), (0.0, 0.42, 13, 4.3)))
+                       for c, a, f, p in strands)
             silk *= (1 - smooth(0.8, 1.05, d))
             core = math.exp(-(d / 0.28) ** 2) * smooth(0.3, 1.0, t)
             glow = math.exp(-(d / 0.95) ** 2) * (1 - 0.7 * smooth(0.8, 1.0, t))
-            col = mix(lin('19C8FF'), lin('2F55FF'), smooth(0.05, 0.4, t))
-            col = mix(col, lin('7A1FFF'), smooth(0.4, 0.75, t))
-            col = mix(col, lin('C026F5'), smooth(0.75, 1.0, t))
-            col = mix(col, lin('F4ECFF'), min(1, core * 0.9 + silk * 0.55))
+            col = mix(lin(tones[0]), lin(tones[1]), smooth(0.05, 0.4, t))
+            col = mix(col, lin(tones[2]), smooth(0.4, 0.75, t))
+            col = mix(col, lin(tones[3]), smooth(0.75, 1.0, t))
+            col = mix(col, lin(pale), min(1, core * 0.9 + silk * 0.55))
             a = body * 0.62 + silk * 0.55 + core * 0.6 + glow * 0.35
             a = min(1, a) * smooth(0.0, 0.5, t) * (1 - smooth(0.6, 0.85, abs(v)))
             cols.append((col[0], col[1], col[2], a))
@@ -133,7 +137,7 @@ def trail():
     me = bpy.data.meshes.new('t'); me.from_pydata(verts, [], faces)
     ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
     for i, c in enumerate(cols): ca.data[i].color = c
-    emit(s, me, 'carrom_trail.webp')
+    emit(s, me, name + '.webp')
 
 # Shows the mesh's vertex colours as flat light on a clear background.
 def emit(s, me, name):
@@ -173,4 +177,57 @@ def spark():
     for i, a in enumerate(alphas): ca.data[i].color = (1, 1, 1, a)
     emit(s, me, 'carrom_spark.webp')
 
-striker(); trail(); spark()
+# White particle shapes, the app tints them.
+def bit(name, alpha):
+    s = scene(128, 128, 2.0, 48)
+    n = 128
+    verts, alphas, faces = [], [], []
+    for i in range(n + 1):
+        x = i / n * 2 - 1
+        for j in range(n + 1):
+            y = j / n * 2 - 1
+            verts.append((x, y, 0)); alphas.append(min(1, max(0, alpha(x, y))))
+    for i in range(n):
+        for j in range(n):
+            k = i * (n + 1) + j
+            faces.append((k, k + n + 1, k + n + 2, k + 1))
+    me = bpy.data.meshes.new('s'); me.from_pydata(verts, [], faces)
+    ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
+    for i, a in enumerate(alphas): ca.data[i].color = (1, 1, 1, a)
+    emit(s, me, name + '.webp')
+
+def soft(edge, width=0.05):  # 1 inside, 0 outside, edge is the signed distance
+    return min(max(0.5 - edge / width, 0), 1)
+
+def heart(x, y):
+    a, b = x * 1.45, y * 1.45 + 0.1
+    f = (a * a + b * b - 1) ** 3 - a * a * b ** 3
+    return soft(f, 0.12) + 0.3 * math.exp(-(math.hypot(x, y) / 0.6) ** 4)
+
+def petal(x, y):
+    t = (y + 0.9) / 1.8
+    if t <= 0 or t >= 1: return 0
+    half = 0.55 * math.sin(math.pi * t ** 0.8) ** 0.8
+    if t > 0.82: half = half if abs(x) > (t - 0.82) * 0.9 else 0  # the notch at the tip
+    return soft(abs(x) - half) * (0.7 + 0.3 * min(1, abs(x) / (half + 0.001) + t * 0.4))
+
+def bubble(x, y):
+    r = math.hypot(x, y)
+    rim = math.exp(-((r - 0.74) / 0.08) ** 2)
+    shine = math.exp(-(((x + 0.32) / 0.16) ** 2 + ((y - 0.34) / 0.11) ** 2))
+    return rim + shine + soft(r - 0.74) * 0.18
+
+# Key, tail to head colours, ribbon centre colour, strands, flame flicker.
+STYLES = (
+    ('sakura', ('FFD3E8', 'FF9CCB', 'FF6FB0', 'F0468F'), 'FFF5FA', ((0.0, 0.55, 8, 0.0), (0.0, 0.55, 8, 3.14), (0.0, 0.2, 14, 1.6)), 0.0),
+    ('phoenix', ('B3001B', 'F0300C', 'FF7A00', 'FFB200'), 'FFF3B0', ((-0.35, 0.3, 19, 0.0), (0.35, 0.3, 23, 2.0), (0.0, 0.3, 27, 4.0)), 0.2),
+    ('love', ('FF7AB0', 'F52D7A', 'E0115F', 'C4004F'), 'FFE3EE', ((0.0, 0.7, 11, 0.0), (0.0, 0.7, 11, 3.14)), 0.0),
+    ('ocean', ('7DF9E0', '12C8C8', '0A86D8', '1F4FD8'), 'E8FFFF', ((-0.45, 0.2, 15, 0.0), (0.0, 0.2, 15, 0.9), (0.45, 0.2, 15, 1.8)), 0.0),
+)
+
+def styles():
+    for key, tones, pale, strands, lick in STYLES:
+        trail('carrom_trail_' + key, tones, pale, strands, lick)
+    bit('carrom_bit_heart', heart); bit('carrom_bit_petal', petal); bit('carrom_bit_bubble', bubble)
+
+striker(); trail(); spark(); styles()
