@@ -224,9 +224,9 @@ private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
 }
 
 // kind: 0 white, 1 black, 2 queen
-internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f) {
+internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f, alpha: Float = 1f) {
     // Seen straight from above: no side wall or drop shadow, the height map does the depth.
-    drawImage(COIN_ART[kind], dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), filterQuality = FilterQuality.High)
+    drawImage(COIN_ART[kind], dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), alpha = alpha, filterQuality = FilterQuality.High)
 }
 
 // Height-map light over the striker's face.
