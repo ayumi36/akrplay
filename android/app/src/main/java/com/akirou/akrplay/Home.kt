@@ -235,6 +235,7 @@ fun OpponentChip(ai: String, on: Boolean, modifier: Modifier = Modifier, onClick
 
 @Composable
 fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -> Unit, onOpen: (String) -> Unit, onCreate: () -> Unit) {
+    var shown by remember { mutableStateOf(GAMES_STEP) }
     val pal = LocalPal.current
     var createError by remember { mutableStateOf<String?>(null) }
     val error = createError ?: feedError
@@ -260,7 +261,7 @@ fun ChessGamesScreen(games: List<GameSummary>?, feedError: String?, onBack: () -
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(bottom = 124.dp),
                     ) {
-                        items(list, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
+                        pagedGames(list, shown, { shown += GAMES_STEP }, onOpen)
                     }
                 }
                 if (list == null && error != null) Text(error, color = pal.dim, modifier = Modifier.align(Alignment.Center))
