@@ -269,11 +269,28 @@ class CarromTrail {
     }
 }
 
+// A still picture of one trail behind the chosen striker, used by the dialog and the appearance page.
+@Composable
+internal fun CarromTrailSwatch(style: CarromTrailStyle, modifier: Modifier, radius: Float = 0.28f) {
+    val board = CarromThemes.get(Store.carromBoard)
+    val striker = carromImage(CarromStrikers.art(Store.carromStrikerKey))
+    val art = carromImage(style.art)
+    val bit = carromImage(style.bitArt)
+    Canvas(modifier.background(board.woodLight)) {
+        val r = size.height * radius
+        val head = Offset(size.width - r * 1.6f, size.height / 2)
+        if (art != null) drawImage(art, dstOffset = IntOffset(0, (head.y - r * 1.9f).toInt()), dstSize = IntSize(head.x.toInt(), (r * 3.8f).toInt()))
+        if (bit != null) for (i in 0..6) {
+            val at = Offset(head.x * (0.25f + i * 0.1f), head.y + r * if (i % 2 == 0) -0.9f else 0.9f)
+            carromBit(style, bit, at, r * 0.28f, i % 4, 0.4f, 1f, if (style.bit == CarromBit.PETAL) i * 50f else 0f)
+        }
+        carromStriker(head, r, striker, 0f)
+    }
+}
+
 @Composable
 fun CarromTrailPicker(onDismiss: () -> Unit) {
     val pal = LocalPal.current
-    val board = CarromThemes.get(Store.carromBoard)
-    val striker = carromImage(CarromStrikers.art(Store.carromStrikerKey))
     AppDialog(
         onDismissRequest = onDismiss,
         containerColor = pal.bg,
@@ -282,24 +299,13 @@ fun CarromTrailPicker(onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CarromTrails.all.forEach { style ->
                     val on = Store.carromTrail == style.key
-                    val art = carromImage(style.art)
-                    val bit = carromImage(style.bitArt)
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(2.dp, if (on) pal.fg else Color.Transparent, RoundedCornerShape(12.dp))
                             .clickable { Store.changeCarromTrail(style.key) }.padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(style.name, Modifier.width(68.dp), color = pal.fg, fontSize = 13.sp, maxLines = 1)
-                        Canvas(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(8.dp)).background(board.woodLight)) {
-                            val r = size.height * 0.28f
-                            val head = Offset(size.width - r * 1.6f, size.height / 2)
-                            if (art != null) drawImage(art, dstOffset = IntOffset(0, (head.y - r * 1.9f).toInt()), dstSize = IntSize(head.x.toInt(), (r * 3.8f).toInt()))
-                            if (bit != null) for (i in 0..6) {
-                                val at = Offset(head.x * (0.25f + i * 0.1f), head.y + r * if (i % 2 == 0) -0.9f else 0.9f)
-                                carromBit(style, bit, at, r * 0.28f, i % 4, 0.4f, 1f, if (style.bit == CarromBit.PETAL) i * 50f else 0f)
-                            }
-                            carromStriker(head, r, striker, 0f)
-                        }
+                        CarromTrailSwatch(style, Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(8.dp)))
                     }
                 }
             }
