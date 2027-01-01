@@ -364,9 +364,12 @@ private class Carrom {
         enter(c, Offset(c.x, if (turn == 0) 1000f - COIN else COIN))
     }
 
-    // A new player's striker comes out from the centre, the same player's glides back from where it stopped.
-    private fun resetStriker(fromCentre: Boolean) {
-        val from = if (fromCentre) Offset(500f, 500f) else strikerRest()
+    // A new player's striker comes in from their own edge to the middle of the baseline.
+    private fun entry() = Offset(500f, if (turn == 0) 1000f - STRIKER else STRIKER)
+
+    // The same player's striker glides back from where it stopped.
+    private fun resetStriker(newTurn: Boolean) {
+        val from = if (newTurn) entry() else strikerRest()
         striker.on = true
         place(500f) // nearest free spot to the centre
         enterStriker(from)
@@ -394,7 +397,7 @@ private class Carrom {
             val from = strikerRest()
             load(it, true)
             if (foul) alert("Foul! Striker pocketed")
-            enterStriker(if (turn != p) Offset(500f, 500f) else from)
+            enterStriker(if (turn != p) entry() else from)
             if (covered && queenBy == null) queenBy = p
             shots++
             return
