@@ -17,7 +17,7 @@ import kotlin.math.hypot
 import kotlin.random.Random
 
 private const val TAIL = 0.4f // seconds the V streak lasts
-private const val SPARK = 1.1f // seconds a fleck lasts
+private const val SPARK = 1.4f // seconds a fleck lasts
 private const val HALF = 34f // half width at the striker, its radius
 private const val PUFF = 0.8f // seconds a cloud puff lasts
 
@@ -166,19 +166,26 @@ class CarromTrail {
             val left = (1f - f.age / SPARK).coerceIn(0f, 1f)
             val at = Offset(f.x, f.y) * k
             // Each sparkle flashes at its own moment.
-            val wave = 0.5f + 0.5f * sin(f.age * 16f + f.phase)
-            val twinkle = wave * wave // short bright flashes
+            // Every star has its own speed, so they never blink together.
+            val wave = 0.5f + 0.5f * sin(f.age * (14f + f.phase * 2.5f) + f.phase)
+            val twinkle = wave * wave * wave * wave // sharp bright flashes
             if (spark == null) {
                 drawCircle(TONES[f.tone].copy(alpha = left * twinkle), f.size * k, at)
                 continue
             }
-            val side = (f.size * (2.5f + 6f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
+            val side = (f.size * (2.5f + 8f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
             if (side < 1) continue
+            // A soft coloured glow that swells with each flash.
+            val halo = f.size * (1.8f + 2.6f * twinkle) * k
+            val tone = TONES[f.tone]
+            drawCircle(Brush.radialGradient(listOf(tone.copy(alpha = left * (0.3f + 0.6f * twinkle)), tone.copy(alpha = 0f)), at, halo), halo, at)
             val corner = IntOffset((at.x - side / 2f).toInt(), (at.y - side / 2f).toInt())
-            drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.35f + 0.65f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]))
+            drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.25f + 0.75f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]))
             // A smaller white star inside the tinted one makes it glint.
             val inner = side * 11 / 20
-            if (inner > 0) drawImage(spark, dstOffset = IntOffset((at.x - inner / 2f).toInt(), (at.y - inner / 2f).toInt()), dstSize = IntSize(inner, inner), alpha = left * (0.35f + 0.65f * twinkle))
+            if (inner > 0) drawImage(spark, dstOffset = IntOffset((at.x - inner / 2f).toInt(), (at.y - inner / 2f).toInt()), dstSize = IntSize(inner, inner), alpha = left * (0.2f + 0.8f * twinkle))
+            // White-hot centre at the peak of the flash.
+            drawCircle(Color.White.copy(alpha = left * twinkle), f.size * 0.4f * k, at)
         }
     }
 }
