@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.hypot
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -123,10 +124,12 @@ class CarromTrail {
             fun j() = (Random.nextFloat() - 0.5f) * 36f
             puffs += Puff(at.x + (from.x - at.x) * back + j(), at.y + (from.y - at.y) * back + j(), 24f + Random.nextFloat() * 24f, Random.nextInt(4))
         }
-        while (travelled > 12f) {
-            travelled -= 12f
+        while (travelled > 9f) {
+            travelled -= 9f
             fun r(s: Float) = (Random.nextFloat() - 0.5f) * s
-            flecks += Fleck(at.x + r(76f), at.y + r(76f), r(60f), r(60f), 3f + Random.nextFloat() * 6f, Random.nextInt(4))
+            // Mostly small flecks, now and then a big one.
+            val big = Random.nextFloat()
+            flecks += Fleck(at.x + r(76f), at.y + r(76f), r(60f), r(60f), 3f + big * big * big * 9f, Random.nextInt(4))
         }
     }
 
@@ -231,6 +234,15 @@ class CarromTrail {
             val left = (1f - f.age / SPARK).coerceIn(0f, 1f) * clear(f.x, f.y)
             if (left <= 0f) continue
             val at = Offset(f.x, f.y) * k
+            // Fine glitter drifting outwards around each fleck.
+            for (n in 0..2) {
+                val a = f.phase + n * 2.1f + f.age * (1.5f + n)
+                val reach = f.size * (1.6f + n * 0.9f + f.age * 3f) * k
+                val dot = at + Offset(cos(a), sin(a)) * reach
+                val twinkle = 0.5f + 0.5f * sin(f.age * 20f + f.phase * 3f + n * 2f)
+                drawCircle(style.tones[(f.tone + n) % 4].copy(alpha = left * (0.35f + 0.65f * twinkle)), (1.2f + 1.4f * twinkle) * k, dot)
+                drawCircle(Color.White.copy(alpha = left * twinkle), 0.9f * k, dot)
+            }
             // Every fleck has its own speed, so they never blink together.
             val wave = 0.5f + 0.5f * sin(f.age * (14f + f.phase * 2.5f) + f.phase)
             val flash = wave * wave * wave * wave
