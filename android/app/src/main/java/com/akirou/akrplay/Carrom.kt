@@ -396,7 +396,8 @@ private class Carrom {
             val from = strikerRest()
             load(it, true)
             if (foul) alert("Foul! Striker pocketed")
-            enterStriker(if (turn != p) Offset(500f, 500f) else from) && queenBy == null) queenBy = p
+            enterStriker(if (turn != p) Offset(500f, 500f) else from)
+            if (covered && queenBy == null) queenBy = p
             shots++
             return
         }
