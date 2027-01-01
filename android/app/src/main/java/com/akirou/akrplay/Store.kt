@@ -30,7 +30,7 @@ object Store {
         private set
     var pieceSet by mutableStateOf(PieceSets.CLASSIC)
         private set
-    var carromBoard by mutableStateOf("classic")
+    var carromBoard by mutableStateOf("glass")
         private set
     var carromTrail by mutableStateOf("galaxy")
         private set
@@ -52,7 +52,7 @@ object Store {
         sound = sp.getBoolean("sound", true)
         boardKey = sp.getString("board", "glass") ?: "glass"
         pieceSet = sp.getString("pieces", PieceSets.CLASSIC) ?: PieceSets.CLASSIC
-        carromBoard = sp.getString("carrom_board", "classic") ?: "classic"
+        carromBoard = sp.getString("carrom_board", "glass") ?: "glass"
         carromTrail = sp.getString("carrom_trail", "galaxy") ?: "galaxy"
         carromStrikerKey = sp.getString("carrom_striker", "heart") ?: "heart"
         dpVersion = if (dpFile.exists()) 1 else 0
