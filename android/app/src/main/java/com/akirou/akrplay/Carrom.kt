@@ -243,6 +243,9 @@ private class Carrom {
     // Pocketed coins that have reached the count.
     fun pocketed(kind: Int) = coins.count { !it.on && it.kind == kind } - flying(kind)
 
+    // Where the Queen is when the player to move has to take her: one coin left and she is still uncovered.
+    fun queenDue(): Offset? = if (!moving && winner == null && !covered && coins[0].on && left(turn) == 1) coins[0].shown() else null
+
     // For [side]'s count: 0 no Queen, 1 waiting for a cover, 2 covered.
     fun queenState(side: Int): Int {
         val waiting = pending == side || (moving && turn == side && !coins[0].on && !covered)
@@ -562,7 +565,7 @@ private suspend fun Carrom.showShot(x: Float, v: Offset) {
 @Composable
 private fun CarromPlayer(
     name: String, color: Int, pocketed: Int, queen: Int, active: Boolean, time: () -> Float, mirror: Boolean, rim: Color,
-    pulse: () -> Float, onSpot: (Offset) -> Unit,
+    onSpot: (Offset) -> Unit,
     avatar: @Composable () -> Unit,
 ) {
     val pal = LocalPal.current
@@ -587,15 +590,8 @@ private fun CarromPlayer(
             // Pocketed pieces fly to this spot.
             val spot = Modifier.onGloballyPositioned { onSpot(it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)) }
             Canvas(Modifier.size(20.dp).then(spot)) { carromCoin(center, size.width * 0.47f, color) }
-            if (queen > 0) Box(Modifier.size(20.dp)) {
-                // Washed out with a pulsing gold ring until she is covered.
-                Canvas(Modifier.fillMaxSize().alpha(if (queen == 1) 0.45f else 1f)) { carromCoin(center, size.width * 0.47f, 2) }
-                if (queen == 1) Canvas(Modifier.fillMaxSize()) {
-                    val beat = sin(pulse() * Math.PI.toFloat())
-                    drawCircle(Color(0xFFFFC928).copy(alpha = 0.25f + 0.25f * beat), size.width * (0.55f + 0.08f * beat), style = Stroke(3.dp.toPx()))
-                    drawCircle(Color(0xFFFFD75A), size.width * 0.49f, style = Stroke(1.5.dp.toPx()))
-                }
-            }
+            // Washed out until she is covered.
+            if (queen > 0) Canvas(Modifier.size(20.dp).alpha(if (queen == 1) 0.45f else 1f)) { carromCoin(center, size.width * 0.47f, 2) }
             if (mirror) count()
         }
     }
@@ -830,13 +826,13 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
         val spots = remember { arrayOfNulls<Offset>(2) }
         var boardAt by remember { mutableStateOf(Offset.Zero) }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-            CarromPlayer(meName, mine, if (f >= 0) g.pocketed(mine) else 0, if (f >= 0) g.queenState(mine) else 0, g.turn == mine && g.winner == null, { time }, false, t.corner, { pulse.value }, { spots[mine] = it }) {
+            CarromPlayer(meName, mine, if (f >= 0) g.pocketed(mine) else 0, if (f >= 0) g.queenState(mine) else 0, g.turn == mine && g.winner == null, { time }, false, t.corner, { spots[mine] = it }) {
                 HumanAvatar(meName, 66.dp)
             }
             // The far side has a person only in a two player game, not against the bot or an AI.
             if (online == null && !bot) CarromSlider(g, 1, g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp))
             else Spacer(Modifier.weight(1f))
-            CarromPlayer(oppName, 1 - mine, if (f >= 0) g.pocketed(1 - mine) else 0, if (f >= 0) g.queenState(1 - mine) else 0, g.turn != mine && g.winner == null, { time }, true, t.corner, { pulse.value }, { spots[1 - mine] = it }) {
+            CarromPlayer(oppName, 1 - mine, if (f >= 0) g.pocketed(1 - mine) else 0, if (f >= 0) g.queenState(1 - mine) else 0, g.turn != mine && g.winner == null, { time }, true, t.corner, { spots[1 - mine] = it }) {
                 if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
             }
         }
@@ -863,6 +859,11 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 if (g.frame >= 0) {
                     carromBoard(k, t)
                     g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind, c.angle) } }
+                    if (!botTurn) g.queenDue()?.let {
+                        val beat = sin(pulse.value * Math.PI.toFloat())
+                        drawCircle(Color(0xFFFFC928).copy(alpha = 0.25f + 0.3f * beat), (COIN + 6f + 5f * beat) * k, it * k, style = Stroke(7 * k))
+                        drawCircle(Color(0xFFFFD75A), (COIN + 2f) * k, it * k, style = Stroke(3 * k))
+                    }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
                     g.drops.forEach {
@@ -873,8 +874,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         var o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
                         if (home != null) o = lerp(o, home - boardAt, fly * fly * (3f - 2f * fly))
                         val r = it.disc.r * k
-                        if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle)
-                        if (fly == 0f) drawCircle(Color(0x40000000), r, o)
+                        if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle, 1f - 0.65f * fly)(Color(0x40000000), r, o)
                     }
                     carromAim(g, k) { pulse.value }
                 }
