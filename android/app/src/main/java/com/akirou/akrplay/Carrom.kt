@@ -137,6 +137,9 @@ private class Carrom {
     var me by mutableStateOf(0) // the person's colour in an AI game
     var seen by mutableStateOf(-1) // server moves already shown
     private var target: String? = null // server board to snap to after a replay
+    var ahead = false // my online shot is on screen but the server has not confirmed it
+        private set
+    private var lastFen: String? = null // last board the server sent
 
     private fun alert(text: String) { alertText = text; alerts++ }
 
@@ -205,22 +208,56 @@ private class Carrom {
         val n = v.moves.size
         if (n > seen) {
             val p = v.lastUci?.split(" ")?.mapNotNull { it.toFloatOrNull() }
-            if (seen >= 0 && n == seen + 1 && p?.size == 3) {
-                place(p[0])
-                striker.x = p[0] // replay the server's exact spot
-                val a = Math.toRadians(p[1].toDouble())
+            if (ahead && n == seen + 1) {
+                // My shot is already playing (or done): just take the server's board.
+                ahead = false
+                if (moving) target = v.fen else load(v.fen, true)
+                if (!v.over) winner = null
+            } else if (seen >= 0 && n == seen + 1 && p?.size == 3) {
                 target = v.fen
-                start(Offset(p[2] * 34 * cos(a).toFloat(), -p[2] * 34 * sin(a).toFloat()))
-            } else load(v.fen)
+                play(p)
+            } else {
+                ahead = false
+                target = null
+                load(v.fen)
+            }
+            lastFen = v.fen
             seen = n
         }
         if (v.over) winner = if (v.result == "1-0") 0 else 1
     }
 
+    // Plays "x angle power", rounded the same way the server gets it.
+    private fun play(p: List<Float>) {
+        place(p[0])
+        striker.x = p[0] // the server's exact spot
+        val a = Math.toRadians(p[1].toDouble())
+        start(Offset(p[2] * 34 * cos(a).toFloat(), -p[2] * 34 * sin(a).toFloat()))
+    }
+
+    // Starts my online shot without waiting for the server.
+    fun predict(shot: String) {
+        val p = shot.split(" ").mapNotNull { it.toFloatOrNull() }
+        if (moving || p.size != 3) return
+        play(p)
+        ahead = true
+    }
+
+    // The server didn't take the shot: go back to its last board.
+    fun rollback() {
+        if (!ahead) return
+        ahead = false
+        target = null
+        winner = null
+        drops.clear()
+        CarromSfx.slide(0f)
+        lastFen?.let { load(it) }
+    }
+
     // The shot the other side just played, if the server sent exactly one new move.
     fun nextShot(v: GameView): Pair<Float, Offset>? {
         val p = v.lastUci?.split(" ")?.mapNotNull { it.toFloatOrNull() }
-        if (seen < 0 || v.moves.size != seen + 1 || p?.size != 3 || turn == me) return null
+        if (ahead || seen < 0 || v.moves.size != seen + 1 || p?.size != 3 || turn == me) return null
         val a = Math.toRadians(p[1].toDouble())
         return p[0] to Offset(p[2] * 34 * cos(a).toFloat(), -p[2] * 34 * sin(a).toFloat())
     }
@@ -488,7 +525,7 @@ private class Carrom {
         val cov = covered
         val pend = pending
         return withContext(Dispatchers.Default) {
-            val until = System.currentTimeMillis() + 2000
+            val until = System.currentTimeMillis() + 800
             var best = -1e9f
             var pick = open.firstOrNull() ?: (500f to Offset(0f, if (side == 0) -2400f else 2400f))
             for (shot in open) {
@@ -735,10 +772,20 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     fun send(v: Offset) {
         val id = online ?: return
         if (v.getDistance() < 170f) return
+        if (g.moving || g.seen < 0) return
+        if (g.ahead) { g.note = "Saving the last shot, wait"; return }
         if (g.blocked()) { g.note = "Striker is touching a coin, move it"; return }
         val deg = Math.toDegrees(kotlin.math.atan2(-v.y, v.x).toDouble())
         val shot = String.format(java.util.Locale.US, "%.0f %.1f %.1f", g.striker.x, deg, v.getDistance() / 34f)
-        server { g.apply(Api.move(id, shot)) }
+        g.predict(shot)
+        server {
+            try {
+                g.apply(Api.move(id, shot))
+            } catch (e: Exception) {
+                g.rollback()
+                throw e
+            }
+        }
     }
 
     // The AI joins with this message: it needs the game id and its own token.
