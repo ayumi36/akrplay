@@ -94,9 +94,7 @@ def striker(key, rim, ring, face, emblem, edge_c, big, small, shape, gems):
     def gem(x, y, r, m, z=0.15):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(x, y, z))
         add(bpy.context.object, m)
-    for i in range(gems):
-        a = i * 2 * math.pi / gems
-        gem(0.845 * math.cos(a), 0.845 * math.sin(a), 0.052 if i % 2 == 0 else 0.03, jewel if i % 2 == 0 else bead)
+    torus(0.845, 0.014, 0.142, gold)  # one clean line round the outer band
     if key == '_galaxy':  # a sprinkle of stars on the night face
         for i in range(60):
             a, r = i * 2.39996, 0.18 + 0.45 * ((i * 0.618) % 1)
