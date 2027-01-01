@@ -802,7 +802,9 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             CarromPlayer(meName, mine, if (f >= 0) g.left(mine) else 0, g.queenBy == mine, g.turn == mine && g.winner == null, { time }, false, t.corner) {
                 HumanAvatar(meName, 66.dp)
             }
-            CarromSlider(g, 1, !botTurn && g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp))
+            // The far side has a person only in a two player game, not against the bot or an AI.
+            if (online == null && !bot) CarromSlider(g, 1, g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp))
+            else Spacer(Modifier.weight(1f))
             CarromPlayer(oppName, 1 - mine, if (f >= 0) g.left(1 - mine) else 0, g.queenBy == 1 - mine, g.turn != mine && g.winner == null, { time }, true, t.corner) {
                 if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
             }
