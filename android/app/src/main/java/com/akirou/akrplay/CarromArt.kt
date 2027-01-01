@@ -101,7 +101,8 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
             drawCircle(t.line, 32 * k, Offset(x * k, 843 * k), style = Stroke(7 * k))
         }
     }
-    drawCircle(t.line, 172 * k, center, style = Stroke(3 * k))
+    drawCircle(t.line, 172 * k, center, style = Stroke(6 * k))
+    carromEmblem(k, t)
 }
 
 private fun DrawScope.starPath(n: Int, outer: Float, inner: Float, turn: Float = 0f) = Path().apply {
