@@ -113,10 +113,10 @@ def trail(name='carrom_trail', tones=('19C8FF', '2F55FF', '7A1FFF', 'C026F5'), p
             v = j / ny * 2 - 1
             verts.append((u * 4 - 2, v * 0.5, 0))
             y = v * 65  # board units across
-            half = 3 + 23 * t ** 0.9  # narrower than the striker, so the head hides under it
-            half *= 1 + lick * (math.sin(t * 31 + v * 3) + math.sin(t * 17 - v * 5)) * (1 - 0.6 * t)  # flame tongues
+            half = 3 + 30 * min(t / 0.85, 1) ** 0.9  # 33 where it meets the striker, whose radius is 34
+            half *= 1 + lick * (math.sin(t * 31 + v * 3) + math.sin(t * 17 - v * 5)) * (1 - smooth(0.6, 0.85, t))  # flame tongues
             d = abs(y) / half
-            body = 1 - smooth(0.45, 1.1, d)
+            body = 1 - smooth(0.82, 1.04, d)
             # silky ribbons that weave across each other
             silk = sum(math.exp(-((y / half - c - a * math.sin(t * f + p)) / 0.075) ** 2)
                        for c, a, f, p in strands)
