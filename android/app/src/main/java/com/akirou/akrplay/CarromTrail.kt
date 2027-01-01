@@ -1,19 +1,36 @@
 package com.akirou.akrplay
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import kotlin.math.sin
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.random.Random
 
 private const val TAIL = 0.4f // seconds the V streak lasts
@@ -21,14 +38,60 @@ private const val SPARK = 1.4f // seconds a fleck lasts
 private const val HALF = 34f // half width at the striker, its radius
 private const val PUFF = 0.8f // seconds a cloud puff lasts
 
+// How a fleck moves: stars glint, petals tumble, hearts sway, bubbles just float.
+enum class CarromBit { STAR, PETAL, HEART, BUBBLE }
+
+// art and bitArt are drawable names rendered by art/carrom_render.py. Each style has four tones.
+class CarromTrailStyle(val key: String, val name: String, val art: String, val bitArt: String, val bit: CarromBit, val tones: List<Color>)
+
+object CarromTrails {
+    private fun style(key: String, name: String, art: String, bitArt: String, bit: CarromBit, vararg tones: Long) =
+        CarromTrailStyle(key, name, art, bitArt, bit, tones.map { Color(it) })
+
+    val all = listOf(
+        style("galaxy", "Galaxy", "carrom_trail", "carrom_spark", CarromBit.STAR, 0xFF9B4DFF, 0xFF3D5CFF, 0xFF19C8FF, 0xFFE879FF),
+        style("sakura", "Sakura", "carrom_trail_sakura", "carrom_bit_petal", CarromBit.PETAL, 0xFFFF6FB0, 0xFFFF9CCB, 0xFFFFD3E8, 0xFFF0468F),
+        style("phoenix", "Phoenix", "carrom_trail_phoenix", "carrom_spark", CarromBit.STAR, 0xFFFFB200, 0xFFFF7A00, 0xFFF0300C, 0xFFFFE066),
+        style("love", "Love", "carrom_trail_love", "carrom_bit_heart", CarromBit.HEART, 0xFFE0115F, 0xFFF52D7A, 0xFFFF7AB0, 0xFFC4004F),
+        style("ocean", "Ocean", "carrom_trail_ocean", "carrom_bit_bubble", CarromBit.BUBBLE, 0xFF0A86D8, 0xFF12C8C8, 0xFFE8FFFF, 0xFF1F4FD8),
+    )
+
+    fun get(key: String) = all.firstOrNull { it.key == key } ?: all[0]
+}
+
+@Composable
+internal fun carromImage(name: String): ImageBitmap? {
+    val ctx = LocalContext.current
+    val id = remember(name) { ctx.resources.getIdentifier(name, "drawable", ctx.packageName) }
+    return if (id != 0) ImageBitmap.imageResource(id) else null
+}
+
+// One fleck: [flash] runs 0..1 with its blink, [left] is how much of its life remains.
+private fun DrawScope.carromBit(style: CarromTrailStyle, image: ImageBitmap, at: Offset, size: Float, tone: Int, flash: Float, left: Float, turn: Float) {
+    val color = style.tones[tone]
+    val star = style.bit == CarromBit.STAR
+    val side = (size * if (star) 2.5f + 8f * flash else 4.5f + 2f * flash).toInt()
+    if (side < 1) return
+    // A soft coloured glow that swells with each flash.
+    val halo = size * (1.8f + 2.6f * flash)
+    val strength = if (star) 1f else 0.5f
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = left * strength * (0.3f + 0.6f * flash)), color.copy(alpha = 0f)), at, halo), halo, at)
+    val corner = IntOffset((at.x - side / 2f).toInt(), (at.y - side / 2f).toInt())
+    val alpha = left * if (star) 0.25f + 0.75f * flash else 0.65f + 0.35f * flash
+    rotate(turn, at) {
+        drawImage(image, dstOffset = corner, dstSize = IntSize(side, side), alpha = alpha, colorFilter = ColorFilter.tint(color))
+    }
+    if (!star) return
+    // A smaller white star inside the tinted one makes it glint, white-hot at the peak.
+    val inner = side * 11 / 20
+    if (inner > 0) drawImage(image, dstOffset = IntOffset((at.x - inner / 2f).toInt(), (at.y - inner / 2f).toInt()), dstSize = IntSize(inner, inner), alpha = left * (0.2f + 0.8f * flash))
+    drawCircle(Color.White.copy(alpha = left * flash), size * 0.4f, at)
+}
+
 private class Point(val x: Float, val y: Float) { var age = 0f }
 private class Fleck(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val tone: Int) { var age = 0f; val phase = Random.nextFloat() * 6.28f }
 
 private class Puff(val x: Float, val y: Float, val size: Float, val tone: Int) { var age = 0f }
-
-private val VIOLET = Color(0xFF9B4DFF)
-private val BLUE = Color(0xFF3D5CFF)
-private val TONES = listOf(VIOLET, BLUE, Color(0xFF19C8FF), Color(0xFFE879FF))
 
 // The striker's V-shaped trail, in board units.
 class CarromTrail {
@@ -58,12 +121,12 @@ class CarromTrail {
             // Spaced back along this step, so a fast shot doesn't stack them in one spot.
             val back = (gap / d).coerceAtMost(1f)
             fun j() = (Random.nextFloat() - 0.5f) * 36f
-            puffs += Puff(at.x + (from.x - at.x) * back + j(), at.y + (from.y - at.y) * back + j(), 24f + Random.nextFloat() * 24f, Random.nextInt(TONES.size))
+            puffs += Puff(at.x + (from.x - at.x) * back + j(), at.y + (from.y - at.y) * back + j(), 24f + Random.nextFloat() * 24f, Random.nextInt(4))
         }
         while (travelled > 12f) {
             travelled -= 12f
             fun r(s: Float) = (Random.nextFloat() - 0.5f) * s
-            flecks += Fleck(at.x + r(76f), at.y + r(76f), r(60f), r(60f), 3f + Random.nextFloat() * 6f, Random.nextInt(TONES.size))
+            flecks += Fleck(at.x + r(76f), at.y + r(76f), r(60f), r(60f), 3f + Random.nextFloat() * 6f, Random.nextInt(4))
         }
     }
 
@@ -140,7 +203,7 @@ class CarromTrail {
         drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(art.asAndroidBitmap(), cols, 1, verts, 0, null, 0, paint) }
     }
 
-    fun DrawScope.draw(k: Float, art: ImageBitmap?, spark: ImageBitmap?) {
+    fun DrawScope.draw(k: Float, style: CarromTrailStyle, art: ImageBitmap?, bit: ImageBitmap?) {
         // Nothing glows around the striker itself, clouds and stars only show back along the tail.
         val head = last
         fun clear(x: Float, y: Float) = if (head == null) 1f else ((hypot(x - head.x, y - head.y) - 50f) / 40f).coerceIn(0f, 1f)
@@ -151,7 +214,7 @@ class CarromTrail {
             val radius = p.size * (0.7f + 0.8f * t) * k
             val show = (1f - t) * clear(p.x, p.y)
             if (radius <= 0f || show <= 0f) continue
-            val c = TONES[p.tone]
+            val c = style.tones[p.tone]
             drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.55f * show), c.copy(alpha = 0.3f * show), c.copy(alpha = 0f)), at, radius), radius, at)
         }
         if (points.size > 1) {
@@ -160,8 +223,7 @@ class CarromTrail {
             if (art != null) {
                 textured(k, art, fresh)
             } else {
-                ribbon(k, HALF * 1.2f, BLUE.copy(alpha = 0.28f * fresh))
-                ribbon(k, HALF * 0.9f, VIOLET.copy(alpha = 0.6f * fresh))
+                ribbon(k, HALF * 0.9f, style.tones[0].copy(alpha = 0.6f * fresh))
                 ribbon(k, HALF * 0.35f, Color.White.copy(alpha = 0.75f * fresh))
             }
         }
@@ -169,27 +231,59 @@ class CarromTrail {
             val left = (1f - f.age / SPARK).coerceIn(0f, 1f) * clear(f.x, f.y)
             if (left <= 0f) continue
             val at = Offset(f.x, f.y) * k
-            // Each sparkle flashes at its own moment.
-            // Every star has its own speed, so they never blink together.
+            // Every fleck has its own speed, so they never blink together.
             val wave = 0.5f + 0.5f * sin(f.age * (14f + f.phase * 2.5f) + f.phase)
-            val twinkle = wave * wave * wave * wave // sharp bright flashes
-            if (spark == null) {
-                drawCircle(TONES[f.tone].copy(alpha = left * twinkle), f.size * k, at)
+            val flash = wave * wave * wave * wave
+            if (bit == null) {
+                drawCircle(style.tones[f.tone].copy(alpha = left * flash), f.size * k, at)
                 continue
             }
-            val side = (f.size * (2.5f + 8f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
-            if (side < 1) continue
-            // A soft coloured glow that swells with each flash.
-            val halo = f.size * (1.8f + 2.6f * twinkle) * k
-            val tone = TONES[f.tone]
-            drawCircle(Brush.radialGradient(listOf(tone.copy(alpha = left * (0.3f + 0.6f * twinkle)), tone.copy(alpha = 0f)), at, halo), halo, at)
-            val corner = IntOffset((at.x - side / 2f).toInt(), (at.y - side / 2f).toInt())
-            drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.25f + 0.75f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]))
-            // A smaller white star inside the tinted one makes it glint.
-            val inner = side * 11 / 20
-            if (inner > 0) drawImage(spark, dstOffset = IntOffset((at.x - inner / 2f).toInt(), (at.y - inner / 2f).toInt()), dstSize = IntSize(inner, inner), alpha = left * (0.2f + 0.8f * twinkle))
-            // White-hot centre at the peak of the flash.
-            drawCircle(Color.White.copy(alpha = left * twinkle), f.size * 0.4f * k, at)
+            val turn = when (style.bit) {
+                CarromBit.PETAL -> f.phase * 57f + f.age * 220f
+                CarromBit.HEART -> sin(f.age * 6f + f.phase) * 22f
+                else -> 0f
+            }
+            carromBit(style, bit, at, f.size * (0.4f + 0.6f * left) * k, f.tone, flash, left, turn)
         }
     }
+}
+
+@Composable
+fun CarromTrailPicker(onDismiss: () -> Unit) {
+    val pal = LocalPal.current
+    val board = CarromThemes.get(Store.carromBoard)
+    val striker = carromImage("carrom_striker")
+    AppDialog(
+        onDismissRequest = onDismiss,
+        containerColor = pal.bg,
+        title = { Text("Trails", color = pal.fg) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CarromTrails.all.forEach { style ->
+                    val on = Store.carromTrail == style.key
+                    val art = carromImage(style.art)
+                    val bit = carromImage(style.bitArt)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(2.dp, if (on) pal.fg else Color.Transparent, RoundedCornerShape(12.dp))
+                            .clickable { Store.changeCarromTrail(style.key) }.padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(style.name, Modifier.width(68.dp), color = pal.fg, fontSize = 13.sp, maxLines = 1)
+                        Canvas(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(8.dp)).background(board.woodLight)) {
+                            val r = size.height * 0.28f
+                            val head = Offset(size.width - r * 1.6f, size.height / 2)
+                            if (art != null) drawImage(art, dstOffset = IntOffset(0, (head.y - r * 1.9f).toInt()), dstSize = IntSize(head.x.toInt(), (r * 3.8f).toInt()))
+                            if (bit != null) for (i in 0..6) {
+                                val at = Offset(head.x * (0.25f + i * 0.1f), head.y + r * if (i % 2 == 0) -0.9f else 0.9f)
+                                carromBit(style, bit, at, r * 0.28f, i % 4, 0.4f, 1f, if (style.bit == CarromBit.PETAL) i * 50f else 0f)
+                            }
+                            carromStriker(head, r, striker, 0f)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { AppButton("Done", onClick = onDismiss) },
+        dismissButton = {},
+    )
 }
