@@ -252,7 +252,7 @@ class CarromTrail {
 fun CarromTrailPicker(onDismiss: () -> Unit) {
     val pal = LocalPal.current
     val board = CarromThemes.get(Store.carromBoard)
-    val striker = carromImage("carrom_striker")
+    val striker = carromImage(CarromStrikers.art(Store.carromStrikerKey))
     AppDialog(
         onDismissRequest = onDismiss,
         containerColor = pal.bg,
