@@ -3,6 +3,9 @@ package com.akirou.akrplay
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import okhttp3.Call
@@ -213,26 +216,87 @@ object Api {
         return List(a.length()) { a.getJSONObject(it).toSummary() }.filter { it.kind != "checkers" }
     }
 
-    fun cachedList(): List<GameSummary>? = try {
-        val s = Store.gamesCache
-        if (s.isBlank()) null else parseList(JSONObject(s))
-    } catch (e: Exception) {
-        null
+    private const val PAGE = 60
+
+    // True while the server still has games older than the ones kept on this phone.
+    var hasMore by mutableStateOf(false)
+        private set
+
+    private var mem: JSONObject? = null
+
+    private fun uid(): String = AuthRepo.auth.currentUser?.uid.orEmpty()
+
+    // Every game loaded so far, only if it belongs to the signed-in player.
+    private fun cache(): JSONObject? {
+        val c = mem ?: try {
+            JSONObject(Store.readGames())
+        } catch (e: Exception) {
+            return null
+        }
+        mem = c
+        return c.takeIf { it.optString("uid") == uid() }
+    }
+
+    private fun rows(j: JSONObject?): List<JSONObject> {
+        val a = j?.optJSONArray("games") ?: return emptyList()
+        return List(a.length()) { a.getJSONObject(it) }
+    }
+
+    private fun save(games: List<JSONObject>, more: Boolean, owner: String): JSONObject {
+        val j = JSONObject().put("uid", owner).put("more", more).put("games", JSONArray(games))
+        val s = j.toString()
+        if (s != mem?.toString()) Store.writeGames(s)
+        mem = j
+        hasMore = more
+        return j
+    }
+
+    // Puts the newest page on top of the older games already on the phone.
+    private fun merge(page: JSONObject, owner: String): JSONObject {
+        val fresh = rows(page)
+        var more = page.optBoolean("more")
+        var older = emptyList<JSONObject>()
+        val prev = cache()
+        if (more && prev != null) {
+            val ids = fresh.map { it.optString("id") }.toSet()
+            val old = rows(prev)
+            // No shared game means too much changed to join the two without a gap, so start over.
+            if (old.any { it.optString("id") in ids }) {
+                val oldest = fresh.minOf { it.optLong("u") }
+                older = old.filter { it.optLong("u") < oldest && it.optString("id") !in ids }
+                if (older.isNotEmpty()) more = prev.optBoolean("more")
+            }
+        }
+        return save(fresh + older, more, owner)
+    }
+
+    fun cachedList(): List<GameSummary>? = cache()?.let {
+        hasMore = it.optBoolean("more")
+        parseList(it)
     }
 
     suspend fun list(): List<GameSummary> {
-        val j = call("GET", "/game/list")
-        Store.gamesCache = j.toString()
-        return parseList(j)
+        val owner = uid()
+        return parseList(merge(call("GET", "/game/list?limit=$PAGE"), owner))
+    }
+
+    // The next page of older games, added to the cache.
+    suspend fun older(): List<GameSummary> {
+        val owner = uid()
+        val before = rows(cache()).minOfOrNull { it.optLong("u") } ?: return list()
+        val j = call("GET", "/game/list?limit=$PAGE&before=$before")
+        val have = rows(cache())
+        val ids = have.map { it.optString("id") }.toSet()
+        return parseList(save(have + rows(j).filter { it.optString("id") !in ids }, j.optBoolean("more"), owner))
     }
 
     // Push-style list: with a tag from the last answer the server holds the request until something
     // changes (or about 20s), so the feed needs no timer polling. An empty tag means "answer now".
     suspend fun listLive(tag: String): Pair<List<GameSummary>, String> {
-        val q = if (tag.isEmpty()) "" else "?since=" + java.net.URLEncoder.encode(tag, "UTF-8") + "&wait=20"
-        val j = call("GET", "/game/list$q")
-        Store.gamesCache = j.toString()
-        return parseList(j) to j.optString("tag")
+        val q = if (tag.isEmpty()) "" else "&since=" + java.net.URLEncoder.encode(tag, "UTF-8") + "&wait=20"
+        val owner = uid()
+        val j = call("GET", "/game/list?limit=$PAGE$q")
+        return parseList(merge(j, owner)) to j.optString("tag")
     }
 
     // mode: "" = you vs an AI (its token is minted separately), "ava" = AI vs AI, "pvp" = a room with a code.
@@ -293,5 +357,6 @@ object Api {
 
     suspend fun delete(id: String) {
         call("DELETE", "/game?id=$id")
+        cache()?.let { c -> save(rows(c).filter { it.optString("id") != id }, c.optBoolean("more"), uid()) }
     }
 }
