@@ -118,8 +118,7 @@ class CarromTrail {
         val verts = FloatArray((cols + 1) * 4)
         var i = 1
         for (c in 0..cols) {
-            // The last 4 columns are the cap: they run on past the striker's centre.
-            val s = if (c <= 28) total * c / 28 else total + HALF * 1.9f * (c - 28) / 4
+            val s = total * c / cols
             while (i < points.size - 1 && dist[i] < s) i++
             val a = points[i - 1]
             val b = points[i]
@@ -142,14 +141,18 @@ class CarromTrail {
     }
 
     fun DrawScope.draw(k: Float, art: ImageBitmap?, spark: ImageBitmap?) {
+        // Nothing glows around the striker itself, clouds and stars only show back along the tail.
+        val head = last
+        fun clear(x: Float, y: Float) = if (head == null) 1f else ((hypot(x - head.x, y - head.y) - 50f) / 40f).coerceIn(0f, 1f)
         // Clouds sit under the streak, swelling as they fade.
         for (p in puffs) {
             val t = (p.age / PUFF).coerceIn(0f, 1f)
             val at = Offset(p.x, p.y) * k
             val radius = p.size * (0.7f + 0.8f * t) * k
-            if (radius <= 0f) continue
+            val show = (1f - t) * clear(p.x, p.y)
+            if (radius <= 0f || show <= 0f) continue
             val c = TONES[p.tone]
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.55f * (1f - t)), c.copy(alpha = 0.3f * (1f - t)), c.copy(alpha = 0f)), at, radius), radius, at)
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.55f * show), c.copy(alpha = 0.3f * show), c.copy(alpha = 0f)), at, radius), radius, at)
         }
         if (points.size > 1) {
             // Fades out as a whole once the striker stops.
@@ -163,7 +166,8 @@ class CarromTrail {
             }
         }
         for (f in flecks) {
-            val left = (1f - f.age / SPARK).coerceIn(0f, 1f)
+            val left = (1f - f.age / SPARK).coerceIn(0f, 1f) * clear(f.x, f.y)
+            if (left <= 0f) continue
             val at = Offset(f.x, f.y) * k
             // Each sparkle flashes at its own moment.
             // Every star has its own speed, so they never blink together.
