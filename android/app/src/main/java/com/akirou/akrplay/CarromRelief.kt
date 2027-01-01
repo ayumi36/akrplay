@@ -79,9 +79,9 @@ private fun coin(r: Int, g: Int, b: Int, lift: Float, gloss: Float, sky: Float, 
 // Index is the coin kind: 0 white, 1 black, 2 queen.
 internal val COIN_ART: List<ImageBitmap> by lazy {
     listOf(
-        coin(235, 212, 192, 0f, 0.22f, 0.03f, 0.17f, 0.16f, 0.08f),
-        coin(58, 58, 59, 52f, 0.42f, 0.25f, 0.16f, 0.45f, 0.55f),
-        coin(218, 28, 42, 14f, 0.34f, 0.08f, 0.15f, 0.28f, 0.08f),
+        coin(235, 212, 192, 0f, 0.08f, 0.03f, 0.17f, 0.16f, 0.08f),
+        coin(58, 58, 59, 32f, 0.16f, 0.18f, 0.16f, 0.45f, 0.55f),
+        coin(218, 28, 42, 9f, 0.13f, 0.06f, 0.15f, 0.28f, 0.08f),
     )
 }
 
