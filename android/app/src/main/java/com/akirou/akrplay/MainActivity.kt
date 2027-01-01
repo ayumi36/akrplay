@@ -142,6 +142,18 @@ fun Root() {
         }
     }
 
+    // Fetches the games older than the first page once, then they stay in the cache.
+    LaunchedEffect(signedIn, resumed, Api.hasMore) {
+        if (!signedIn || !resumed || !Api.hasMore) return@LaunchedEffect
+        try {
+            Api.syncOlder { games = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // tried again the next time the app is opened; History still has Load more
+        }
+    }
+
     if (user == null) {
         AuthScreen()
         return
