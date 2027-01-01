@@ -16,6 +16,7 @@ import java.io.FileOutputStream
 object Store {
     private lateinit var sp: SharedPreferences
     private lateinit var dpFile: File
+    private lateinit var gamesFile: File
 
     // UI settings are Compose state so the whole app redraws when they change.
     var themeMode by mutableStateOf("system")
@@ -48,6 +49,8 @@ object Store {
     fun init(c: Context) {
         sp = c.getSharedPreferences("akrplay", Context.MODE_PRIVATE)
         dpFile = File(c.filesDir, "dp.jpg")
+        gamesFile = File(c.filesDir, "games.json")
+        sp.edit().remove("games_cache").apply()
         themeMode = sp.getString("theme", "system") ?: "system"
         accent = sp.getString("accent", "lavender") ?: "lavender"
         playerName = sp.getString("name", "") ?: ""
@@ -172,12 +175,20 @@ object Store {
         sp.edit().remove("tk_${id}_w").remove("tk_${id}_b").apply()
     }
 
-    // Last game list from the server, so the home screen can show it instantly.
-    var gamesCache: String
-        get() = sp.getString("games_cache", "") ?: ""
-        set(v) {
-            if (v != gamesCache) sp.edit().putString("games_cache", v).apply()
+    // Every game loaded so far, kept as a file so the screens can show it instantly.
+    fun readGames(): String = try {
+        if (gamesFile.exists()) gamesFile.readText() else ""
+    } catch (e: Exception) {
+        ""
+    }
+
+    fun writeGames(v: String) {
+        try {
+            gamesFile.writeText(v)
+        } catch (e: Exception) {
+            // the list just loads from the server next time
         }
+    }
 
     // A finished game's tokens are dead (the server revokes them), so forget them.
     fun dropTokensOfFinished(ids: List<String>) {
