@@ -125,6 +125,8 @@ private class Carrom {
     var alerts by mutableStateOf(0)
     val drops = mutableListOf<Drop>()
     val trail = CarromTrail()
+    // True while a finger holds the striker slider.
+    var held by mutableStateOf(false)
     var queenBy by mutableStateOf<Int?>(null)
     private var covered = false
     private var pending by mutableStateOf<Int?>(null)
@@ -646,11 +648,16 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
             }
             awaitEachGesture {
                 var c = awaitFirstDown()
-                do {
-                    move(c.position.x)
-                    c.consume()
-                    c = awaitPointerEvent().changes.first()
-                } while (c.pressed)
+                g.held = true
+                try {
+                    do {
+                        move(c.position.x)
+                        c.consume()
+                        c = awaitPointerEvent().changes.first()
+                    } while (c.pressed)
+                } finally {
+                    g.held = false
+                }
             }
         },
     ) {
@@ -849,8 +856,10 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
 
     var menu by remember { mutableStateOf(false) }
     val pulse = rememberInfiniteTransition(label = "aim").animateFloat(0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "pulse")
-    val look = rememberGameLook()
-    val t = CarromThemes.get(Store.carromBoard)
+    val spin = rememberInfiniteTransition(label = "aura").animateFloat(0f, 360f, infiniteRepeatable(tween(5000, easing = LinearEasing)), label = "spin")
+    // The ring pulls in while the striker is held.
+    val auraSize = androidx.compose.animation.core.animateFloatAsState(if (g.held) 1.32f else 1.6f, tween(180), label = "auraSize")
+    val look = rememberGameLook()(Store.carromBoard)
     GameSystemBars()
     if (boards) CarromBoardPicker { boards = false }
     if (trails) CarromTrailPicker { trails = false }
@@ -912,6 +921,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         drawCircle(Color(0xFFFFD75A), (COIN + 2f) * k, it * k, style = Stroke(3 * k))
                     }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
+                    if (g.striker.on && !g.moving && g.winner == null) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * auraSize.value, spin.value) }
                     if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
                     g.drops.forEach {
                         // Full size all the way: into the pocket, a short rest, then across to its count.
@@ -945,6 +955,9 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     MenuRow("grid", "Boards", { menu = false; boards = true })
                     MenuRow("sliders", "Trails", { menu = false; trails = true })
                     MenuRow("crown", "Strikers", { menu = false; strikers = true })
+                    // Tapping steps through Core, Flare and Off.
+                    val aura = CARROM_AURAS.indexOfFirst { it.first == Store.carromAuraKey }.coerceAtLeast(0)
+                    MenuRow("crown", "Aura: ${CARROM_AURAS[aura].second}", { Store.changeCarromAura(CARROM_AURAS[(aura + 1) % CARROM_AURAS.size].first) })
                     MenuRow("sound", if (Store.sound) "Sound off" else "Sound on", { menu = false; Store.changeSound(!Store.sound) })
                     if (online != null) MenuRow("copy", "Copy invite", { menu = false; invite() })
                     else MenuRow("swap", "New game", { menu = false; round++ })
