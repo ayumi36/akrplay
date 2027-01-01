@@ -280,11 +280,20 @@ object Api {
         return parseList(merge(call("GET", "/game/list?limit=$PAGE"), owner))
     }
 
+    // Brings every older game onto the phone, so stats and all the lists are complete.
+    suspend fun syncOlder(onPage: (List<GameSummary>) -> Unit) {
+        while (hasMore) {
+            val had = rows(cache()).size
+            onPage(older(360))
+            if (rows(cache()).size <= had) break
+        }
+    }
+
     // The next page of older games, added to the cache.
-    suspend fun older(): List<GameSummary> {
+    suspend fun older(limit: Int = PAGE): List<GameSummary> {
         val owner = uid()
         val before = rows(cache()).minOfOrNull { it.optLong("u") } ?: return list()
-        val j = call("GET", "/game/list?limit=$PAGE&before=$before")
+        val j = call("GET", "/game/list?limit=$limit&before=$before")
         val have = rows(cache())
         val ids = have.map { it.optString("id") }.toSet()
         return parseList(save(have + rows(j).filter { it.optString("id") !in ids }, j.optBoolean("more"), owner))
