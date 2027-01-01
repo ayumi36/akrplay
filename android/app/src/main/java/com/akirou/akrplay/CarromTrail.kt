@@ -28,15 +28,7 @@ private class Puff(val x: Float, val y: Float, val size: Float, val tone: Int) {
 
 private val VIOLET = Color(0xFF9B4DFF)
 private val BLUE = Color(0xFF3D5CFF)
-private val TONES = listOf(VIOLET, BLUE, Color(0xFF3FA9FF), Color(0xFFC06BFF))
-
-// Shifts the baked pink texture to the blue and violet range.
-private val RECOLOR = floatArrayOf(
-    0.5f, 0.3f, 0f, 0f, 0f,
-    0f, 0.85f, 0f, 0f, 0f,
-    0.4f, 0.3f, 0.7f, 0f, 0f,
-    0f, 0f, 0f, 1f, 0f,
-)
+private val TONES = listOf(VIOLET, BLUE, Color(0xFF19C8FF), Color(0xFFE879FF))
 
 // The striker's V-shaped trail, in board units.
 class CarromTrail {
@@ -68,8 +60,8 @@ class CarromTrail {
             fun j() = (Random.nextFloat() - 0.5f) * 36f
             puffs += Puff(at.x + (from.x - at.x) * back + j(), at.y + (from.y - at.y) * back + j(), 24f + Random.nextFloat() * 24f, Random.nextInt(TONES.size))
         }
-        while (travelled > 16f) {
-            travelled -= 16f
+        while (travelled > 12f) {
+            travelled -= 12f
             fun r(s: Float) = (Random.nextFloat() - 0.5f) * s
             flecks += Fleck(at.x + r(76f), at.y + r(76f), r(60f), r(60f), 3f + Random.nextFloat() * 6f, Random.nextInt(TONES.size))
         }
@@ -126,12 +118,13 @@ class CarromTrail {
         val verts = FloatArray((cols + 1) * 4)
         var i = 1
         for (c in 0..cols) {
-            val s = total * c / cols
+            // The last 4 columns are the cap: they run on past the striker's centre.
+            val s = if (c <= 28) total * c / 28 else total + HALF * 1.9f * (c - 28) / 4
             while (i < points.size - 1 && dist[i] < s) i++
             val a = points[i - 1]
             val b = points[i]
             val len = (dist[i] - dist[i - 1]).coerceAtLeast(0.001f)
-            val t = ((s - dist[i - 1]) / len).coerceIn(0f, 1f)
+            val t = ((s - dist[i - 1]) / len).coerceAtLeast(0f)
             val x = a.x + (b.x - a.x) * t
             val y = a.y + (b.y - a.y) * t
             val sx = -(b.y - a.y) / len * HALF * 1.9f
@@ -145,7 +138,6 @@ class CarromTrail {
         }
         val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
         paint.alpha = (alpha * 255).toInt()
-        paint.colorFilter = android.graphics.ColorMatrixColorFilter(RECOLOR)
         drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(art.asAndroidBitmap(), cols, 1, verts, 0, null, 0, paint) }
     }
 
@@ -174,16 +166,19 @@ class CarromTrail {
             val left = (1f - f.age / SPARK).coerceIn(0f, 1f)
             val at = Offset(f.x, f.y) * k
             // Each sparkle flashes at its own moment.
-            val twinkle = 0.5f + 0.5f * sin(f.age * 18f + f.phase)
+            val wave = 0.5f + 0.5f * sin(f.age * 16f + f.phase)
+            val twinkle = wave * wave // short bright flashes
             if (spark == null) {
                 drawCircle(TONES[f.tone].copy(alpha = left * twinkle), f.size * k, at)
                 continue
             }
-            val side = (f.size * (2.5f + 4f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
+            val side = (f.size * (2.5f + 6f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
             if (side < 1) continue
             val corner = IntOffset((at.x - side / 2f).toInt(), (at.y - side / 2f).toInt())
             drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.35f + 0.65f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]))
-            drawCircle(Color.White.copy(alpha = left * twinkle), f.size * 0.3f * k, at)
+            // A smaller white star inside the tinted one makes it glint.
+            val inner = side * 11 / 20
+            if (inner > 0) drawImage(spark, dstOffset = IntOffset((at.x - inner / 2f).toInt(), (at.y - inner / 2f).toInt()), dstSize = IntSize(inner, inner), alpha = left * (0.35f + 0.65f * twinkle))
         }
     }
 }
