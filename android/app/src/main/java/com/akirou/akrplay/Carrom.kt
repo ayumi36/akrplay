@@ -874,7 +874,8 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         var o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
                         if (home != null) o = lerp(o, home - boardAt, fly * fly * (3f - 2f * fly))
                         val r = it.disc.r * k
-                        if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle, 1f - 0.65f * fly)(Color(0x40000000), r, o)
+                        if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle, 1f - 0.65f * fly)
+                        if (fly == 0f) drawCircle(Color(0x40000000), r, o)
                     }
                     carromAim(g, k) { pulse.value }
                 }
