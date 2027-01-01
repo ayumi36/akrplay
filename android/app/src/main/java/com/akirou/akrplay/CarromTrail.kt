@@ -1,7 +1,6 @@
 package com.akirou.akrplay
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.IntOffset
@@ -24,9 +23,17 @@ private const val HALF = 34f // half width at the striker, its radius
 private class Point(val x: Float, val y: Float) { var age = 0f }
 private class Fleck(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val tone: Int) { var age = 0f; val phase = Random.nextFloat() * 6.28f }
 
-private val PINK = Color(0xFFFF4FB8)
-private val PURPLE = Color(0xFF9B5CFF)
-private val TONES = listOf(PINK, PURPLE, Color(0xFF3FE0FF), Color(0xFFFFD36B))
+private val VIOLET = Color(0xFF9B4DFF)
+private val BLUE = Color(0xFF3D5CFF)
+private val TONES = listOf(VIOLET, BLUE, Color(0xFF3FA9FF), Color(0xFFC06BFF))
+
+// Shifts the baked pink texture to the blue and violet range.
+private val RECOLOR = floatArrayOf(
+    0.5f, 0.3f, 0f, 0f, 0f,
+    0f, 0.85f, 0f, 0f, 0f,
+    0.4f, 0.3f, 0.7f, 0f, 0f,
+    0f, 0f, 0f, 1f, 0f,
+)
 
 // The striker's V-shaped trail, in board units.
 class CarromTrail {
@@ -123,6 +130,7 @@ class CarromTrail {
         }
         val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
         paint.alpha = (alpha * 255).toInt()
+        paint.colorFilter = android.graphics.ColorMatrixColorFilter(RECOLOR)
         drawIntoCanvas { it.nativeCanvas.drawBitmapMesh(art.asAndroidBitmap(), cols, 1, verts, 0, null, 0, paint) }
     }
 
@@ -133,8 +141,8 @@ class CarromTrail {
             if (art != null) {
                 textured(k, art, fresh)
             } else {
-                ribbon(k, HALF * 1.2f, PURPLE.copy(alpha = 0.28f * fresh))
-                ribbon(k, HALF * 0.9f, PINK.copy(alpha = 0.6f * fresh))
+                ribbon(k, HALF * 1.2f, BLUE.copy(alpha = 0.28f * fresh))
+                ribbon(k, HALF * 0.9f, VIOLET.copy(alpha = 0.6f * fresh))
                 ribbon(k, HALF * 0.35f, Color.White.copy(alpha = 0.75f * fresh))
             }
         }
@@ -150,7 +158,7 @@ class CarromTrail {
             val side = (f.size * (2.5f + 4f * twinkle) * (0.4f + 0.6f * left) * k).toInt()
             if (side < 1) continue
             val corner = IntOffset((at.x - side / 2f).toInt(), (at.y - side / 2f).toInt())
-            drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.35f + 0.65f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]), blendMode = BlendMode.Plus)
+            drawImage(spark, dstOffset = corner, dstSize = IntSize(side, side), alpha = left * (0.35f + 0.65f * twinkle), colorFilter = ColorFilter.tint(TONES[f.tone]))
             drawCircle(Color.White.copy(alpha = left * twinkle), f.size * 0.3f * k, at)
         }
     }
