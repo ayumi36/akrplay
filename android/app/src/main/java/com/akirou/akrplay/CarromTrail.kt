@@ -113,6 +113,15 @@ class CarromTrail {
         val d = hypot(at.x - from.x, at.y - from.y)
         if (d > 320f) { points.clear(); return } // a jump, not a slide
         if (d < 1.5f) return
+        // Turning straight back would fold the ribbon over itself: it pokes out ahead of the
+        // striker with a hard vertical edge. Start a fresh tail from the turning point instead.
+        if (points.size > 1) {
+            val a = points[points.size - 2]
+            val b = points[points.size - 1]
+            val px = b.x - a.x
+            val py = b.y - a.y
+            if (px * (at.x - from.x) + py * (at.y - from.y) < -0.8f * hypot(px, py) * d) points.clear()
+        }
         if (points.isEmpty()) points += Point(from.x, from.y)
         points += Point(at.x, at.y)
         travelled += d
