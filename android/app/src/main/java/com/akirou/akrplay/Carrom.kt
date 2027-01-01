@@ -21,8 +21,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -68,16 +66,16 @@ import kotlin.random.Random
 private const val COIN = 26f
 private const val STRIKER = 34f
 private const val POCKET = 48f
-private const val MAX_V = 3740f
+private const val MAX_V = 3400f
 private const val H = 1f / 600f
-private const val FRICTION = 480f
+private const val FRICTION = 520f
 private const val DRAG = 0.45f
-private const val RAIL = 0.80f
-private const val COIN_E = 0.94f // bounciness, coin on coin
-private const val STRIKER_E = 0.90f // bounciness, striker on coin
+private const val RAIL = 0.78f
+private const val COIN_E = 0.92f // bounciness, coin on coin
+private const val STRIKER_E = 0.86f // bounciness, striker on coin
 private const val GRIP = 0.06f // rubbing friction between touching discs
-private const val STRIKER_KEEP = 0.92f // speed the striker keeps after a real hit
-private const val COIN_KEEP = 0.92f // speed a coin keeps when the striker hits it
+private const val STRIKER_KEEP = 0.82f // speed the striker keeps after a real hit
+private const val COIN_KEEP = 0.78f // speed a coin keeps when the striker hits it
 private const val TURN_MS = 30_000f
 // Striker travel: centre of one end circle to the other.
 private const val LANE_LO = 250f
@@ -861,13 +859,13 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             RoundButton("\u2190", pal.fg, onBack)
             Box {
                 RoundButton("\u22EF", pal.fg) { menu = true }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ Text("Boards") }, { menu = false; boards = true })
-                    DropdownMenuItem({ Text("Trails") }, { menu = false; trails = true })
-                    DropdownMenuItem({ Text("Strikers") }, { menu = false; strikers = true })
-                    DropdownMenuItem({ Text(if (Store.sound) "Sound off" else "Sound on") }, { menu = false; Store.changeSound(!Store.sound) })
-                    if (online != null) DropdownMenuItem({ Text("Copy invite") }, { menu = false; invite() })
-                    else DropdownMenuItem({ Text("New game") }, { menu = false; round++ })
+                MorphMenu(menu, { menu = false }, pal.bg) {
+                    MenuRow("grid", "Boards", { menu = false; boards = true })
+                    MenuRow("sliders", "Trails", { menu = false; trails = true })
+                    MenuRow("crown", "Strikers", { menu = false; strikers = true })
+                    MenuRow("sound", if (Store.sound) "Sound off" else "Sound on", { menu = false; Store.changeSound(!Store.sound) })
+                    if (online != null) MenuRow("copy", "Copy invite", { menu = false; invite() })
+                    else MenuRow("swap", "New game", { menu = false; round++ })
                 }
             }
         }
