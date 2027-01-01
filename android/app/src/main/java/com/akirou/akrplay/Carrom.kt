@@ -26,6 +26,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -82,6 +85,8 @@ private const val LANE_LO = 226f
 private const val LANE_HI = 774f
 private const val DROP_TIME = 1.6f // seconds a pocketed piece rests in the pocket
 private const val SLIDE_TIME = 0.55f
+private const val FLY_AT = 0.5f // when a pocketed piece leaves for its owner's count
+private const val ARRIVE = 1.1f
 
 private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { // 0 white, 1 black, 2 queen, 3 striker
     var vx = 0f
@@ -102,7 +107,7 @@ private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { //
 }
 
 // A piece sinking into a pocket.
-private class Drop(val disc: Disc, val from: Offset, val to: Offset) {
+private class Drop(val disc: Disc, val from: Offset, val to: Offset, val side: Int) {
     var age = 0f
 }
 
@@ -122,7 +127,7 @@ private class Carrom {
     val trail = CarromTrail()
     var queenBy by mutableStateOf<Int?>(null)
     private var covered = false
-    private var pending: Int? = null
+    private var pending by mutableStateOf<Int?>(null)
     private val sunk = mutableListOf<Disc>()
     private var foul = false
     private var acc = 0f
@@ -233,6 +238,17 @@ private class Carrom {
     val baseY get() = if (turn == 0) 843f else 157f
     fun left(kind: Int) = coins.count { it.on && it.kind == kind }
 
+    private fun flying(kind: Int) = drops.count { it.disc.kind == kind && !it.disc.on && it.age < ARRIVE }
+
+    // Pocketed coins that have reached the count.
+    fun pocketed(kind: Int) = coins.count { !it.on && it.kind == kind } - flying(kind)
+
+    // For [side]'s count: 0 no Queen, 1 waiting for a cover, 2 covered.
+    fun queenState(side: Int): Int {
+        val waiting = pending == side || (moving && turn == side && !coins[0].on && !covered)
+        return if (flying(2) > 0) 0 else if (queenBy == side) 2 else if (waiting) 1 else 0
+    }
+
     fun place(x: Float) {
         if (moving) return
         striker.x = freeX(x)
@@ -305,7 +321,7 @@ private class Carrom {
             val hole = CARROM_POCKETS.firstOrNull { hypot(it.x - d.x, it.y - d.y) < POCKET }
             if (hole != null) {
                 val rest = Offset(hole.x + if (hole.x < 500f) 6f else -6f, hole.y + if (hole.y < 500f) 6f else -6f)
-                drops += Drop(d, Offset(d.x, d.y), rest)
+                drops += Drop(d, Offset(d.x, d.y), rest, turn)
                 d.on = false; d.vx = 0f; d.vy = 0f
                 if (!quiet) CarromSfx.play("pocket")
                 if (d === striker) foul = true else sunk += d
@@ -542,10 +558,11 @@ private suspend fun Carrom.showShot(x: Float, v: Offset) {
     aim = Offset.Zero
 }
 
-// Compact avatar with a turn-clock shade that sweeps away, then name and coins left.
+// Compact avatar with a turn-clock shade that sweeps away, then name and coins pocketed.
 @Composable
 private fun CarromPlayer(
-    name: String, color: Int, left: Int, queen: Boolean, active: Boolean, time: () -> Float, mirror: Boolean, rim: Color,
+    name: String, color: Int, pocketed: Int, queen: Int, active: Boolean, time: () -> Float, mirror: Boolean, rim: Color,
+    pulse: () -> Float, onSpot: (Offset) -> Unit,
     avatar: @Composable () -> Unit,
 ) {
     val pal = LocalPal.current
@@ -565,10 +582,20 @@ private fun CarromPlayer(
         Spacer(Modifier.height(3.dp))
         Text(name, color = pal.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            val count: @Composable () -> Unit = { Text("$left", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) }
+            val count: @Composable () -> Unit = { Text("$pocketed", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.Medium) }
             if (!mirror) count()
-            Canvas(Modifier.size(20.dp)) { carromCoin(center, size.width * 0.47f, color) }
-            if (queen) Canvas(Modifier.size(18.dp)) { carromCoin(center, size.width * 0.47f, 2) }
+            // Pocketed pieces fly to this spot.
+            val spot = Modifier.onGloballyPositioned { onSpot(it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)) }
+            Canvas(Modifier.size(20.dp).then(spot)) { carromCoin(center, size.width * 0.47f, color) }
+            if (queen > 0) Box(Modifier.size(20.dp)) {
+                // Washed out with a pulsing gold ring until she is covered.
+                Canvas(Modifier.fillMaxSize().alpha(if (queen == 1) 0.45f else 1f)) { carromCoin(center, size.width * 0.47f, 2) }
+                if (queen == 1) Canvas(Modifier.fillMaxSize()) {
+                    val beat = sin(pulse() * Math.PI.toFloat())
+                    drawCircle(Color(0xFFFFC928).copy(alpha = 0.25f + 0.25f * beat), size.width * (0.55f + 0.08f * beat), style = Stroke(3.dp.toPx()))
+                    drawCircle(Color(0xFFFFD75A), size.width * 0.49f, style = Stroke(1.5.dp.toPx()))
+                }
+            }
             if (mirror) count()
         }
     }
@@ -799,21 +826,24 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
         // The striker on the board sets the height of both sliders.
         var boardPx by remember { mutableIntStateOf(0) }
         val sliderH = with(LocalDensity.current) { if (boardPx > 0) (boardPx * STRIKER * 2.36f / 1000f).toDp() else 30.dp }
+        // Where each colour's count icon and the board sit on screen, for pocketed pieces to fly across.
+        val spots = remember { arrayOfNulls<Offset>(2) }
+        var boardAt by remember { mutableStateOf(Offset.Zero) }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-            CarromPlayer(meName, mine, if (f >= 0) g.left(mine) else 0, g.queenBy == mine, g.turn == mine && g.winner == null, { time }, false, t.corner) {
+            CarromPlayer(meName, mine, if (f >= 0) g.pocketed(mine) else 0, if (f >= 0) g.queenState(mine) else 0, g.turn == mine && g.winner == null, { time }, false, t.corner, { pulse.value }, { spots[mine] = it }) {
                 HumanAvatar(meName, 66.dp)
             }
             // The far side has a person only in a two player game, not against the bot or an AI.
             if (online == null && !bot) CarromSlider(g, 1, g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp))
             else Spacer(Modifier.weight(1f))
-            CarromPlayer(oppName, 1 - mine, if (f >= 0) g.left(1 - mine) else 0, g.queenBy == 1 - mine, g.turn != mine && g.winner == null, { time }, true, t.corner) {
+            CarromPlayer(oppName, 1 - mine, if (f >= 0) g.pocketed(1 - mine) else 0, if (f >= 0) g.queenState(1 - mine) else 0, g.turn != mine && g.winner == null, { time }, true, t.corner, { pulse.value }, { spots[1 - mine] = it }) {
                 if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
             }
         }
         Spacer(Modifier.weight(0.94f))
         Box(Modifier.zIndex(1f).widerBy(12.dp).fillMaxWidth().boardGlow(androidx.compose.ui.graphics.lerp(t.bgGlow, Color.White, 0.12f)).carromRim(t).padding(6.dp)) {
             Canvas(
-                Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.pointerInput(g, botTurn) {
+                Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.onGloballyPositioned { boardAt = it.positionInRoot() }.pointerInput(g, botTurn) {
                     if (botTurn) return@pointerInput
                     var drag = Offset.Zero
                     detectDragGestures(
@@ -832,19 +862,20 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 val k = size.width / 1000f
                 if (g.frame >= 0) {
                     carromBoard(k, t)
-                    g.drops.forEach {
-                        // Glides to the middle of the pocket, rests there, then shrinks away.
-                        val s = 0.9f * ((DROP_TIME - it.age) / 0.3f).coerceIn(0f, 1f)
-                        if (s > 0.05f) {
-                            val o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
-                            val r = it.disc.r * s * k
-                            if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle)
-                            drawCircle(Color(0x40000000), r, o)
-                        }
-                    }
                     g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind, c.angle) } }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
+                    g.drops.forEach {
+                        // Full size all the way: into the pocket, a short rest, then across to its count.
+                        val home = if (it.disc.kind == 3 || it.disc.on) null else spots[if (it.disc.kind == 2) it.side else it.disc.kind]
+                        if (home != null && it.age >= ARRIVE) return@forEach
+                        val fly = if (home == null) 0f else ((it.age - FLY_AT) / (ARRIVE - FLY_AT)).coerceIn(0f, 1f)
+                        var o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
+                        if (home != null) o = lerp(o, home - boardAt, fly * fly * (3f - 2f * fly))
+                        val r = it.disc.r * k
+                        if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle)
+                        if (fly == 0f) drawCircle(Color(0x40000000), r, o)
+                    }
                     carromAim(g, k) { pulse.value }
                 }
             }
