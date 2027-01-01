@@ -7,128 +7,118 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import kotlin.math.cos
-import kotlin.math.sin
+import androidx.compose.ui.graphics.vector.PathParser
 
-// Centre emblems, drawn in board units around (0, 0). Each board has its own.
+// Centre designs, traced in board units around (0, 0). The board draws the ring at radius 172.
+
+private val cache = HashMap<String, Path>()
+private fun path(d: String) = cache.getOrPut(d) { PathParser().parsePathString(d).toPath() }
+
 internal fun DrawScope.carromEmblem(k: Float, t: CarromTheme) {
+    val petal = lerp(t.wood, t.line, 0.25f)
+    val pale = lerp(t.woodLight, Color.White, 0.35f)
     translate(center.x, center.y) {
         scale(k, k, pivot = Offset.Zero) {
             when (t.key) {
-                "glass" -> petals(t, 6, 140f, 48f)
-                "wood" -> {
-                    for (r in listOf(128f, 108f)) drawCircle(t.line, r, Offset.Zero, style = Stroke(4f))
-                    compass(t, 140f)
-                    around(4) { drawPath(poly(0f, -163f, 12f, -148f, 0f, -133f, -12f, -148f), t.line) }
-                }
-                "lagoon" -> swirl(t)
-                "slate" -> compass(t, 155f)
-                "graphite" -> sparkle(t)
-                "emerald" -> around(4) { drawPath(heart(1f, 0f), t.line, style = Stroke(18f, join = StrokeJoin.Round)) }
-                else -> blossom(t, true)
+                "wood" -> compass(t.line, petal, pale)
+                "lagoon" -> lotus(t.line)
+                "slate" -> star(t.line, pale)
+                "graphite" -> plumeria(t.line, petal, pale)
+                "emerald" -> hearts(t.line)
+                "blossom" -> sakura(t.line, petal, pale)
+                else -> mandala(t.line, petal, pale)
             }
         }
     }
 }
 
-private fun DrawScope.around(n: Int, block: DrawScope.() -> Unit) {
-    for (i in 0 until n) rotate(i * 360f / n, Offset.Zero) { block() }
+private fun DrawScope.around(n: Int, turn: Float = 0f, block: DrawScope.() -> Unit) {
+    for (i in 0 until n) rotate(turn + i * 360f / n, Offset.Zero) { block() }
 }
 
-private fun poly(vararg p: Float) = Path().apply {
-    moveTo(p[0], p[1])
-    for (i in 2 until p.size step 2) lineTo(p[i], p[i + 1])
-    close()
-}
+private fun DrawScope.fill(d: String, c: Color) = drawPath(path(d), c)
 
-// A petal pointed at both ends, pointing up.
-private fun petal(from: Float, tip: Float, w: Float) = Path().apply {
-    val len = tip - from
-    moveTo(0f, -from)
-    cubicTo(w, -(from + len * 0.3f), w * 0.8f, -(from + len * 0.7f), 0f, -tip)
-    cubicTo(-w * 0.8f, -(from + len * 0.7f), -w, -(from + len * 0.3f), 0f, -from)
-    close()
-}
+private fun DrawScope.line(d: String, c: Color, w: Float) = drawPath(path(d), c, style = Stroke(w))
 
-// A heart with its point at (0, y).
-private fun heart(s: Float, y: Float) = Path().apply {
-    moveTo(0f, y)
-    cubicTo(-95f * s, y - 70f * s, -80f * s, y - 165f * s, 0f, y - 120f * s)
-    cubicTo(80f * s, y - 165f * s, 95f * s, y - 70f * s, 0f, y)
-    close()
-}
-
-// Thick tapered outline with a pale middle.
-private fun DrawScope.leaf(t: CarromTheme, from: Float, tip: Float, w: Float) {
-    drawPath(petal(from, tip, w), t.line)
-    drawPath(petal(from + 14f, tip - 24f, w * 0.6f), lerp(t.woodLight, t.spot, 0.25f))
-}
-
-private fun DrawScope.petals(t: CarromTheme, n: Int, tip: Float, w: Float) = around(n) { leaf(t, 6f, tip, w) }
-
-private fun DrawScope.lotus(t: CarromTheme) = translate(0f, 62f) {
-    for ((deg, len) in listOf(-78f to 125f, 78f to 125f, -43f to 145f, 43f to 145f, 0f to 170f)) {
-        rotate(deg, Offset.Zero) { leaf(t, 0f, len, if (deg == 0f) 75f else 55f) }
-    }
-}
-
-private fun DrawScope.sparkle(t: CarromTheme) {
-    val p = Path().apply {
-        moveTo(0f, -135f)
-        quadraticBezierTo(22f, -22f, 135f, 0f)
-        quadraticBezierTo(22f, 22f, 0f, 135f)
-        quadraticBezierTo(-22f, 22f, -135f, 0f)
-        quadraticBezierTo(-22f, -22f, 0f, -135f)
-        close()
-    }
-    drawPath(p, t.line, style = Stroke(15f))
-}
-
-private fun DrawScope.compass(t: CarromTheme, len: Float) {
-    rotate(45f, Offset.Zero) { around(4) { drawPath(poly(0f, -len * 0.64f, 16f, -16f, 0f, 0f, -16f, -16f), t.line) } }
+private fun DrawScope.compass(ink: Color, soft: Color, pale: Color) {
     around(4) {
-        drawPath(poly(0f, -len, 17f, -17f, 0f, 0f, -17f, -17f), t.line)
-        drawPath(poly(0f, -len, 17f, -17f, 0f, 0f), t.spot)
+        line("M7 -137A137 137 0 0 1 137 -7", ink, 5f)
+        fill("M0 -188L15 -172L0 -156L-15 -172Z", ink)
+    }
+    around(4) {
+        fill("M75 -75L33 -19L5 -5L19 -31Z", ink)
+        line("M68 -67L24 -22", soft, 3f)
+    }
+    around(4) {
+        fill("M0 -155L17 -19L0 0L-17 -19Z", ink)
+        line("M0 -130L0 -8", pale, 2f)
     }
 }
 
-private fun DrawScope.swirl(t: CarromTheme) = around(3) {
-    val p = Path().apply {
-        moveTo(-45f, -122f)
-        cubicTo(60f, -165f, 150f, -55f, 105f, 40f)
-        cubicTo(100f, -45f, 45f, -90f, -45f, -122f)
-        close()
+private fun DrawScope.mandala(ink: Color, soft: Color, pale: Color) {
+    around(4) {
+        for (d in listOf(
+            "M0 -152C30 -128 47 -98 48 -52L86 -52",
+            "M152 0C128 -30 98 -47 52 -48L52 -86",
+            "M0 -64C10 -82 22 -92 33 -98",
+            "M64 0C82 -10 92 -22 98 -33",
+            "M52 -103Q78 -111 101 -102Q110 -77 102 -52",
+        )) line(d, ink, 13f)
     }
-    drawPath(p, t.line)
+    around(5) { fill("M0 0C-12 -14 -24 -28 -21 -40C-19 -52 -6 -54 0 -47C6 -54 19 -52 21 -40C24 -28 12 -14 0 0Z", soft) }
+    around(5, 36f) { fill("M-2 -4L0 -24L2 -4Z", pale) }
+    drawCircle(pale, 11f, Offset.Zero)
+    drawCircle(ink, 6f, Offset.Zero)
 }
 
-// Five petals fading from pale to pink: notched with stamens for sakura, round for plumeria.
-private fun DrawScope.blossom(t: CarromTheme, sakura: Boolean) {
-    val fill = Brush.radialGradient(listOf(Color(0xFFFFEDE4), Color(0xFFFFD9D6), t.spot), Offset.Zero, 145f)
+private fun DrawScope.sakura(ink: Color, soft: Color, pale: Color) {
+    val tint = Brush.radialGradient(0.45f to pale, 0.72f to lerp(pale, soft, 0.2f), 1f to soft, center = Offset.Zero, radius = 148f)
+    val petal = "M0 0C-10 -22 -48 -50 -48 -90C-48 -118 -28 -138 -9 -145L0 -129L9 -145C28 -138 48 -118 48 -90C48 -50 10 -22 0 0Z"
     around(5) {
-        val p = Path().apply {
-            moveTo(0f, 0f)
-            if (sakura) {
-                cubicTo(-80f, -55f, -75f, -145f, -18f, -145f)
-                lineTo(0f, -122f)
-                lineTo(18f, -145f)
-                cubicTo(75f, -145f, 80f, -55f, 0f, 0f)
-            } else {
-                cubicTo(-95f, -35f, -88f, -140f, -12f, -142f)
-                cubicTo(55f, -140f, 68f, -62f, 0f, 0f)
-            }
-            close()
-        }
-        drawPath(p, fill)
-        drawPath(p, t.line, style = Stroke(5f, join = StrokeJoin.Round))
+        drawPath(path(petal), tint)
+        line(petal, ink, 7f)
     }
-    if (sakura) {
-        for (i in 0 until 14) {
-            val a = i * Math.PI / 7
-            val end = Offset(cos(a).toFloat(), sin(a).toFloat()) * (if (i % 2 == 0) 58f else 42f)
-            drawLine(t.line, Offset.Zero, end, 3f)
-            drawCircle(t.line, 5f, end)
-        }
-        drawCircle(t.line, 11f, Offset.Zero)
+    around(5) {
+        line("M0 0L0 -49", ink, 3f)
+        drawCircle(ink, 4.5f, Offset(0f, -49f))
+        line("M0 0L-11 -36M0 0L11 -36", ink, 3f)
+        drawCircle(ink, 3f, Offset(-11f, -36f))
+        drawCircle(ink, 3f, Offset(11f, -36f))
     }
+    drawCircle(ink, 11f, Offset.Zero)
+}
+
+private fun DrawScope.lotus(ink: Color) {
+    for (side in listOf(1f, -1f)) scale(side, 1f, pivot = Offset.Zero) {
+        fill("M0 -117C14 -92 50 -52 49 -12C49 30 28 55 3 69C22 48 36 22 36 -10C36 -40 16 -62 0 -80Z", ink)
+        fill("M107 -59C108 -15 90 28 58 50C40 63 20 69 3 69C30 58 55 40 70 22C84 4 92 -14 93 -36L53 -18L50 -31Z", ink)
+        fill("M153 22C132 60 100 87 60 88C38 88 18 80 3 70C22 76 42 78 58 75C85 70 112 55 130 36L95 30L101 18Z", ink)
+    }
+}
+
+private fun DrawScope.star(ink: Color, pale: Color) {
+    around(4) { fill("M83 -80L40 -20L0 0L26 -38Z", ink) }
+    around(4) {
+        val half = "M0 -150L-22 -32L0 0Z"
+        fill(half, pale)
+        line(half, ink, 4f)
+        fill("M0 -152L27 -30L0 0Z", ink)
+    }
+}
+
+private fun DrawScope.hearts(ink: Color) {
+    val heart = path(
+        "M0 -2C-14 -18 -40 -40 -50 -52C-64 -70 -66 -94 -62 -105C-56 -122 -40 -127 -26 -126C-14 -126 -5 -120 0 -113" +
+            "C5 -120 14 -126 26 -126C40 -127 56 -122 62 -105C66 -94 64 -70 50 -52C40 -40 14 -18 0 -2Z" +
+            "M0 -3C-8 -18 -28 -38 -40 -54C-48 -68 -48 -80 -44 -90C-38 -101 -30 -104 -23 -104C-13 -104 -4 -98 0 -93" +
+            "C4 -98 13 -104 23 -104C30 -104 38 -101 44 -90C48 -80 48 -68 40 -54C28 -38 8 -18 0 -3Z",
+    )
+    heart.fillType = PathFillType.EvenOdd
+    around(4) { drawPath(heart, ink) }
+}
+
+private fun DrawScope.plumeria(ink: Color, soft: Color, pale: Color) = around(5) {
+    fill("M-5 -4C-30 -20 -50 -55 -49 -88C-48 -122 -14 -138 0 -158C16 -138 40 -122 39 -90C39 -70 28 -54 16 -42L3 -10Z", soft)
+    fill("M0 -2L-22 -38L-27 -74L-13 -62L-1 -96L10 -73L20 -82L15 -44Z", pale)
+    line("M-5 -4C-30 -20 -50 -55 -49 -88C-48 -122 -14 -138 0 -158C16 -138 40 -122 39 -90C39 -75 32 -60 24 -52", ink, 7f)
 }
