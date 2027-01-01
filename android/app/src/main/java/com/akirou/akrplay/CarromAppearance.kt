@@ -115,7 +115,7 @@ fun CarromBoardCarousel() {
             carromCoin(Offset(500 * k, 500 * k), 34 * k, 2)
             carromCoin(Offset(438 * k, 470 * k), 34 * k, 0)
             carromCoin(Offset(562 * k, 530 * k), 34 * k, 1)
-            carromStriker(Offset(500 * k, 830 * k), 40 * k, art)
+            carromStriker(Offset(500 * k, 843 * k), 40 * k, art)
         }
     }
 }
