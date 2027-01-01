@@ -54,29 +54,28 @@ object CarromThemes {
     fun get(key: String) = carromTheme(BoardThemes.get(key))
 }
 
-// Wood grain in board units, built once: long wavy streaks of darker and lighter fibre.
-private class Grain(val path: Path, val color: Color, val width: Float)
+// Photo wood grain from res/drawable-nodpi/carrom_wood.jpg, used when the file exists.
+private var woodImage: ImageBitmap? = null
 
-private val GRAIN: List<Grain> by lazy {
-    val rnd = kotlin.random.Random(42)
-    List(170) { i ->
-        var y = rnd.nextFloat() * 1000f
-        var x = if (i % 3 == 0) rnd.nextFloat() * 600f else 0f
-        val end = if (i % 3 == 0) x + 150f + rnd.nextFloat() * 350f else 1000f
-        val p = Path().apply { moveTo(x, y) }
-        while (x < end) {
-            val step = 90f + rnd.nextFloat() * 120f
-            val ny = y + rnd.nextFloat() * 10f - 5f
-            p.quadraticBezierTo(x + step / 2, y + rnd.nextFloat() * 14f - 7f, x + step, ny)
-            x += step
-            y = ny
-        }
-        val color = when (i % 5) {
-            0 -> Color(0x20FFF0D8)
-            1 -> Color(0x26703A14)
-            else -> Color(0x14703A14)
-        }
-        Grain(p, color, 1f + rnd.nextFloat() * if (i % 11 == 0) 9f else 3f)
+internal fun loadCarromWood(c: android.content.Context) {
+    val id = c.resources.getIdentifier("carrom_wood", "drawable", c.packageName)
+    if (id != 0) woodImage = android.graphics.BitmapFactory.decodeResource(c.resources, id)?.asImageBitmap()
+}
+
+// Turns the picture into grey grain (plain wood = white), so multiplying keeps each board's colour.
+private val WOOD_GREY: ColorFilter by lazy {
+    val gain = 1.4f
+    val shift = 255f - gain * 225f // 225 = mean brightness of the picture
+    val row = floatArrayOf(0.299f * gain, 0.587f * gain, 0.114f * gain, 0f, shift)
+    ColorFilter.colorMatrix(ColorMatrix(row + row + row + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
+}
+
+private fun DrawScope.carromWood(k: Float) {
+    val img = woodImage ?: return
+    val side = (1000 * k).roundToInt()
+    val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, 1000 * k, 1000 * k, CornerRadius(48 * k))) }
+    clipPath(shape) {
+        drawImage(img, dstSize = IntSize(side, side), colorFilter = WOOD_GREY, blendMode = BlendMode.Multiply, filterQuality = FilterQuality.Medium)
     }
 }
 
@@ -84,6 +83,7 @@ internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset
 
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     drawRoundRect(t.woodLight, cornerRadius = CornerRadius(48 * k))
+    carromWood(k)
     // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
         val o = Offset(it.x + if (it.x < 500f) 5f else -5f, it.y + if (it.y < 500f) 5f else -5f) * k
