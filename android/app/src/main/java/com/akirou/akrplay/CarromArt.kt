@@ -39,24 +39,24 @@ class CarromTheme(
     val edgeShade: Boolean = false,
 )
 
-// The carrom boards take their colours from the chess boards, so both games match.
-private fun carromTheme(b: BoardTheme) = if (b.key == "glass") defaultCarrom(b) else CarromTheme(
-    b.key, b.label,
-    wood = lerp(b.light, b.dark, 0.55f), woodLight = lerp(b.light, b.dark, 0.3f),
-    line = lerp(b.dark, Color.Black, 0.25f), spot = b.accent,
-    rim = b.frameTop, rimDark = b.frameBottom, corner = b.accent,
-    bg = lerp(b.frameBottom, Color.Black, 0.6f), bgGlow = lerp(b.frameTop, Color.Black, 0.45f),
-)
-
-// Default board: natural tan wood, with the accent kept for the lines, a dark border and deeper corners.
-private fun defaultCarrom(b: BoardTheme) = CarromTheme(
-    b.key, b.label,
-    wood = Color(0xFFB9855C), woodLight = Color(0xFFD5A378),
-    line = lerp(b.dark, Color.Black, 0.45f), spot = lerp(b.accent, Color.Black, 0.1f),
-    rim = lerp(b.accent, Color.Black, 0.62f), rimDark = lerp(b.accent, Color.Black, 0.74f), corner = lerp(b.accent, Color.Black, 0.18f),
-    bg = lerp(b.frameBottom, Color.Black, 0.6f), bgGlow = lerp(b.frameTop, Color.Black, 0.45f),
-    edgeShade = true,
-)
+// Every board has the same colour hierarchy: natural light wood, one theme hue for the markings
+// (soft), the frame (deep) and the background (rich), and gold corners that stand out.
+// The hue comes from the matching chess board.
+private fun carromTheme(b: BoardTheme): CarromTheme {
+    val hue = when (b.key) {
+        "glass" -> b.accent
+        "wood" -> b.frameTop
+        else -> b.dark
+    }
+    return CarromTheme(
+        b.key, b.label,
+        wood = Color(0xFFC9956A), woodLight = Color(0xFFEBC08E),
+        line = lerp(hue, Color.Black, 0.15f), spot = lerp(hue, Color.Black, 0.05f),
+        rim = lerp(hue, Color.Black, 0.4f), rimDark = lerp(hue, Color.Black, 0.58f), corner = Color(0xFFFFC53D),
+        bg = lerp(hue, Color.Black, 0.72f), bgGlow = lerp(hue, Color.Black, 0.3f),
+        edgeShade = true,
+    )
+}
 
 object CarromThemes {
     // not cached: the Default board follows the accent
@@ -75,8 +75,9 @@ internal fun loadCarromWood(c: android.content.Context) {
 
 // Turns the picture into grey grain (plain wood = white), so multiplying keeps each board's colour.
 private val WOOD_GREY: ColorFilter by lazy {
-    val gain = 1.4f
-    val shift = 255f - gain * 225f // 225 = mean brightness of the picture
+    // The picture's grain is very faint (brightness around 225, spread 4), so it is stretched a lot.
+    val gain = 3f
+    val shift = 255f - gain * 230f
     val row = floatArrayOf(0.299f * gain, 0.587f * gain, 0.114f * gain, 0f, shift)
     ColorFilter.colorMatrix(ColorMatrix(row + row + row + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
 }
@@ -119,6 +120,7 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     for (side in 0 until 4) rotate(side * 90f, center) {
         val top = Offset(190.5f * k, 807.5f * k)
         val lane = Size(619 * k, 71 * k)
+        drawRoundRect(Color(0x33FFFFFF), top, lane, CornerRadius(35.5f * k))
         drawRoundRect(t.line, top, lane, CornerRadius(35.5f * k), style = Stroke(3 * k))
         // The outer line is as bold as the end rings, the inner one stays thin.
         drawLine(t.line, Offset(226 * k, 876 * k), Offset(774 * k, 876 * k), 7 * k)
@@ -319,6 +321,9 @@ internal fun Modifier.carromRim(t: CarromTheme): Modifier = drawBehind {
     for (x in listOf(0f, size.width - arm)) for (y in listOf(0f, size.height - arm)) {
         clipRect(x, y, x + arm, y + arm) { drawRoundRect(t.corner, cornerRadius = CornerRadius(r)) }
     }
+    // Matching bars in the middle of the two side rails.
+    val bar = size.height * 0.24f
+    for (x in listOf(0f, size.width - b)) drawRect(t.corner, Offset(x, (size.height - bar) / 2f), Size(b, bar))
 }
 
 @Composable
