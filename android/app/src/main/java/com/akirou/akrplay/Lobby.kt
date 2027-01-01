@@ -31,6 +31,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -266,9 +270,28 @@ fun PillNav(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
+fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit, onMore: suspend () -> Unit) {
     val pal = LocalPal.current
     val pageBg = rememberPageBg()
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val loadMore = {
+        if (!loading) {
+            loading = true
+            failed = false
+            scope.launch {
+                try {
+                    onMore()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = true
+                }
+                loading = false
+            }
+        }
+    }
     val done = remember(games) { games?.filter { it.over }?.sortedByDescending { it.u } }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text("History", color = pal.fg, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
@@ -287,7 +310,7 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (done == null) {
                 Text("Loading\u2026", color = pal.dim, modifier = Modifier.align(Alignment.Center))
-            } else if (done.isEmpty()) {
+            } else if (done.isEmpty() && !Api.hasMore) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("No finished games yet", color = pal.fg, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
@@ -299,6 +322,18 @@ fun HistoryScreen(games: List<GameSummary>?, onOpen: (String) -> Unit) {
                     contentPadding = PaddingValues(top = fadeH, bottom = 120.dp),
                 ) {
                     items(done, key = { it.id }) { g -> GameCard(g) { onOpen(g.id) } }
+                    if (Api.hasMore) {
+                        item(key = "more") {
+                            Box(Modifier.fillMaxWidth().clickable { loadMore() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                                Text(
+                                    if (loading) "Loading\u2026" else if (failed) "Couldn't load. Tap to retry" else "Load more",
+                                    color = pal.fg,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             Box(
