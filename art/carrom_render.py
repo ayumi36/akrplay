@@ -45,35 +45,46 @@ def torus(r, t, z, m):
 
 def striker():
     s = scene(384, 384, 2.0, 96)
-    pearl, plum, gold = mat('F4F0FC', 0.22), mat('6A12C4', 0.2, 0.35), mat('E9C27A', 0.28, 0.9)
-    disc(0.995, 0, 0.24, 0.09, mat('B9A6E4', 0.22, 0.5))
-    disc(0.87, 0.09, 0.14, 0.04, pearl)
-    torus(0.87, 0.028, 0.155, gold)
-    torus(0.75, 0.016, 0.165, plum)
-    # butterfly outline, same shape as the app's drawn one
-    wing = [((612,625),(540,520),(400,405),(262,422)), ((262,422),(340,480),(360,520),(352,575)),
-            ((352,575),(350,640),(420,668),(540,655)), ((540,655),(440,670),(385,705),(392,750)),
-            ((392,750),(430,810),(430,850),(374,905)), ((374,905),(470,875),(550,790),(612,700))]
-    feeler = [((620,600),(605,500),(580,430),(538,413))]
-    def curve(segs, mirror, width, m):
-        c = bpy.data.curves.new('w', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = width; c.use_fill_caps = True; c.resolution_u = 24
-        sp = c.splines.new('BEZIER'); sp.bezier_points.add(len(segs))
-        def v(p):
-            x = 1250 - p[0] if mirror else p[0]
-            return ((x - 625) / 553 * 0.98, -(p[1] - 655) / 553 * 0.98, 0.185)
-        for i, pt in enumerate(sp.bezier_points):
-            pt.co = v(segs[i][0] if i < len(segs) else segs[-1][3])
-            pt.handle_left_type = pt.handle_right_type = 'FREE'
-            pt.handle_left = v(segs[i-1][2]) if i > 0 else pt.co
-            pt.handle_right = v(segs[i][1]) if i < len(segs) else pt.co
-        o = bpy.data.objects.new('w', c); s.collection.objects.link(o); o.data.materials.append(m)
-    def ball(x, y, rx, ry, m):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, location=(x, y, 0.18))
-        o = bpy.context.object; o.scale = (rx, ry, 0.05); add(o, m)
-    for mr in (False, True):
-        curve(wing, mr, 0.026, plum); curve(feeler, mr, 0.017, plum)
-        ball((1 if mr else -1) * 0.155, 0.43, 0.035, 0.035, plum)
-    ball(0, -0.048, 0.033, 0.17, plum)
+    pearl, violet, gold = mat('F6F1FF', 0.18), mat('7B2BD6', 0.18, 0.45), mat('F0C878', 0.22, 0.95)
+    rose, blush = mat('F0266F', 0.12, 0.3), mat('FFB3D1', 0.15, 0.4)
+    disc(0.995, 0, 0.24, 0.09, gold)
+    disc(0.93, 0.05, 0.18, 0.05, violet)
+    disc(0.76, 0.10, 0.12, 0.035, pearl)
+    torus(0.93, 0.022, 0.135, gold)
+    torus(0.76, 0.028, 0.16, gold)
+    def gem(x, y, r, m):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(x, y, 0.15))
+        add(bpy.context.object, m)
+    for i in range(24):
+        a = i * math.pi / 12
+        gem(0.845 * math.cos(a), 0.845 * math.sin(a), 0.052 if i % 2 == 0 else 0.03, pearl if i % 2 == 0 else blush)
+    # a puffy heart: rings of the outline, shrinking and rising towards the middle
+    n, rings = 192, 24
+    edge = []
+    for i in range(n):
+        t = i * 2 * math.pi / n
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        edge.append((x * 0.033, (y + 2.5) * 0.033))
+    verts, faces = [], []
+    for j in range(rings):
+        k = 1 - j / rings
+        z = 0.165 + 0.17 * math.sqrt(1 - k * k)
+        verts += [(x * k, y * k, z) for x, y in edge]
+    verts.append((0, 0, 0.335))
+    for j in range(rings - 1):
+        for i in range(n):
+            a, b = j * n + i, j * n + (i + 1) % n
+            faces.append((a, a + n, b + n, b))
+    top = len(verts) - 1
+    for i in range(n):
+        faces.append(((rings - 1) * n + i, top, (rings - 1) * n + (i + 1) % n))
+    me = bpy.data.meshes.new('h'); me.from_pydata(verts, [], faces)
+    o = bpy.data.objects.new('h', me); s.collection.objects.link(o); add(o, rose)
+    c = bpy.data.curves.new('r', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = 0.03
+    sp = c.splines.new('POLY'); sp.points.add(n - 1); sp.use_cyclic_u = True
+    for i, (x, y) in enumerate(edge): sp.points[i].co = (x, y, 0.175, 1)
+    o = bpy.data.objects.new('r', c); s.collection.objects.link(o); o.data.materials.append(gold)
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.75, 0.72, 0.85, 1); bg.inputs[1].default_value = 0.55
     def light(loc, energy, size, color):
@@ -84,7 +95,7 @@ def striker():
     light((2.4, -2, 1.6), 25, 2.0, (0.75, 0.6, 1.0))
     s.render.filepath = os.path.join(out, 'carrom_striker.webp'); bpy.ops.render.render(write_still=True)
 
-# Trail texture: tail on the left. The striker's centre sits at u = 0.875, the last part is a round cap around it.
+# Trail texture: tail on the left, the striker's centre on the right edge.
 def trail():
     s = scene(512, 128, 4.0, 48)
     nx, ny = 384, 128
@@ -94,14 +105,12 @@ def trail():
     verts, cols, faces = [], [], []
     for i in range(nx + 1):
         u = i / nx
-        t = min(u / 0.875, 1)
-        past = max(u - 0.875, 0) * 520  # board units beyond the striker's centre
+        t = u
         for j in range(ny + 1):
             v = j / ny * 2 - 1
             verts.append((u * 4 - 2, v * 0.5, 0))
             y = v * 65  # board units across
-            half = 3 + 34 * t ** 0.9
-            if past > 0: half = math.sqrt(max(37 ** 2 - past ** 2, 0.01))
+            half = 3 + 23 * t ** 0.9  # narrower than the striker, so the head hides under it
             d = abs(y) / half
             body = 1 - smooth(0.45, 1.1, d)
             # silky ribbons that weave across each other
@@ -109,17 +118,13 @@ def trail():
                        for c, a, f, p in ((-0.5, 0.25, 9, 0.0), (0.5, 0.25, 9, 3.14), (0.0, 0.42, 13, 1.2), (0.0, 0.42, 13, 4.3)))
             silk *= (1 - smooth(0.8, 1.05, d))
             core = math.exp(-(d / 0.28) ** 2) * smooth(0.3, 1.0, t)
-            r = math.hypot(past, y)
-            glow = math.exp(-(d / 1.15) ** 2) if past == 0 else math.exp(-(r / 44) ** 4)
-            ring = math.exp(-((r - 39) / 9) ** 2) * smooth(0.8, 0.875, u)
-            tip = 1 - smooth(18, 34, past)
-            body *= tip; silk *= tip; core *= tip
+            glow = math.exp(-(d / 0.95) ** 2) * (1 - 0.7 * smooth(0.8, 1.0, t))
             col = mix(lin('19C8FF'), lin('2F55FF'), smooth(0.05, 0.4, t))
             col = mix(col, lin('7A1FFF'), smooth(0.4, 0.75, t))
             col = mix(col, lin('C026F5'), smooth(0.75, 1.0, t))
             col = mix(col, lin('F4ECFF'), min(1, core * 0.9 + silk * 0.55))
-            a = body * 0.62 + silk * 0.55 + core * 0.6 + glow * 0.4 + ring * 0.6
-            a = min(1, a) * smooth(0.0, 0.5, t) * (1 - smooth(0.75, 1.0, abs(v))) * (1 - smooth(0.96, 1.0, u))
+            a = body * 0.62 + silk * 0.55 + core * 0.6 + glow * 0.35
+            a = min(1, a) * smooth(0.0, 0.5, t) * (1 - smooth(0.6, 0.85, abs(v)))
             cols.append((col[0], col[1], col[2], a))
     for i in range(nx):
         for j in range(ny):
