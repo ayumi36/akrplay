@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Store.init(applicationContext)
+        loadCarromWood(applicationContext)
         Sfx.init(applicationContext)
         setContent {
             val dark = isDarkTheme()
