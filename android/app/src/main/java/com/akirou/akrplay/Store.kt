@@ -36,6 +36,8 @@ object Store {
         private set
     var carromStrikerKey by mutableStateOf("heart")
         private set
+    var carromAuraKey by mutableStateOf("core")
+        private set
     val boardTheme: BoardTheme
         get() = BoardThemes.get(boardKey)
 
@@ -55,6 +57,7 @@ object Store {
         carromBoard = sp.getString("carrom_board", "glass") ?: "glass"
         carromTrail = sp.getString("carrom_trail", "galaxy") ?: "galaxy"
         carromStrikerKey = sp.getString("carrom_striker", "heart") ?: "heart"
+        carromAuraKey = sp.getString("carrom_aura", "core") ?: "core"
         dpVersion = if (dpFile.exists()) 1 else 0
     }
 
@@ -86,6 +89,11 @@ object Store {
     fun changeCarromStriker(v: String) {
         carromStrikerKey = v
         sp.edit().putString("carrom_striker", v).apply()
+    }
+
+    fun changeCarromAura(v: String) {
+        carromAuraKey = v
+        sp.edit().putString("carrom_aura", v).apply()
     }
 
     fun changeCarromTrail(v: String) {
