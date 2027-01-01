@@ -171,8 +171,8 @@ private class Carrom {
             d.slide = (d.slide + dt / SLIDE_TIME).coerceAtMost(1f)
             busy = true
         }
-        // Follows the drawn striker, so shots and slides both leave a trail.
-        trail.feed(if (striker.on) striker.shown() else null)
+        // Shots and slides leave a trail. The glide back to the baseline does not.
+        trail.feed(if (striker.on && striker.slide >= 1f) striker.shown() else null)
         if (trail.active) busy = true
         if (busy) frame++
     }
@@ -800,7 +800,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
             }
         }
-        Spacer(Modifier.weight(1.35f))
+        Spacer(Modifier.weight(0.94f))
         Box(Modifier.zIndex(1f).widerBy(12.dp).fillMaxWidth().boardGlow(androidx.compose.ui.graphics.lerp(t.bgGlow, Color.White, 0.12f)).carromRim(t).padding(6.dp)) {
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.pointerInput(g, botTurn) {
@@ -845,7 +845,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
         Box(Modifier.padding(top = 10.dp).height(24.dp), contentAlignment = Alignment.Center) {
             Text(if (w != null) "${names[w]} won!" else g.note, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        Spacer(Modifier.weight(1.05f))
+        Spacer(Modifier.weight(1.46f))
         CarromSlider(g, 0, !botTurn && g.turn == 0, t, art, sliderH, Modifier.fillMaxWidth(0.62f))
         Spacer(Modifier.weight(0.2f))
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
