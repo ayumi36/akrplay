@@ -19,9 +19,12 @@ import kotlin.random.Random
 private const val TAIL = 0.4f // seconds the V streak lasts
 private const val SPARK = 1.1f // seconds a fleck lasts
 private const val HALF = 34f // half width at the striker, its radius
+private const val PUFF = 0.8f // seconds a cloud puff lasts
 
 private class Point(val x: Float, val y: Float) { var age = 0f }
 private class Fleck(var x: Float, var y: Float, val dx: Float, val dy: Float, val size: Float, val tone: Int) { var age = 0f; val phase = Random.nextFloat() * 6.28f }
+
+private class Puff(val x: Float, val y: Float, val size: Float, val tone: Int) { var age = 0f }
 
 private val VIOLET = Color(0xFF9B4DFF)
 private val BLUE = Color(0xFF3D5CFF)
@@ -39,10 +42,12 @@ private val RECOLOR = floatArrayOf(
 class CarromTrail {
     private val points = ArrayList<Point>() // oldest first
     private val flecks = ArrayList<Fleck>()
+    private val puffs = ArrayList<Puff>()
+    private var gap = 0f
     private var last: Offset? = null
     private var travelled = 0f
 
-    val active get() = points.isNotEmpty() || flecks.isNotEmpty()
+    val active get() = points.isNotEmpty() || flecks.isNotEmpty() || puffs.isNotEmpty()
 
     // Call every frame with where the striker is drawn, or null when it is off the board.
     fun feed(at: Offset?) {
@@ -55,6 +60,14 @@ class CarromTrail {
         if (points.isEmpty()) points += Point(from.x, from.y)
         points += Point(at.x, at.y)
         travelled += d
+        gap += d
+        while (gap > 30f) {
+            gap -= 30f
+            // Spaced back along this step, so a fast shot doesn't stack them in one spot.
+            val back = (gap / d).coerceAtMost(1f)
+            fun j() = (Random.nextFloat() - 0.5f) * 36f
+            puffs += Puff(at.x + (from.x - at.x) * back + j(), at.y + (from.y - at.y) * back + j(), 24f + Random.nextFloat() * 24f, Random.nextInt(TONES.size))
+        }
         while (travelled > 16f) {
             travelled -= 16f
             fun r(s: Float) = (Random.nextFloat() - 0.5f) * s
@@ -67,6 +80,8 @@ class CarromTrail {
         val had = active
         points.forEach { it.age += dt }
         flecks.forEach { it.age += dt; it.x += it.dx * dt; it.y += it.dy * dt }
+        puffs.forEach { it.age += dt }
+        puffs.removeAll { it.age >= PUFF }
         points.removeAll { it.age >= TAIL }
         flecks.removeAll { it.age >= SPARK }
         return had
@@ -135,6 +150,15 @@ class CarromTrail {
     }
 
     fun DrawScope.draw(k: Float, art: ImageBitmap?, spark: ImageBitmap?) {
+        // Clouds sit under the streak, swelling as they fade.
+        for (p in puffs) {
+            val t = (p.age / PUFF).coerceIn(0f, 1f)
+            val at = Offset(p.x, p.y) * k
+            val radius = p.size * (0.7f + 0.8f * t) * k
+            if (radius <= 0f) continue
+            val c = TONES[p.tone]
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.55f * (1f - t)), c.copy(alpha = 0.3f * (1f - t)), c.copy(alpha = 0f)), at, radius), radius, at)
+        }
         if (points.size > 1) {
             // Fades out as a whole once the striker stops.
             val fresh = (1f - points.last().age / TAIL).coerceIn(0f, 1f)
