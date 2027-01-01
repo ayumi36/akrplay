@@ -665,10 +665,10 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     DisposableEffect(g) { onDispose { CarromSfx.slide(0f) } }
     val artId = remember { ctx.resources.getIdentifier("carrom_striker", "drawable", ctx.packageName) }
     val art: ImageBitmap? = if (artId != 0) ImageBitmap.imageResource(artId) else null
-    val trailId = remember { ctx.resources.getIdentifier("carrom_trail", "drawable", ctx.packageName) }
-    val trailArt: ImageBitmap? = if (trailId != 0) ImageBitmap.imageResource(trailId) else null
-    val sparkId = remember { ctx.resources.getIdentifier("carrom_spark", "drawable", ctx.packageName) }
-    val sparkArt: ImageBitmap? = if (sparkId != 0) ImageBitmap.imageResource(sparkId) else null
+    val trailStyle = CarromTrails.get(Store.carromTrail)
+    val trailArt = carromImage(trailStyle.art)
+    val bitArt = carromImage(trailStyle.bitArt)
+    var trails by remember { mutableStateOf(false) }
 
     LaunchedEffect(g) {
         val id = online ?: return@LaunchedEffect
@@ -780,6 +780,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val t = CarromThemes.get(Store.carromBoard)
     GameSystemBars()
     if (boards) CarromBoardPicker { boards = false }
+    if (trails) CarromTrailPicker { trails = false }
     CompositionLocalProvider(LocalPal provides look.pal, LocalGlow provides look.glow) {
     val pal = LocalPal.current
     Column(
@@ -836,7 +837,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         }
                     }
                     g.coins.forEach { c -> if (c.on) c.shown()?.let { carromCoin(it * k, c.r * k, c.kind, c.angle) } }
-                    with(g.trail) { draw(k, trailArt, sparkArt) }
+                    with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
                     carromAim(g, k) { pulse.value }
                 }
@@ -857,6 +858,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 RoundButton("\u22EF", pal.fg) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("Boards") }, { menu = false; boards = true })
+                    DropdownMenuItem({ Text("Trails") }, { menu = false; trails = true })
                     DropdownMenuItem({ Text(if (Store.sound) "Sound off" else "Sound on") }, { menu = false; Store.changeSound(!Store.sound) })
                     if (online != null) DropdownMenuItem({ Text("Copy invite") }, { menu = false; invite() })
                     else DropdownMenuItem({ Text("New game") }, { menu = false; round++ })
