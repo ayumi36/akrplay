@@ -42,7 +42,7 @@ class CarromTheme(
 private fun carromTheme(b: BoardTheme) = CarromTheme(
     b.key, b.label,
     wood = lerp(b.light, b.dark, 0.55f), woodLight = lerp(b.light, b.dark, 0.3f),
-    line = lerp(b.dark, Color.Black, 0.5f), spot = lerp(b.dark, Color.Black, 0.15f),
+    line = lerp(b.dark, Color.Black, 0.25f), spot = b.accent,
     rim = b.frameTop, rimDark = b.frameBottom, corner = b.accent,
     bg = lerp(b.frameBottom, Color.Black, 0.6f), bgGlow = lerp(b.frameTop, Color.Black, 0.45f),
 )
@@ -86,24 +86,20 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     drawRoundRect(t.woodLight, cornerRadius = CornerRadius(48 * k))
     // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
-        val o = Offset(it.x + if (it.x < 500f) 6f else -6f, it.y + if (it.y < 500f) 6f else -6f) * k
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), o, 45 * k), 45 * k, o)
+        val o = Offset(it.x + if (it.x < 500f) 5f else -5f, it.y + if (it.y < 500f) 5f else -5f) * k
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), o, 49 * k), 49 * k, o)
     }
     for (side in 0 until 4) rotate(side * 90f, center) {
-        val top = Offset(218 * k, 798 * k)
-        val lane = Size(564 * k, 64 * k)
-        drawRoundRect(t.line, top, lane, CornerRadius(32 * k), style = Stroke(3 * k))
-        for (x in listOf(250f, 750f)) {
-            // Lane ends: a thin ring with a smaller disc inside, on every board.
-            drawCircle(t.spot, 21 * k, Offset(x * k, 830 * k))
-            drawCircle(t.line, 32 * k, Offset(x * k, 830 * k), style = Stroke(3 * k))
+        val top = Offset(190.5f * k, 807.5f * k)
+        val lane = Size(619 * k, 71 * k)
+        drawRoundRect(t.line, top, lane, CornerRadius(35.5f * k), style = Stroke(3 * k))
+        for (x in listOf(226f, 774f)) {
+            // Lane ends: a thick ring with a disc inside.
+            drawCircle(t.spot, 25 * k, Offset(x * k, 843 * k))
+            drawCircle(t.line, 32 * k, Offset(x * k, 843 * k), style = Stroke(7 * k))
         }
-        drawLine(t.line, Offset(115 * k, 885 * k), Offset(305 * k, 695 * k), 2.5f * k)
-        drawCircle(t.line, 6 * k, Offset(115 * k, 885 * k))
-        drawCircle(t.line, 6 * k, Offset(305 * k, 695 * k))
     }
-    drawCircle(t.line, 172 * k, center, style = Stroke(2.5f * k))
-    carromEmblem(k, t)
+    drawCircle(t.line, 172 * k, center, style = Stroke(3 * k))
 }
 
 private fun DrawScope.starPath(n: Int, outer: Float, inner: Float, turn: Float = 0f) = Path().apply {
