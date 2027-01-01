@@ -67,7 +67,7 @@ import kotlin.random.Random
 // Carrom on a 1000 x 1000 board. Player 0 = white (bottom), player 1 = black (top).
 // The physics constants must stay the same as crMove() in the akrm worker.
 private const val COIN = 26f
-private const val STRIKER = 37.5f // 2 above the lane-end circle
+private const val STRIKER = 36f // about the size of the lane-end circle
 private const val POCKET = 48f
 private const val MAX_V = 3740f
 private const val H = 1f / 600f
