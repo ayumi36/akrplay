@@ -1,5 +1,5 @@
 # Renders the carrom striker and trail in Blender: python carrom_render.py <output folder>
-import bpy, math, sys, os
+import bpy, math, sys, os, bisect
 import numpy as np
 out = os.path.abspath(sys.argv[-1])
 os.makedirs(out, exist_ok=True)
@@ -231,36 +231,10 @@ def emit(s, me, name):
     nt.links.new(mx.outputs[0], op.inputs['Surface']); me.materials.append(m)
     s.render.filepath = os.path.join(out, name); bpy.ops.render.render(write_still=True)
 
-# A white star with long thin rays, short diagonal rays and a soft halo; the app tints it.
-def spark():
-    s = scene(128, 128, 2.0, 48)
-    n = 128
-    verts, alphas, faces = [], [], []
-    def ray(a, b, width, reach):  # a runs along the ray, b across it
-        f = max(0, 1 - abs(a) / reach)
-        return math.exp(-(b / (width * f + 0.004)) ** 2) * f ** 1.3
-    for i in range(n + 1):
-        x = i / n * 2 - 1
-        for j in range(n + 1):
-            y = j / n * 2 - 1
-            r = math.hypot(x, y)
-            p, q = (x + y) / 1.4142, (x - y) / 1.4142
-            rays = ray(x, y, 0.075, 0.98) + ray(y, x, 0.075, 0.98) + 0.7 * (ray(p, q, 0.04, 0.5) + ray(q, p, 0.04, 0.5))
-            halo = math.exp(-(r / 0.14) ** 2) + 0.28 * math.exp(-(r / 0.36) ** 2) * max(0, 1 - r)
-            verts.append((x, y, 0)); alphas.append(min(1, rays + halo))
-    for i in range(n):
-        for j in range(n):
-            k = i * (n + 1) + j
-            faces.append((k, k + n + 1, k + n + 2, k + 1))
-    me = bpy.data.meshes.new('s'); me.from_pydata(verts, [], faces)
-    ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
-    for i, a in enumerate(alphas): ca.data[i].color = (1, 1, 1, a)
-    emit(s, me, 'carrom_spark.webp')
-
-# White particle shapes, the app tints them.
+# White particle shapes, the app tints them. Detail lives in the alpha: rays, veins, rims and glints.
 def bit(name, alpha):
-    s = scene(128, 128, 2.0, 48)
-    n = 128
+    s = scene(256, 256, 2.0, 48)
+    n = 255
     verts, alphas, faces = [], [], []
     for i in range(n + 1):
         x = i / n * 2 - 1
@@ -279,23 +253,71 @@ def bit(name, alpha):
 def soft(edge, width=0.05):  # 1 inside, 0 outside, edge is the signed distance
     return min(max(0.5 - edge / width, 0), 1)
 
-def heart(x, y):
-    a, b = x * 1.45, y * 1.45 + 0.1
-    f = (a * a + b * b - 1) ** 3 - a * a * b ** 3
-    return soft(f, 0.12) + 0.3 * math.exp(-(math.hypot(x, y) / 0.6) ** 4)
+def blob(x, y, cx, cy, r):
+    return math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (r * r))
 
+# A cut star: long rays, fine in-between rays, a broken ring, a halo and little companions.
+def spark(x, y):
+    r = math.hypot(x, y)
+    def ray(a, b, width, reach):  # a runs along the ray, b across it
+        f = max(0, 1 - abs(a) / reach)
+        return math.exp(-(b / (width * f + 0.004)) ** 2) * f ** 1.2
+    def cross(turn, width, reach):
+        c, s = math.cos(turn), math.sin(turn)
+        a, b = x * c + y * s, y * c - x * s
+        return ray(a, b, width, reach) + ray(b, a, width, reach)
+    rays = cross(0, 0.065, 0.98) + 0.75 * cross(math.pi / 4, 0.035, 0.6) + 0.45 * (cross(math.pi / 8, 0.018, 0.46) + cross(-math.pi / 8, 0.018, 0.46))
+    ring = 0.5 * math.exp(-((r - 0.34) / 0.012) ** 2) * (0.5 + 0.5 * math.cos(8 * math.atan2(y, x)))
+    halo = blob(x, y, 0, 0, 0.13) + 0.25 * blob(x, y, 0, 0, 0.34) * max(0, 1 - r)
+    motes = sum(blob(x, y, cx, cy, s) for cx, cy, s in ((0.5, 0.36, 0.045), (-0.42, 0.52, 0.03), (-0.55, -0.34, 0.04), (0.34, -0.55, 0.028)))
+    return rays + ring + halo + motes
+
+# The heart's distance from the middle to its edge, by angle.
+def heart_edge():
+    pts = []
+    for i in range(720):
+        t = i * math.pi / 360
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t) + 2.5
+        pts.append((math.atan2(y, x), math.hypot(x, y) * 0.052))
+    pts.sort()
+    return [p[0] for p in pts], [p[1] for p in pts]
+
+HEART = heart_edge()
+
+# A glossy heart: bright rim, hollow-shaded body, an inner outline and a glint.
+def heart(x, y):
+    angles, radii = HEART
+    d = math.hypot(x, y) / radii[bisect.bisect(angles, math.atan2(y, x)) % len(angles)]  # 1 on the edge
+    body = soft(d - 1, 0.04)
+    inner = soft(d - 0.84, 0.04)
+    line = soft(d - 0.68, 0.04) - soft(d - 0.6, 0.04)
+    fill = body * (0.45 + 0.3 * min(d, 1) ** 2) + (body - inner) * 0.6 + line * 0.45
+    return fill + blob(x, y, -0.33, 0.24, 0.11) + 0.8 * blob(x, y, -0.48, 0.04, 0.045) + 0.18 * math.exp(-(d / 1.05) ** 6)
+
+# A blossom petal: notched tip, veins fanning from the stem, a lit edge.
 def petal(x, y):
     t = (y + 0.9) / 1.8
     if t <= 0 or t >= 1: return 0
-    half = 0.55 * math.sin(math.pi * t ** 0.8) ** 0.8
-    if t > 0.82: half = half if abs(x) > (t - 0.82) * 0.9 else 0  # the notch at the tip
-    return soft(abs(x) - half) * (0.7 + 0.3 * min(1, abs(x) / (half + 0.001) + t * 0.4))
+    half = 0.58 * math.sin(math.pi * t ** 0.8) ** 0.8
+    if t > 0.8 and abs(x) < (t - 0.8) * 0.9: return 0  # the notch at the tip
+    body = soft(abs(x) - half, 0.03)
+    q = abs(x) / (half + 0.001)
+    veins = math.exp(-(math.sin(math.atan2(x, y + 1.05) * 17) / 0.22) ** 2) * math.sin(math.pi * t) * max(0, 1 - q * q)
+    spine = math.exp(-(x / 0.018) ** 2) * (1 - t)
+    edge = math.exp(-((q - 0.9) / 0.09) ** 2)
+    return body * (0.42 + 0.3 * t + 0.35 * veins + 0.5 * spine + 0.45 * edge) + blob(x, y, -0.16, 0.28, 0.09) * 0.7 * body
 
+# A soap bubble: double rim, uneven sheen, glints and baby bubbles.
 def bubble(x, y):
-    r = math.hypot(x, y)
-    rim = math.exp(-((r - 0.74) / 0.08) ** 2)
-    shine = math.exp(-(((x + 0.32) / 0.16) ** 2 + ((y - 0.34) / 0.11) ** 2))
-    return rim + shine + soft(r - 0.74) * 0.18
+    r = math.hypot(x, y); a = math.atan2(y, x)
+    rim = math.exp(-((r - 0.74) / 0.035) ** 2) * (0.75 + 0.25 * math.sin(a * 3 + 1))
+    inner = 0.5 * math.exp(-((r - 0.64) / 0.022) ** 2) * max(0, math.cos(a + 0.9))
+    sheen = soft(r - 0.74) * (0.08 + 0.4 * min(1, r / 0.74) ** 6)
+    shine = blob(x, y, -0.32, 0.36, 0.13) + blob(x, y, -0.5, 0.12, 0.05) + 0.6 * blob(x, y, 0.36, -0.38, 0.07)
+    babies = sum(math.exp(-((math.hypot(x - cx, y - cy) - s) / 0.022) ** 2) + blob(x, y, cx - s * 0.35, cy + s * 0.35, s * 0.25)
+                 for cx, cy, s in ((0.76, 0.68, 0.13), (-0.8, -0.64, 0.09)))
+    return rim + inner + sheen + shine + babies
 
 # Key, tail to head colours, ribbon centre colour, strands, flame flicker.
 STYLES = (
@@ -311,4 +333,4 @@ def styles():
     bit('carrom_bit_heart', heart); bit('carrom_bit_petal', petal); bit('carrom_bit_bubble', bubble)
 
 for look in STRIKERS: striker(*look)
-trail(); spark(); styles()
+trail(); bit('carrom_spark', spark); styles()
