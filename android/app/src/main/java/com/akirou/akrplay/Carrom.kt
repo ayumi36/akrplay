@@ -78,8 +78,8 @@ private const val STRIKER_KEEP = 0.82f // speed the striker keeps after a real h
 private const val COIN_KEEP = 0.78f // speed a coin keeps when the striker hits it
 private const val TURN_MS = 30_000f
 // Striker travel: centre of one end circle to the other.
-private const val LANE_LO = 250f
-private const val LANE_HI = 750f
+private const val LANE_LO = 226f
+private const val LANE_HI = 774f
 private const val DROP_TIME = 1.6f // seconds a pocketed piece rests in the pocket
 private const val SLIDE_TIME = 0.55f
 
@@ -108,7 +108,7 @@ private class Drop(val disc: Disc, val from: Offset, val to: Offset) {
 
 private class Carrom {
     val coins = mutableListOf<Disc>()
-    val striker = Disc(500f, 830f, STRIKER, 3)
+    val striker = Disc(500f, 843f, STRIKER, 3)
     var turn by mutableStateOf(0)
     var moving by mutableStateOf(false)
     var winner by mutableStateOf<Int?>(null)
@@ -230,7 +230,7 @@ private class Carrom {
     private fun ring(d: Float, deg: Double, kind: Int) =
         Disc(500f + d * cos(Math.toRadians(deg)).toFloat(), 500f + d * sin(Math.toRadians(deg)).toFloat(), COIN, kind)
 
-    val baseY get() = if (turn == 0) 830f else 170f
+    val baseY get() = if (turn == 0) 843f else 157f
     fun left(kind: Int) = coins.count { it.on && it.kind == kind }
 
     fun place(x: Float) {
@@ -484,7 +484,7 @@ private class Carrom {
         g.quiet = true
         g.coins.forEachIndexed { i, d -> d.x = board[i].first; d.y = board[i].second; d.on = board[i].third }
         g.striker.x = x
-        g.striker.y = if (side == 0) 830f else 170f
+        g.striker.y = if (side == 0) 843f else 157f
         g.striker.vx = v.x; g.striker.vy = v.y
         g.moving = true
         for (n in 1..8000) {
@@ -917,7 +917,7 @@ fun CarromHeroCard(onClick: () -> Unit) {
             carromCoin(Offset(500 * k, 500 * k), 55 * k, 2)
             carromCoin(Offset(400 * k, 450 * k), 55 * k, 0)
             carromCoin(Offset(605 * k, 545 * k), 55 * k, 1)
-            carromStriker(Offset(500 * k, 830 * k), 65 * k, null)
+            carromStriker(Offset(500 * k, 843 * k), 65 * k, null)
         }
         Column(Modifier.align(Alignment.CenterStart).padding(start = u * 22f).width(u * 170f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Carrom", color = ink, fontSize = t(44f), fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
