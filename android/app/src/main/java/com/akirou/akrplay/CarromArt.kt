@@ -36,15 +36,26 @@ class CarromTheme(
     val line: Color, val spot: Color,
     val rim: Color, val rimDark: Color, val corner: Color,
     val bg: Color, val bgGlow: Color,
+    val edgeShade: Boolean = false,
 )
 
 // The carrom boards take their colours from the chess boards, so both games match.
-private fun carromTheme(b: BoardTheme) = CarromTheme(
+private fun carromTheme(b: BoardTheme) = if (b.key == "glass") defaultCarrom(b) else CarromTheme(
     b.key, b.label,
     wood = lerp(b.light, b.dark, 0.55f), woodLight = lerp(b.light, b.dark, 0.3f),
     line = lerp(b.dark, Color.Black, 0.25f), spot = b.accent,
     rim = b.frameTop, rimDark = b.frameBottom, corner = b.accent,
     bg = lerp(b.frameBottom, Color.Black, 0.6f), bgGlow = lerp(b.frameTop, Color.Black, 0.45f),
+)
+
+// Default board: natural tan wood, with the accent kept for the lines, a dark border and deeper corners.
+private fun defaultCarrom(b: BoardTheme) = CarromTheme(
+    b.key, b.label,
+    wood = Color(0xFFB9855C), woodLight = Color(0xFFD5A378),
+    line = lerp(b.dark, Color.Black, 0.45f), spot = lerp(b.accent, Color.Black, 0.1f),
+    rim = lerp(b.accent, Color.Black, 0.62f), rimDark = lerp(b.accent, Color.Black, 0.74f), corner = lerp(b.accent, Color.Black, 0.18f),
+    bg = lerp(b.frameBottom, Color.Black, 0.6f), bgGlow = lerp(b.frameTop, Color.Black, 0.45f),
+    edgeShade = true,
 )
 
 object CarromThemes {
@@ -79,11 +90,27 @@ private fun DrawScope.carromWood(k: Float) {
     }
 }
 
+// Soft shadow falling inwards from all four sides of the playing surface.
+private fun DrawScope.carromShade(k: Float) {
+    val side = 1000 * k
+    val d = 85 * k
+    val dark = Color(0x664A2408)
+    val clear = Color(0x004A2408)
+    val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, side, side, CornerRadius(48 * k))) }
+    clipPath(shape) {
+        drawRect(Brush.verticalGradient(listOf(dark, clear), 0f, d), size = Size(side, d))
+        drawRect(Brush.verticalGradient(listOf(clear, dark), side - d, side), Offset(0f, side - d), Size(side, d))
+        drawRect(Brush.horizontalGradient(listOf(dark, clear), 0f, d), size = Size(d, side))
+        drawRect(Brush.horizontalGradient(listOf(clear, dark), side - d, side), Offset(side - d, 0f), Size(d, side))
+    }
+}
+
 internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset(48f, 952f), Offset(952f, 952f))
 
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     drawRoundRect(t.woodLight, cornerRadius = CornerRadius(48 * k))
     carromWood(k)
+    if (t.edgeShade) carromShade(k)
     // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
         val o = Offset(it.x + if (it.x < 500f) 5f else -5f, it.y + if (it.y < 500f) 5f else -5f) * k
