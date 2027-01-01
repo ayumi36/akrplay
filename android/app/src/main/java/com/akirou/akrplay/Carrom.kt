@@ -366,8 +366,9 @@ private class Carrom {
         enter(c, Offset(c.x, if (turn == 0) 1000f - COIN else COIN))
     }
 
-    private fun resetStriker() {
-        val from = strikerRest()
+    // A new player's striker comes out from the centre, the same player's glides back from where it stopped.
+    private fun resetStriker(fromCentre: Boolean) {
+        val from = if (fromCentre) Offset(500f, 500f) else strikerRest()
         striker.on = true
         place(500f) // nearest free spot to the centre
         enterStriker(from)
@@ -382,7 +383,7 @@ private class Carrom {
         turn = 1 - turn
         note = "Time's up!"
         alert("Time's up!")
-        resetStriker()
+        resetStriker(true)
     }
 
     private fun finish() {
@@ -395,8 +396,7 @@ private class Carrom {
             val from = strikerRest()
             load(it, true)
             if (foul) alert("Foul! Striker pocketed")
-            enterStriker(from)
-            if (covered && queenBy == null) queenBy = p
+            enterStriker(if (turn != p) Offset(500f, 500f) else from) && queenBy == null) queenBy = p
             shots++
             return
         }
@@ -427,7 +427,7 @@ private class Carrom {
             if (winner != null) Sfx.play("win")
         }
         if (!again) turn = 1 - p
-        resetStriker()
+        resetStriker(!again)
     }
 
     // Bot: line up many shots, play each one out on a copy of the board, keep the best result.
