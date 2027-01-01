@@ -1,5 +1,6 @@
 package com.akirou.akrplay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -60,15 +61,14 @@ private val PieceChoices = listOf(
     PieceChoice("Gem", "Outlined pieces with a glossy stone", PieceSets.GEM),
 )
 
-// Two tabs with a pill that slides under the selected one.
+// Tabs with a pill that slides under the selected one.
 @Composable
-private fun PickerTabs(selected: Int, onPick: (Int) -> Unit) {
+private fun PickerTabs(tabs: List<Pair<String, String>>, selected: Int, onPick: (Int) -> Unit) {
     val pal = LocalPal.current
-    val tabs = listOf("grid" to "Board", "chessset" to "Pieces")
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(CircleShape).background(pal.fg.copy(alpha = 0.09f)).padding(4.dp),
     ) {
-        val unit = maxWidth / 2
+        val unit = maxWidth / tabs.size
         val x by animateDpAsState(unit * selected, spring<Dp>(dampingRatio = 0.8f, stiffness = 420f), label = "pickerTab")
         Box(Modifier.offset(x = x).width(unit).height(40.dp).clip(CircleShape).background(Lavender))
         Row(Modifier.fillMaxWidth()) {
@@ -190,20 +190,40 @@ fun AppearanceScreen(onBack: () -> Unit) {
         else -> "monitor"
     }
     val themeKey = if (Store.themeMode == "light" || Store.themeMode == "dark") Store.themeMode else "system"
-    var tab by rememberSaveable { mutableStateOf(0) }
+    // "" is the main list, "chess" and "carrom" are the pages behind its two rows
+    var page by rememberSaveable { mutableStateOf("") }
+    var chessTab by rememberSaveable { mutableStateOf(0) }
+    var carromTab by rememberSaveable { mutableStateOf(0) }
+    BackHandler(enabled = page.isNotEmpty()) { page = "" }
+    val title = when (page) {
+        "chess" -> "Chess appearance"
+        "carrom" -> "Carrom appearance"
+        else -> "Appearance"
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         // The header stays outside the scrolling area. It animates in like the rows below, so it is redrawn while the page slides in
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).appear(0), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).rippleClick(onClick = onBack), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).rippleClick { if (page.isEmpty()) onBack() else page = "" }, contentAlignment = Alignment.Center) {
                 AkIcon("back", pal.fg, 24.dp)
             }
             Spacer(Modifier.width(6.dp))
-            Text("Appearance", color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(title, color = pal.fg, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
 
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        AnimatedContent(
+            targetState = page,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                val dir = if (targetState.isNotEmpty()) 1 else -1
+                (slideInHorizontally(tween(260)) { it / 3 * dir } + fadeIn(tween(220))) togetherWith
+                    (slideOutHorizontally(tween(260)) { -it / 3 * dir } + fadeOut(tween(160)))
+            },
+            label = "appearancePage",
+        ) { shown ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(18.dp))
+        if (shown.isEmpty()) {
         Column(Modifier.appear(0)) {
             FlatDropdown(
                 themeIcon,
@@ -228,10 +248,18 @@ fun AppearanceScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(22.dp))
         Column(Modifier.appear(1)) {
-            PickerTabs(tab) { tab = it }
+            FlatRow("chessset", "Chess appearance", { page = "chess" }, "Board and pieces", shape = groupShape(last = false)) { AkIcon("chevron", pal.dim, 16.dp) }
+            Spacer(Modifier.height(GroupGap))
+            FlatRow("grid", "Carrom appearance", { page = "carrom" }, "Board, trail and striker", shape = groupShape(first = false)) { AkIcon("chevron", pal.dim, 16.dp) }
+        }
+        } else {
+        val chess = shown == "chess"
+        Column {
+            if (chess) PickerTabs(listOf("grid" to "Board", "chessset" to "Pieces"), chessTab) { chessTab = it }
+            else PickerTabs(listOf("grid" to "Board", "sliders" to "Trail", "crown" to "Striker"), carromTab) { carromTab = it }
             Spacer(Modifier.height(18.dp))
             AnimatedContent(
-                targetState = tab,
+                targetState = if (chess) chessTab else carromTab,
                 transitionSpec = {
                     val dir = if (targetState > initialState) 1 else -1
                     (slideInHorizontally(tween(260)) { it / 3 * dir } + fadeIn(tween(220))) togetherWith
@@ -240,12 +268,20 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 label = "picker",
             ) { t ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (t == 0) BoardCarousel() else PieceCarousel()
+                    when {
+                        chess && t == 0 -> BoardCarousel()
+                        chess -> PieceCarousel()
+                        t == 0 -> CarromBoardCarousel()
+                        t == 1 -> CarromTrailCarousel()
+                        else -> CarromStrikerCarousel()
+                    }
                 }
             }
         }
+        }
 
         Spacer(Modifier.height(40.dp))
+        }
         }
     }
 }
