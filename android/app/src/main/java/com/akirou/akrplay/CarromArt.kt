@@ -38,28 +38,20 @@ class CarromTheme(
     val bg: Color, val bgGlow: Color,
 )
 
-private fun theme(key: String, name: String, vararg c: Long) = CarromTheme(
-    key, name, Color(c[0]), Color(c[1]), Color(c[2]), Color(c[3]), Color(c[4]), Color(c[5]), Color(c[6]), Color(c[7]), Color(c[8]),
+// The carrom boards take their colours from the chess boards, so both games match.
+private fun carromTheme(b: BoardTheme) = CarromTheme(
+    b.key, b.label,
+    wood = lerp(b.light, b.dark, 0.55f), woodLight = lerp(b.light, b.dark, 0.3f),
+    line = lerp(b.dark, Color.Black, 0.5f), spot = lerp(b.dark, Color.Black, 0.15f),
+    rim = b.frameTop, rimDark = b.frameBottom, corner = b.accent,
+    bg = lerp(b.frameBottom, Color.Black, 0.6f), bgGlow = lerp(b.frameTop, Color.Black, 0.45f),
 )
 
 object CarromThemes {
-    val all = listOf(
-        // wood, surface, line, spot, rim, rim shade, corner accent, background, glow
-        theme("classic", "Wood", 0xFFC9976A, 0xFFDBAF82, 0xFF6E4428, 0xFFC9702E, 0xFF6B3F2A, 0xFF3F2316, 0xFFF0A04B, 0xFF1F1210, 0xFF4A2A22),
-        theme("sakura", "Sakura", 0xFFD69C93, 0xFFE6B4A8, 0xFF8A3358, 0xFFC4527C, 0xFF7A2F55, 0xFF4A1834, 0xFFFFD3E0, 0xFF1F101C, 0xFF4B2942),
-        theme("midnight", "Midnight", 0xFF7F8DC0, 0xFF9AA7D4, 0xFF27306A, 0xFF4A58B8, 0xFF313B78, 0xFF171D45, 0xFFC9D4FF, 0xFF0C0F22, 0xFF252D55),
-        theme("emerald", "Emerald", 0xFFBFAE7C, 0xFFD2C294, 0xFF2F6B4C, 0xFF2F8A62, 0xFF1D5A40, 0xFF0C3022, 0xFFE8C774, 0xFF0B1C16, 0xFF1F4436),
-        theme("royal", "Royal", 0xFFB89BD0, 0xFFCCB2E2, 0xFF53307F, 0xFF7A48B0, 0xFF472478, 0xFF27114A, 0xFFF4C862, 0xFF150D24, 0xFF37264F),
-        theme("crimson", "Crimson", 0xFFD3AE7E, 0xFFE2C194, 0xFF7E2F3A, 0xFFA8404E, 0xFF6E1726, 0xFF3E0912, 0xFFF2C66B, 0xFF1E0A0E, 0xFF4A1F28),
-        theme("ocean", "Ocean", 0xFF86BCC9, 0xFFA3D0DA, 0xFF1D5A7A, 0xFF2A7FA3, 0xFF155070, 0xFF082C46, 0xFF9FF0F0, 0xFF07192A, 0xFF1A3E57),
-        theme("walnut", "Walnut", 0xFFB58560, 0xFFC89A74, 0xFF4E2D17, 0xFF8A5530, 0xFF4A2A16, 0xFF251408, 0xFFE6B97A, 0xFF170F0A, 0xFF3A281B),
-        theme("slate", "Slate", 0xFFA6AFBA, 0xFFBCC4CE, 0xFF3D485A, 0xFF5A6A85, 0xFF353F4D, 0xFF1A2029, 0xFFF0B45C, 0xFF10141A, 0xFF2A323D),
-        theme("sunset", "Sunset", 0xFFDF9E78, 0xFFECB594, 0xFF8A3550, 0xFFC4506A, 0xFF7E2A48, 0xFF46132C, 0xFFFFD27A, 0xFF1E0F22, 0xFF4C2840),
-        theme("neon", "Neon", 0xFF6D73A8, 0xFF858BBE, 0xFF17143A, 0xFFD93BB0, 0xFF231A52, 0xFF0D0922, 0xFF4DF5E0, 0xFF090A14, 0xFF22204A),
-        theme("mint", "Mint", 0xFF9CCBAC, 0xFFB8DEC4, 0xFF2C6F58, 0xFF3E9A7C, 0xFF1B5C47, 0xFF0A3527, 0xFFF7DC8A, 0xFF0A1F1A, 0xFF1E493C),
-    )
+    // not cached: the Default board follows the accent
+    val all get() = BoardThemes.all().map { carromTheme(it) }
 
-    fun get(key: String) = all.firstOrNull { it.key == key } ?: all[0]
+    fun get(key: String) = carromTheme(BoardThemes.get(key))
 }
 
 // Wood grain in board units, built once: long wavy streaks of darker and lighter fibre.
@@ -315,7 +307,7 @@ fun CarromBoardPicker(onDismiss: () -> Unit) {
                 CarromThemes.all.chunked(3).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { t ->
-                            val on = Store.carromBoard == t.key
+                            val on = CarromThemes.get(Store.carromBoard).key == t.key
                             Column(
                                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(2.dp, if (on) pal.fg else Color.Transparent, RoundedCornerShape(12.dp))
                                     .clickable { Store.changeCarromBoard(t.key) }.padding(5.dp),
@@ -330,6 +322,7 @@ fun CarromBoardPicker(onDismiss: () -> Unit) {
                                 Text(t.name, color = pal.fg, fontSize = 12.sp, maxLines = 1)
                             }
                         }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
