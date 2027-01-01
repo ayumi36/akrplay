@@ -79,7 +79,7 @@ object AuthRepo {
 
     fun signOut() {
         auth.signOut()
-        Store.gamesCache = ""
+        Store.writeGames("")
         Store.changeName("")
     }
 
