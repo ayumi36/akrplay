@@ -64,7 +64,7 @@ import kotlin.random.Random
 // Carrom on a 1000 x 1000 board. Player 0 = white (bottom), player 1 = black (top).
 // The physics constants must stay the same as crMove() in the akrm worker.
 private const val COIN = 26f
-private const val STRIKER = 34f
+private const val STRIKER = 37.5f // 2 above the lane-end circle
 private const val POCKET = 48f
 private const val MAX_V = 3740f
 private const val H = 1f / 600f
@@ -615,7 +615,7 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     fun at(d: Float) = (from + dir * d) * k
     // Capped length. No stop at the rails: the dots run on over the frame.
     val hit = 625f + 160f * power
-    val reach = 85f + 120f * power
+    val reach = 100f + 140f * power
     drawCircle(Color(0x12000000), reach * k, from * k)
     drawCircle(Color(0x66000000), reach * k, from * k, style = Stroke(2 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * k, 9 * k))))
     // White dots carry on past the circle, getting smaller towards the end.
