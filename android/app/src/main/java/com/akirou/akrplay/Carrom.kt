@@ -913,6 +913,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val pulse = rememberInfiniteTransition(label = "aim").animateFloat(0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "pulse")
     val spin = rememberInfiniteTransition(label = "aura").animateFloat(0f, 360f, infiniteRepeatable(tween(5000, easing = LinearEasing)), label = "spin")
     // The ring pulls in while the striker is held.
+    val grip = androidx.compose.animation.core.animateFloatAsState(if (g.held) 1.18f else 1.45f, tween(180), label = "grip")
     val look = rememberGameLook()
     val t = CarromThemes.get(Store.carromBoard)
     GameSystemBars()
@@ -952,6 +953,21 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.onGloballyPositioned { boardAt = it.positionInRoot(); boardTop = boardAt.y; boardWide = it.size.width.toFloat() }.pointerInput(g, botTurn) {
                     if (botTurn) return@pointerInput
+                    // A finger resting on the striker counts as holding it. Nothing is consumed, so aiming still works.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val k = size.width / 1000f
+                        if ((down.position - Offset(g.striker.x, g.striker.y) * k).getDistance() <= STRIKER * 2.6f * k) {
+                            g.held = true
+                            try {
+                                do { val event = awaitPointerEvent() } while (event.changes.any { it.pressed })
+                            } finally {
+                                g.held = false
+                            }
+                        }
+                    }
+                }.pointerInput(g, botTurn) {
+                    if (botTurn) return@pointerInput
                     var mine = true
                     detectDragGestures(
                         // Aiming starts only on the striker. The extra reach covers the finger's first movement.
@@ -984,7 +1000,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     val bad = g.striker.on && !g.moving && g.winner == null && g.blocked()
-                    if (!bad && g.striker.on && !g.moving && g.winner == null && g.striker.slide >= 1f && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
+                    if (!bad && g.striker.on && !g.moving && g.winner == null && g.striker.slide >= 1f && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * grip.value, spin.value) }
                     // An online AI plays with its own striker.
                     val ai = if (online != null) aiKeyOf(aiName).takeIf { it != "stockfish" } else null
                     val puck = { o: Offset, r: Float, angle: Float, theirs: Boolean -> if (theirs && ai != null) aiStriker(ai, o, r) else carromStriker(o, r, art, angle) }
