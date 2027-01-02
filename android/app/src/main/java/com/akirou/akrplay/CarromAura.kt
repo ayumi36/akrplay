@@ -87,15 +87,15 @@ private fun cometPath(at: Offset, R: Float, width: Float): Path = Path().apply {
 // Glow, body and bright core of one comet, turned by `turn` degrees.
 private fun DrawScope.comet(at: Offset, R: Float, turn: Float, tail: Color, mid: Color, head: Color, core: Color) {
     fun fade(a: Color, b: Color, c: Color) = Brush.sweepGradient(
-        0f to a.copy(alpha = 0f), 0.30f to a, 0.58f to b, 0.80f to c, 0.92f to c, 1f to a.copy(alpha = 0f),
+        0f to a.copy(alpha = 0f), 0.16f to a, 0.50f to b, 0.80f to c, 0.92f to c, 1f to a.copy(alpha = 0f),
         center = at,
     )
     rotate(turn, at) {
         val body = fade(tail, mid, head)
-        drawPath(cometPath(at, R, R * 0.40f), body, alpha = 0.18f)
-        drawPath(cometPath(at, R, R * 0.31f), body, alpha = 0.35f)
-        drawPath(cometPath(at, R, R * 0.23f), body)
-        drawPath(cometPath(at, R, R * 0.09f), fade(head, core, core))
+        drawPath(cometPath(at, R, R * 0.50f), body, alpha = 0.22f)
+        drawPath(cometPath(at, R, R * 0.40f), body, alpha = 0.50f)
+        drawPath(cometPath(at, R, R * 0.31f), body)
+        drawPath(cometPath(at, R, R * 0.13f), fade(head, core, core))
     }
 }
 
