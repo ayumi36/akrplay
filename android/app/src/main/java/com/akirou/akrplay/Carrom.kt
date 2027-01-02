@@ -877,7 +877,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val pulse = rememberInfiniteTransition(label = "aim").animateFloat(0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "pulse")
     val spin = rememberInfiniteTransition(label = "aura").animateFloat(0f, 360f, infiniteRepeatable(tween(5000, easing = LinearEasing)), label = "spin")
     // The ring pulls in while the striker is held.
-    val auraSize = androidx.compose.animation.core.animateFloatAsState(if (g.held) 1.32f else 1.6f, tween(180), label = "auraSize")
+    val auraSize = androidx.compose.animation.core.animateFloatAsState(if (g.held) 1.28f else 1.34f, tween(180), label = "auraSize")
     val look = rememberGameLook()
     val t = CarromThemes.get(Store.carromBoard)
     GameSystemBars()
