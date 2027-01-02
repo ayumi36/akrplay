@@ -70,7 +70,7 @@ private const val COIN = 26f
 private const val STRIKER = 36f // about the size of the lane-end circle
 private const val POCKET = 48f // the hole as drawn
 private const val GRAB = 43f // a centre this close to the middle of the hole falls in
-private const val HARD = 2400f // faster than this hits the back of the pocket and bounces out
+private const val HARD = 3200f // faster than this hits the back of the pocket and bounces out
 private const val BACK = 0.45f // bounciness of that back wall
 private const val MAX_V = 3740f
 private const val H = 1f / 600f
@@ -985,13 +985,16 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     val bad = g.striker.on && !g.moving && g.winner == null && g.blocked()
                     if (!bad && g.striker.on && !g.moving && g.winner == null && g.striker.slide >= 1f && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
+                    // An online AI plays with its own striker.
+                    val ai = if (online != null) aiKeyOf(aiName).takeIf { it != "stockfish" } else null
+                    val puck = { o: Offset, r: Float, angle: Float, theirs: Boolean -> if (theirs && ai != null) aiStriker(ai, o, r) else carromStriker(o, r, art, angle) }
                     if (g.striker.on) g.striker.shown()?.let {
                         val o = it * k
                         val r = STRIKER * k
                         if (bad) {
                             // See-through and red: it can't stay here.
                             drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(o, r * 1.1f), androidx.compose.ui.graphics.Paint().apply { alpha = 0.6f })
-                            carromStriker(o, r, art, g.striker.angle)
+                            puck(o, r, g.striker.angle, g.turn != g.me)
                             drawCircle(Color(0x99E50914), r, o)
                             drawContext.canvas.restore()
                             drawCircle(Color(0x55E50914), r * 1.3f, o, style = Stroke(r * 0.3f))
@@ -999,9 +1002,9 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         } else if (g.striker.slide < 1f && (g.striker.from.y < 0f || g.striker.from.y > 1000f)) {
                             // Faded as it leaves the slider, solid by the time it lands.
                             drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(o, r * 1.2f), androidx.compose.ui.graphics.Paint().apply { alpha = 0.4f + 0.6f * g.striker.slide.coerceIn(0f, 1f) })
-                            carromStriker(o, r, art, g.striker.angle)
+                            puck(o, r, g.striker.angle, g.turn != g.me)
                             drawContext.canvas.restore()
-                        } else carromStriker(o, r, art, g.striker.angle)
+                        } else puck(o, r, g.striker.angle, g.turn != g.me)
                     }
                     g.drops.forEach {
                         // Full size all the way: into the pocket, a short rest, then across to its count.
@@ -1011,7 +1014,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         var o = lerp(it.from, it.to, (it.age / 0.18f).coerceAtMost(1f)) * k
                         if (home != null) o = lerp(o, home - boardAt, fly * fly * (3f - 2f * fly))
                         val r = it.disc.r * k
-                        if (it.disc.kind == 3) carromStriker(o, r, art, it.disc.angle) else carromCoin(o, r, it.disc.kind, it.disc.angle, 1f - 0.65f * fly)
+                        if (it.disc.kind == 3) puck(o, r, it.disc.angle, it.side != g.me) else carromCoin(o, r, it.disc.kind, it.disc.angle, 1f - 0.65f * fly)
                         if (fly == 0f) drawCircle(Color(0x40000000), r, o)
                     }
                     carromAim(g, k) { pulse.value }
