@@ -945,7 +945,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             if (online == null && !bot) CarromSlider(g, 1, g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp).onGloballyPositioned { sliderMid[1] = it.positionInRoot().y + it.size.height / 2f })
             else Spacer(Modifier.weight(1f))
             CarromPlayer(oppName, 1 - mine, if (f >= 0) g.pocketed(1 - mine) else 0, if (f >= 0) g.queenState(1 - mine) else 0, g.turn != mine && g.winner == null, { time }, true, t.corner, { spots[1 - mine] = it }) {
-                if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
+                if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else if (bot) BotAvatar(66.dp) else PhotoAvatar(oppName, "", 66.dp)
             }
         }
         Spacer(Modifier.weight(0.94f))
