@@ -203,11 +203,11 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.aiStriker(ai: String, o: Of
         "grok" -> androidx.compose.ui.graphics.SolidColor(Color.Black)
         else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD77655))
     }
+    // The very edge stays the striker's own colour, with one thin line just inside it.
     drawCircle(face, r, o)
-    drawCircle(ring, r * 0.86f, o, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.22f))
-    drawCircle(Color(0x40000000), r, o, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.05f))
+    drawCircle(ring, r * 0.76f, o, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.07f))
     val box = mark.getBounds()
-    val k = r * 1.08f / maxOf(box.width, box.height)
+    val k = r * 1.02f / maxOf(box.width, box.height)
     withTransform({
         translate(o.x - box.center.x * k, o.y - box.center.y * k)
         scale(k, k, Offset.Zero)
