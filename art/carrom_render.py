@@ -332,5 +332,6 @@ def styles():
         trail('carrom_trail_' + key, tones, pale, strands, lick)
     bit('carrom_bit_heart', heart); bit('carrom_bit_petal', petal); bit('carrom_bit_bubble', bubble)
 
-for look in STRIKERS: striker(*look)
 trail(); bit('carrom_spark', spark); styles()
+# The strikers themselves live in their own file.
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'carrom_striker.py')).read())
