@@ -39,30 +39,11 @@ class CarromTheme(
     val edgeShade: Boolean = false,
 )
 
-// Every board has the same colour hierarchy: natural light wood, one theme hue for the markings
-// (soft), the frame (deep) and the background (rich), and gold corners that stand out.
-// The hue comes from the matching chess board.
-private fun carromTheme(b: BoardTheme): CarromTheme {
-    val hue = when (b.key) {
-        "glass" -> b.accent
-        "wood" -> b.frameTop
-        else -> b.dark
-    }
-    return CarromTheme(
-        b.key, b.label,
-        wood = Color(0xFFC9956A), woodLight = Color(0xFFEBC08E),
-        line = lerp(hue, Color.Black, 0.15f), spot = lerp(hue, Color.Black, 0.05f),
-        rim = lerp(hue, Color.Black, 0.4f), rimDark = lerp(hue, Color.Black, 0.58f), corner = Color(0xFFFFC53D),
-        bg = lerp(hue, Color.Black, 0.72f), bgGlow = lerp(hue, Color.Black, 0.3f),
-        edgeShade = true,
-    )
-}
-
 object CarromThemes {
     // not cached: the Default board follows the accent
-    val all get() = BoardThemes.all().map { carromTheme(it) }
+    val all get() = BoardThemes.all().map { carromPalette(it) }
 
-    fun get(key: String) = carromTheme(BoardThemes.get(key))
+    fun get(key: String) = carromPalette(BoardThemes.get(key))
 }
 
 // Photo wood grain from res/drawable-nodpi/carrom_wood.jpg, used when the file exists.
@@ -95,8 +76,8 @@ private fun DrawScope.carromWood(k: Float) {
 private fun DrawScope.carromShade(k: Float) {
     val side = 1000 * k
     val d = 85 * k
-    val dark = Color(0x664A2408)
-    val clear = Color(0x004A2408)
+    val dark = Color(0x403C283C)
+    val clear = Color(0x003C283C)
     val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, side, side, CornerRadius(48 * k))) }
     clipPath(shape) {
         drawRect(Brush.verticalGradient(listOf(dark, clear), 0f, d), size = Size(side, d))
@@ -109,8 +90,13 @@ private fun DrawScope.carromShade(k: Float) {
 internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset(48f, 952f), Offset(952f, 952f))
 
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
-    drawRoundRect(t.woodLight, cornerRadius = CornerRadius(48 * k))
-    carromWood(k)
+    drawRoundRect(Brush.linearGradient(listOf(t.woodLight, t.wood), Offset.Zero, Offset(1000 * k, 1000 * k)), cornerRadius = CornerRadius(48 * k))
+    // Only Classic Wood keeps the wood grain; the others have their own surface.
+    if (t.key == "wood") carromWood(k)
+    carromTexture(t.key)?.let { img ->
+        val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, 1000 * k, 1000 * k, CornerRadius(48 * k))) }
+        clipPath(shape) { drawImage(img, dstSize = IntSize((1000 * k).roundToInt(), (1000 * k).roundToInt()), filterQuality = FilterQuality.Medium) }
+    }
     if (t.edgeShade) carromShade(k)
     // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
@@ -122,6 +108,9 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
         val lane = Size(619 * k, 71 * k)
         drawRoundRect(Color(0x33FFFFFF), top, lane, CornerRadius(35.5f * k))
         drawRoundRect(t.line, top, lane, CornerRadius(35.5f * k), style = Stroke(3 * k))
+        // Corner guide line with its small open ring.
+        drawLine(t.line, Offset(145 * k, 145 * k), Offset(305 * k, 305 * k), 3 * k)
+        drawArc(t.line, -40f, 310f, false, Offset(296 * k, 296 * k), Size(56 * k, 56 * k), style = Stroke(3 * k))
         // The outer line is as bold as the end rings, the inner one stays thin.
         drawLine(t.line, Offset(226 * k, 876 * k), Offset(774 * k, 876 * k), 7 * k)
         for (x in listOf(226f, 774f)) {
@@ -130,6 +119,7 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
             drawCircle(t.line, 32 * k, Offset(x * k, 843 * k), style = Stroke(7 * k))
         }
     }
+    carromAccent(k, t)
     drawCircle(t.line, 172 * k, center, style = Stroke(6 * k))
     carromEmblem(k, t)
 }
