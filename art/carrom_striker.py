@@ -1,4 +1,4 @@
-# Flat, vivid strikers, each with its own design. Run from the end of carrom_render.py, which provides bpy, os and out.
+# Flat, vivid, minimal strikers. Run from the end of carrom_render.py, which provides bpy, os and out.
 import numpy as np
 
 N, SS = 384, 4
@@ -31,67 +31,95 @@ def heart(s, dy=0.0):
 def sparkle(x, y, s):
     return (np.abs(X - x) / s) ** 0.6 + (np.abs(Y - y) / s) ** 0.6 < 1
 
-def petal(deg, length, wide, notch):
-    t = math.radians(deg)
-    u = X * math.cos(t) + Y * math.sin(t)  # along the petal
-    v = Y * math.cos(t) - X * math.sin(t)
-    f = np.clip(u / length, 0, 1)
-    return (u > 0) & (u < length - notch * np.clip(1 - np.abs(v) / (wide * 0.45), 0, 1)) & (np.abs(v) < wide * np.sin(np.pi * f ** 0.85) ** 0.65)
+# Shared rim: dark edge, bright ring, thin dark line, flat face.
+def frame(p, ring, dark, face):
+    for r, colour in ((0.99, dark), (0.962, ring), (0.895, dark), (0.868, face)):
+        p(circle(r), colour)
 
-# White coin, one big folded heart.
 def love(p):
-    p(circle(0.99), 'E0103F'); p(circle(0.86), 'FFF4F6')
-    p(heart(0.04), 'FF2D5F'); p(heart(0.04) & (X > 0), 'D6003C')
+    frame(p, 'FF1F55', 'A8002F', 'FFF1F4')
+    p(heart(0.037, -0.07), 'FF1F55')  # sits a little low so it looks centred
 
-# Night sky: a crescent moon and a few stars, no rings.
 def galaxy(p):
-    p(circle(0.99), '0B1650'); p(circle(0.99) & (X + Y < -0.25), '14246E')
-    p(circle(0.46, -0.16, 0.06) & ~circle(0.40, 0.04, 0.18), 'FFD93B')
-    for x, y, s in ((0.42, 0.34, 0.26), (0.30, -0.42, 0.18), (-0.30, 0.66, 0.11)): p(sparkle(x, y, s), 'FFFFFF')
-    for x, y, s in ((0.70, -0.10, 0.04), (-0.62, -0.42, 0.05), (0.02, -0.72, 0.03), (0.06, 0.52, 0.035)): p(circle(s, x, y), '6FD8FF')
+    frame(p, '2B3FC4', '0A1250', '14206E')
+    p(circle(0.46, -0.08, -0.04) & ~circle(0.40, 0.12, 0.10), 'FFD93B')
+    p(sparkle(0.32, 0.30, 0.26), 'FFFFFF')
 
-# One large blossom that fills the coin.
-def sakura(p):
-    p(circle(0.99), 'FF4F93')
-    for i in range(5): p(petal(90 + i * 72, 0.88, 0.40, 0.17), 'FFE4EF')
-    for i in range(5): p(petal(90 + i * 72, 0.50, 0.17, 0.0), 'FF9CC2')
-    p(circle(0.17), 'E8186A')
-    for i in range(5):
-        x, y = at(0.28, 126 + i * 72); p(circle(0.055, x, y), 'FFC21A')
-
-# Three curling wings of fire.
 def phoenix(p):
-    p(circle(0.99), '8F0A1E')
-    for radius, turn, colour in ((0.93, 0, 'FF4B12'), (0.70, 22, 'FF9A0A'), (0.46, 44, 'FFE03A')):
-        f = np.clip(R / radius, 0, 1)
-        swirl = np.mod(A - np.radians(turn) - f * 2.6, 2 * np.pi / 3)
-        p((R < radius) & (swirl < (1 - f) * 2.0 + 0.04), colour)
-    p(circle(0.14), 'FFF6D0')
+    frame(p, 'FF5A14', '8F0A1E', 'B8102A')
+    f = np.clip(R / 0.68, 0, 1)
+    swirl = np.mod(A - f * 2.4, 2 * np.pi / 3)
+    p((R < 0.68) & (swirl < (1 - f) * 1.7 + 0.05), 'FFC21A')
+    p(circle(0.13), 'FFF1C2')
 
-# A setting sun over three rolling waves.
 def ocean(p):
-    p(circle(0.99), '8FE8F0'); p(circle(0.34, 0, 0.30), 'FFB627')
-    for base, shift, colour in ((0.02, 0.0, '18B8D0'), (-0.28, 1.9, '0A7FC2'), (-0.58, 3.8, '0A4A94')):
-        p(circle(0.99) & (Y < base + 0.13 * np.sin(X * 6.5 + shift)), colour)
-        p(circle(0.99) & (np.abs(Y - base - 0.13 * np.sin(X * 6.5 + shift)) < 0.028), 'FFFFFF')
+    frame(p, '0A8FD0', '064A80', '7FE3EA')
+    for base in (0.28, 0.0, -0.28):
+        p((np.abs(X) < 0.60) & (np.abs(Y - base - 0.09 * np.sin(X * 7.5)) < 0.055), '0A6FAE')
 
-# Violet geometry: a six-point star cut into two-tone blades.
 def prism(p):
-    p(circle(0.99), '4B1391'); p(circle(0.88), 'C9A0FF')
-    for i in range(6):
-        d = 90 + i * 60
-        p(poly([(0, 0), at(0.88, d), at(0.46, d + 30)]), '8A3FE0')
-        p(poly([(0, 0), at(0.88, d), at(0.46, d - 30)]), 'A866FF')
-    for i in range(3):
+    frame(p, '8A3FE0', '3A0C7A', 'D9BFFF')
+    for i, colour in enumerate(('A866FF', '7A2FD6', '4B1391')):
         d = 90 + i * 120
-        p(poly([(0, 0), at(0.36, d - 30), at(0.60, d), at(0.36, d + 30)]), '2A0760')
+        p(poly([(0, 0), at(0.58, d - 60), at(0.58, d), at(0.58, d + 60)]), colour)
+
+def ramp(value, stops):
+    xs = [s[0] for s in stops]
+    cols = np.array([rgb(s[1]) for s in stops])
+    return np.dstack([np.interp(value, xs, cols[:, i]) for i in range(3)]).astype(np.float32)
+
+# An almond petal from the middle: distance along it (0..1), distance across, half width there.
+def almond(deg, length, wide, grow=0.0):
+    t = math.radians(deg)
+    u = X * math.cos(t) + Y * math.sin(t)
+    v = Y * math.cos(t) - X * math.sin(t)
+    f = np.clip(u / (length + grow), 0, 1)
+    half = wide * np.sin(np.pi * f ** 0.9) ** 0.8
+    return (u > 0) & (u < length + grow) & (np.abs(v) < half + grow), f, v, half
+
+# The owner's lotus-sakura: five split petals with white edges and fine veins.
+def sakura(p):
+    frame(p, 'FF0A86', 'AE0050', 'FF96CF')
+    soft = ramp(R, ((0.0, 'C4004F'), (0.22, 'FF0A7E'), (0.48, 'FF7CC8'), (0.80, 'FFD9F5')))
+    hot = ramp(R, ((0.0, 'B8004C'), (0.28, 'FF007A'), (0.56, 'FF55B4')))
+    for i in range(5):
+        d = 90 + i * 72
+        lobes = (d - 10, d + 10)
+        for a in lobes:
+            p(almond(a, 0.82, 0.175, 0.022)[0], 'FFFFFF')
+        for a in lobes:
+            p(almond(a, 0.82, 0.175)[0], soft)
+        for a in lobes:
+            m, f, v, half = almond(a, 0.82, 0.175)
+            for k in (-0.55, 0.0, 0.55):
+                p(m & (f > 0.25) & (f < 0.94) & (np.abs(v - k * half) < 0.0045), 'FFE8F8')
+        p(almond(d, 0.57, 0.17, 0.007)[0], 'FFC4E8')
+        m, f, v, half = almond(d, 0.57, 0.17)
+        p(m, hot)
+        p(m & (f < 0.95) & (np.abs(v) < 0.004), 'FF9AD2')
+
+# Drop the original art at art/sakura_striker.png and it is used instead of the drawing above.
+def own_art(path):
+    src = bpy.data.images.load(path)
+    w, h = src.size
+    px = np.empty(w * h * 4, np.float32); src.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)[::-1]
+    # the coin sits in the middle of the picture, a little inside its edges
+    gx = np.clip(((0.497 + X * 0.485) * w).astype(int), 0, w - 1)
+    gy = np.clip(((0.497 - Y * 0.485) * h).astype(int), 0, h - 1)
+    img = px[gy, gx].copy()
+    img[R >= 0.99] = 0
+    return img
 
 def save(name, design):
     img = np.zeros((N * SS, N * SS, 4), np.float32)
     def paint(mask, colour):
-        img[mask, :3] = rgb(colour); img[mask, 3] = 1
-    design(paint)
-    img[(R >= 0.955) & (R < 0.99), :3] *= 0.72  # thin edge so the coin reads on any board
+        img[mask, :3] = rgb(colour) if isinstance(colour, str) else colour[mask]
+        img[mask, 3] = 1
+    if design is sakura and os.path.exists('art/sakura_striker.png'):
+        img = own_art('art/sakura_striker.png')
+    else:
+        design(paint)
     small = img.reshape(N, SS, N, SS, 4)
     small = small.mean(axis=(1, 3))
     small[..., :3] /= np.maximum(small[..., 3:], 1e-6)
