@@ -899,16 +899,21 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.onGloballyPositioned { boardAt = it.positionInRoot() }.pointerInput(g, botTurn) {
                     if (botTurn) return@pointerInput
                     var drag = Offset.Zero
+                    var mine = true
                     detectDragGestures(
-                        onDragStart = { drag = Offset.Zero },
-                        onDragEnd = { if (online == null) g.shoot(g.aim) else send(g.aim); g.aim = Offset.Zero },
+                        // Two players share one phone: each may only aim from their own half.
+                        onDragStart = { start ->
+                            drag = Offset.Zero
+                            mine = online != null || bot || (start.y > size.height / 2f) == (g.turn == 0)
+                        },
+                        onDragEnd = { if (mine) { if (online == null) g.shoot(g.aim) else send(g.aim) }; g.aim = Offset.Zero },
                         onDragCancel = { g.aim = Offset.Zero },
                     ) { change, amount ->
                         change.consume()
                         drag += amount
                         // Pull back: the shot goes opposite to the drag. A third of the board is full power.
                         val len = drag.getDistance()
-                        if (len > 0f && !g.moving) g.aim = drag / len * -(min(len / (size.width / 3f), 1f) * MAX_V)
+                        if (mine && len > 0f && !g.moving) g.aim = drag / len * -(min(len / (size.width / 3f), 1f) * MAX_V)
                     }
                 },
             ) {
