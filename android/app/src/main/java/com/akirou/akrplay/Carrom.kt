@@ -1003,7 +1003,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     if (!bad && g.striker.on && !g.moving && g.winner == null && g.striker.slide >= 1f && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * grip.value, spin.value) }
                     // An online AI plays with its own striker.
                     val ai = if (online != null) aiKeyOf(aiName).takeIf { it != "stockfish" } else null
-                    val puck = { o: Offset, r: Float, angle: Float, theirs: Boolean -> if (theirs && ai != null) aiStriker(ai, o, r) else carromStriker(o, r, art, angle) }
+                    val puck = { o: Offset, r: Float, angle: Float, theirs: Boolean -> if (theirs && ai != null) aiStriker(ai, o, r) else if (theirs && bot && online == null) botStriker(o, r) else carromStriker(o, r, art, angle) }
                     if (g.striker.on) g.striker.shown()?.let {
                         val o = it * k
                         val r = STRIKER * k
