@@ -12,16 +12,16 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Spinning rings around the striker ("powers"). R is the ring radius.
-internal val CARROM_AURAS = listOf("core" to "Core", "flare" to "Flare", "none" to "Off")
+// Moving rings around the striker. R is the ring radius, spin runs 0..360 and repeats.
+internal val CARROM_AURAS = listOf("sakura" to "Sakura", "aurora" to "Aurora", "none" to "Off")
 
+// Any other saved key (an older aura) shows Sakura.
 internal fun DrawScope.carromAura(key: String, at: Offset, R: Float, spin: Float) {
-    if (key == "core") coreAura(at, R, spin)
-    if (key == "flare") flareAura(at, R, spin)
-}
-
-private fun DrawScope.arc(color: Color, at: Offset, R: Float, from: Float, sweep: Float, width: Float) {
-    drawArc(color, from, sweep, false, at - Offset(R, R), Size(2 * R, 2 * R), style = Stroke(width, cap = StrokeCap.Butt))
+    when (key) {
+        "none" -> {}
+        "aurora" -> auroraAura(at, R, spin)
+        else -> sakuraAura(at, R, spin)
+    }
 }
 
 private fun polar(at: Offset, r: Float, deg: Float): Offset {
@@ -29,91 +29,84 @@ private fun polar(at: Offset, r: Float, deg: Float): Offset {
     return at + Offset(cos(t).toFloat() * r, sin(t).toFloat() * r)
 }
 
-// Soft halo: rings that get wider and fainter.
-private fun DrawScope.halo(color: Color, at: Offset, R: Float) {
-    for ((w, a) in listOf(0.52f to 0.08f, 0.40f to 0.12f, 0.29f to 0.18f)) {
-        drawCircle(color.copy(alpha = a), R, at, style = Stroke(R * w))
-    }
-}
+private fun wave(deg: Float) = sin(Math.toRadians(deg.toDouble())).toFloat()
 
-// Thick white plates edged in blue, with a second ring turning the other way.
-private fun DrawScope.coreAura(at: Offset, R: Float, spin: Float) {
-    halo(Color(0xFF12C4FF), at, R * 0.97f)
-    rotate(spin, at) {
-        for (i in 0 until 5) {
-            val a = i * 72f
-            arc(Color(0xFF0666D6), at, R, a, 60f, R * 0.20f)
-            arc(Color(0xFF35D6FF), at, R * 1.005f, a + 1.5f, 57f, R * 0.15f)
-            arc(Color.White, at, R * 1.015f, a + 5f, 50f, R * 0.085f)
-            // Notch hanging inwards at the end of each plate.
-            arc(Color(0xFF0666D6), at, R * 0.89f, a + 44f, 16f, R * 0.07f)
-        }
-    }
-    rotate(-spin, at) {
-        for (i in 0 until 4) {
-            val a = i * 90f
-            arc(Color(0xFF0A4FC4), at, R * 0.80f, a + 8f, 72f, R * 0.10f)
-            arc(Color(0xFF1FA2FF), at, R * 0.80f, a + 11f, 66f, R * 0.055f)
-            arc(Color(0xFFC9F6FF), at, R * 0.80f, a + 20f, 30f, R * 0.025f)
-        }
-    }
-}
-
-// A band along the ring from 0 to [sweep] degrees, thin at the tail and [width] thick at the head.
-private fun crescent(at: Offset, R: Float, sweep: Float, width: Float): Path {
-    val n = 60
-    fun edge(i: Int, side: Float): Offset {
-        val f = i / n.toFloat()
-        return polar(at, R + side * width * (0.15f + 0.85f * f) / 2f, sweep * f)
-    }
-    return Path().apply {
-        edge(0, 1f).let { moveTo(it.x, it.y) }
-        for (i in 1..n) edge(i, 1f).let { lineTo(it.x, it.y) }
-        for (i in n downTo 0) edge(i, -1f).let { lineTo(it.x, it.y) }
+// A four-point sparkle.
+private fun DrawScope.twinkle(c: Offset, s: Float, color: Color) {
+    if (s <= 0f) return
+    val p = Path().apply {
+        moveTo(c.x, c.y - s)
+        quadraticBezierTo(c.x, c.y, c.x + s, c.y)
+        quadraticBezierTo(c.x, c.y, c.x, c.y + s)
+        quadraticBezierTo(c.x, c.y, c.x - s, c.y)
+        quadraticBezierTo(c.x, c.y, c.x, c.y - s)
         close()
     }
+    drawCircle(color.copy(alpha = 0.30f), s * 0.75f, c)
+    drawPath(p, color)
 }
 
-// Orange comet ring with a round bright head and a burning tail.
-private fun DrawScope.flareAura(at: Offset, R: Float, spin: Float) {
-    // Twice the speed of Core, so the comet feels alive.
-    rotate(spin * 2f, at) {
-        val sweep = 300f
-        fun fire(vararg stops: Pair<Float, Color>) = Brush.sweepGradient(*stops, center = at)
-        val body = fire(
-            0f to Color(0x00FF2A00), 0.18f to Color(0xFFFF3A00), 0.48f to Color(0xFFFF8000),
-            0.80f to Color(0xFFFFC61A), 0.87f to Color(0xFFFFE45C), 1f to Color(0x00FF2A00),
-        )
-        drawPath(crescent(at, R, sweep, R * 0.52f), body, alpha = 0.16f)
-        drawPath(crescent(at, R, sweep, R * 0.32f), body, alpha = 0.35f)
-        drawPath(crescent(at, R, sweep, R * 0.19f), body)
-        val hot = fire(
-            0f to Color(0x00FFD000), 0.35f to Color(0x00FFD000), 0.65f to Color(0xFFFFE27A),
-            0.83f to Color(0xFFFFFDE8), 1f to Color(0x00FFD000),
-        )
-        drawPath(crescent(at, R, sweep, R * 0.08f), hot)
+// A notched blossom petal, tip pointing up before it is turned.
+private fun DrawScope.petalAt(c: Offset, s: Float, turn: Float) {
+    val p = Path().apply {
+        moveTo(c.x, c.y + s)
+        cubicTo(c.x - s, c.y + s * 0.4f, c.x - s * 0.85f, c.y - s * 0.9f, c.x - s * 0.25f, c.y - s)
+        lineTo(c.x, c.y - s * 0.65f)
+        lineTo(c.x + s * 0.25f, c.y - s)
+        cubicTo(c.x + s * 0.85f, c.y - s * 0.9f, c.x + s, c.y + s * 0.4f, c.x, c.y + s)
+        close()
+    }
+    rotate(turn, c) {
+        drawPath(p, Brush.verticalGradient(listOf(Color(0xFFFFE3EE), Color(0xFFFF6FA5), Color(0xFFD62E74)), c.y - s, c.y + s))
+        drawPath(p, Color(0xFFB81E63), style = Stroke(s * 0.09f))
+    }
+}
 
-        val head = polar(at, R, sweep)
-        drawCircle(Color(0x55FFB000), R * 0.19f, head)
-        drawCircle(Color(0xFFFFD83D), R * 0.095f, head)
-        drawCircle(Color(0xFFFFFDE8), R * 0.055f, head)
+// Blossom petals circling the striker, each leaving a fading pink breeze.
+private fun DrawScope.sakuraAura(at: Offset, R: Float, spin: Float) {
+    for ((w, a) in listOf(0.40f to 0.07f, 0.24f to 0.10f)) {
+        drawCircle(Color(0xFFFF4F93).copy(alpha = a), R, at, style = Stroke(R * w))
+    }
+    for (i in 0 until 5) {
+        val a = spin + i * 72f
+        // Breeze behind the petal, thinner and fainter further back.
+        for (j in 1..8) {
+            val f = 1f - j / 9f
+            drawArc(
+                Color(0xFFE8488A).copy(alpha = 0.75f * f), a - j * 6f, 6.4f, false,
+                at - Offset(R, R), Size(2 * R, 2 * R), style = Stroke(R * 0.09f * f, cap = StrokeCap.Round),
+            )
+        }
+        // Each petal breathes in and out and flutters as it flies.
+        val flutter = wave(spin * 4f + i * 72f)
+        petalAt(polar(at, R * (1f + 0.04f * flutter), a), R * (0.18f + 0.015f * flutter), a + 180f + 22f * flutter)
+    }
+    for (i in 0 until 5) {
+        val shine = wave(spin * 5f + i * 144f).coerceAtLeast(0f)
+        twinkle(polar(at, R * 1.17f, i * 72f + 36f - spin), R * 0.11f * shine, Color(0xFFFFC93C))
+    }
+}
 
-        // Flame licks and sparks peeling off the tail.
-        val flame = Brush.radialGradient(0.7f to Color(0xFFFFB000), 0.95f to Color(0xCCFF3D00), center = at, radius = R * 1.35f)
-        for ((start, lift) in listOf(12f to 1.30f, 36f to 1.24f, 62f to 1.18f, 90f to 1.13f)) {
-            val tongue = Path().apply {
-                val a = polar(at, R * 0.99f, start + 30f)
-                val tip = polar(at, R * lift, start - 12f)
-                val b = polar(at, R * 0.94f, start + 8f)
-                moveTo(a.x, a.y)
-                polar(at, R * 1.17f, start + 12f).let { quadraticBezierTo(it.x, it.y, tip.x, tip.y) }
-                polar(at, R * 1.02f, start).let { quadraticBezierTo(it.x, it.y, b.x, b.y) }
-                close()
-            }
-            drawPath(tongue, flame)
+// Two ribbons of light weaving through each other.
+private fun DrawScope.auroraAura(at: Offset, R: Float, spin: Float) {
+    fun ribbon(phase: Float, turn: Float): Path = Path().apply {
+        for (i in 0..120) {
+            val d = i * 3f
+            val p = polar(at, R * (1f + 0.085f * wave(d * 3f + phase)), d + turn)
+            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
         }
-        for ((deg, d, s) in listOf(Triple(-14f, 1.16f, 0.030f), Triple(2f, 0.84f, 0.022f), Triple(20f, 1.33f, 0.018f))) {
-            drawCircle(Color(0xFFFF7A00), R * s, polar(at, R * d, deg))
-        }
+        close()
+    }
+    val cool = Brush.sweepGradient(listOf(Color(0xFF00D9B0), Color(0xFF2E8BFF), Color(0xFF8B4DFF), Color(0xFF00D9B0)), center = at)
+    val warm = Brush.sweepGradient(listOf(Color(0xFFB34DFF), Color(0xFFFF4FA3), Color(0xFF2EC5FF), Color(0xFFB34DFF)), center = at)
+    for ((path, brush) in listOf(ribbon(spin * 3f, spin) to cool, ribbon(180f - spin * 3f, -spin) to warm)) {
+        drawPath(path, brush, alpha = 0.14f, style = Stroke(R * 0.30f))
+        drawPath(path, brush, alpha = 0.35f, style = Stroke(R * 0.16f))
+        drawPath(path, brush, style = Stroke(R * 0.07f))
+        drawPath(path, Color.White, alpha = 0.65f, style = Stroke(R * 0.018f))
+    }
+    for (i in 0 until 3) {
+        val a = spin * 2f + i * 120f
+        twinkle(polar(at, R, a), R * (0.17f + 0.04f * wave(spin * 6f + i * 120f)), Color.White)
     }
 }
