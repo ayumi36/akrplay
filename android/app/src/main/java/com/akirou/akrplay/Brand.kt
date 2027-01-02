@@ -192,6 +192,35 @@ fun BrandIcon(ai: String, side: Dp, modifier: Modifier = Modifier) {
     }
 }
 
+// An AI's carrom striker: its own mark (the same one as its avatar) on a plain face, ringed in its colour.
+fun androidx.compose.ui.graphics.drawscope.DrawScope.aiStriker(ai: String, o: Offset, r: Float) {
+    val mark = when (ai) { "gpt" -> gptMark; "grok" -> grokMark; "gemini" -> geminiStar; else -> claudeMark }
+    // GPT's mark is white, so its striker is dark.
+    val face = if (ai == "gpt") Color(0xFF17191C) else Color.White
+    val ring: Brush = when (ai) {
+        "gemini" -> Brush.sweepGradient(listOf(Color(0xFF6AA7FF), Color(0xFFFF7A70), Color(0xFFFFD45C), Color(0xFF6FD08C), Color(0xFF6AA7FF)), center = o)
+        "gpt" -> androidx.compose.ui.graphics.SolidColor(Color(0xFFE8EAED))
+        "grok" -> androidx.compose.ui.graphics.SolidColor(Color.Black)
+        else -> androidx.compose.ui.graphics.SolidColor(Color(0xFFD77655))
+    }
+    drawCircle(face, r, o)
+    drawCircle(ring, r * 0.86f, o, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.22f))
+    drawCircle(Color(0x40000000), r, o, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.05f))
+    val box = mark.getBounds()
+    val k = r * 1.08f / maxOf(box.width, box.height)
+    withTransform({
+        translate(o.x - box.center.x * k, o.y - box.center.y * k)
+        scale(k, k, Offset.Zero)
+    }) {
+        when (ai) {
+            "gemini" -> drawPath(mark, geminiBrush)
+            "gpt" -> drawPath(mark, Color.White)
+            "grok" -> drawPath(mark, Color.Black)
+            else -> drawPath(mark, Color(0xFFD77655))
+        }
+    }
+}
+
 @Composable
 fun AiAvatar(ai: String, side: Dp, modifier: Modifier = Modifier) {
     val pal = LocalPal.current
