@@ -250,7 +250,20 @@ private fun DrawScope.carromCenter(k: Float, t: CarromTheme) {
 
 // kind: 0 white, 1 black, 2 queen
 internal fun DrawScope.carromCoin(o: Offset, r: Float, kind: Int, angle: Float = 0f, alpha: Float = 1f) {
-    // Seen straight from above: no side wall or drop shadow, the height map does the depth.
+    // Small soft contact shadow, dropped a little below the coin. The height map does the rest of the depth.
+    val c = o + Offset(r * 0.04f, r * 0.12f)
+    val sr = r * 1.22f
+    val shade = Color(0xFF3A1A08)
+    drawCircle(
+        Brush.radialGradient(
+            0f to shade.copy(alpha = 0.45f * alpha),
+            0.72f to shade.copy(alpha = 0.40f * alpha),
+            0.86f to shade.copy(alpha = 0.18f * alpha),
+            1f to Color.Transparent,
+            center = c, radius = sr,
+        ),
+        sr, c,
+    )
     drawImage(COIN_ART[kind], dstOffset = IntOffset((o.x - r).roundToInt(), (o.y - r).roundToInt()), dstSize = IntSize((2 * r).roundToInt(), (2 * r).roundToInt()), alpha = alpha, filterQuality = FilterQuality.High)
 }
 
