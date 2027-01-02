@@ -1001,12 +1001,13 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     carromAim(g, k) { pulse.value }
                 }
             }
-            FoulBanner(banner, g.alertText, Modifier.align(Alignment.Center))
         }
         // Only results and short messages show here.
         val w = g.winner
-        Box(Modifier.padding(top = 10.dp).height(24.dp), contentAlignment = Alignment.Center) {
-            Text(if (w != null) "${names[w]} won!" else g.note, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        // A foul card takes the message's place, off the board so it never hides a coin.
+        Box(Modifier.padding(top = 8.dp).height(56.dp), contentAlignment = Alignment.TopCenter) {
+            if (!banner) Text(if (w != null) "${names[w]} won!" else g.note, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            FoulBanner(banner, g.alertText, Modifier)
         }
         Spacer(Modifier.weight(1.46f))
         CarromSlider(g, 0, !botTurn && g.turn == 0, t, art, sliderH, Modifier.fillMaxWidth(0.62f))
@@ -1036,15 +1037,26 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
 private fun FoulBanner(visible: Boolean, text: String, modifier: Modifier) {
     AnimatedVisibility(
         visible, modifier,
-        enter = slideInVertically { -it * 3 } + fadeIn() + scaleIn(initialScale = 0.7f),
-        exit = fadeOut() + slideOutVertically { -it },
+        enter = slideInVertically { it / 2 } + fadeIn() + scaleIn(initialScale = 0.85f),
+        exit = fadeOut() + slideOutVertically { it / 2 },
     ) {
-        val shape = RoundedCornerShape(30.dp)
-        Text(
-            text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFFFF5A55), Color(0xFFB0101A))))
-                .border(2.dp, Color.White.copy(alpha = 0.7f), shape).padding(horizontal = 22.dp, vertical = 11.dp),
-        )
+        val shape = RoundedCornerShape(28.dp)
+        // "Foul! Striker pocketed" reads as a title with a line under it.
+        val title = text.substringBefore("! ")
+        val detail = text.substringAfter("! ", "")
+        Row(
+            Modifier.clip(shape).background(Color(0xF2FFFFFF)).border(2.dp, Color(0xFFE5383B), shape)
+                .padding(start = 8.dp, end = 22.dp, top = 7.dp, bottom = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFFE5383B)), contentAlignment = Alignment.Center) {
+                Text("!", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            }
+            Column {
+                Text(if (detail.isEmpty()) title else "$title!", color = Color(0xFFB0101A), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                if (detail.isNotEmpty()) Text(detail, color = Color(0xFF4A1F27), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
     }
 }
 
