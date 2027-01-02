@@ -729,7 +729,7 @@ private fun DrawScope.carromAim(g: Carrom, k: Float, phase: () -> Float) {
     fun at(d: Float) = (from + dir * d) * k
     // Capped length. No stop at the rails: the dots run on over the frame.
     val hit = 625f + 160f * power
-    val reach = 100f + 140f * power
+    val reach = 96f + 128f * power
     drawCircle(Color(0x12000000), reach * k, from * k)
     drawCircle(Color(0x66000000), reach * k, from * k, style = Stroke(2 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * k, 9 * k))))
     // White dots carry on past the circle, getting smaller towards the end.
