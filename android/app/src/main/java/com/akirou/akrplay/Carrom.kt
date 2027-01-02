@@ -920,10 +920,11 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     var drag = Offset.Zero
                     var mine = true
                     detectDragGestures(
-                        // Two players share one phone: each may only aim from their own half.
+                        // Aiming starts only on the striker. The extra reach covers the finger's first movement.
                         onDragStart = { start ->
                             drag = Offset.Zero
-                            mine = online != null || bot || (start.y > size.height / 2f) == (g.turn == 0)
+                            val k = size.width / 1000f
+                            mine = (start - Offset(g.striker.x, g.striker.y) * k).getDistance() <= STRIKER * 2.6f * k
                         },
                         onDragEnd = { if (mine) { if (online == null) g.shoot(g.aim) else send(g.aim) }; g.aim = Offset.Zero },
                         onDragCancel = { g.aim = Offset.Zero },
