@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 object CarromStrikers {
     val all = listOf(
         "heart" to "Heart", "galaxy" to "Galaxy", "sakura" to "Sakura",
-        "phoenix" to "Phoenix", "ocean" to "Ocean", "classic" to "Classic",
+        "phoenix" to "Phoenix", "ocean" to "Ocean", "classic" to "Prism",
     )
 
     fun art(key: String) = if (key == "heart" || all.none { it.first == key }) "carrom_striker" else "carrom_striker_$key"
