@@ -69,8 +69,8 @@ import kotlin.random.Random
 private const val COIN = 26f
 private const val STRIKER = 36f // about the size of the lane-end circle
 private const val POCKET = 48f // the hole as drawn
-private const val GRAB = 38f // a centre this close to the middle of the hole falls in
-private const val HARD = 1700f // faster than this hits the back of the pocket and bounces out
+private const val GRAB = 43f // a centre this close to the middle of the hole falls in
+private const val HARD = 2400f // faster than this hits the back of the pocket and bounces out
 private const val BACK = 0.45f // bounciness of that back wall
 private const val MAX_V = 3740f
 private const val H = 1f / 600f
@@ -902,7 +902,6 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
     val pulse = rememberInfiniteTransition(label = "aim").animateFloat(0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "pulse")
     val spin = rememberInfiniteTransition(label = "aura").animateFloat(0f, 360f, infiniteRepeatable(tween(5000, easing = LinearEasing)), label = "spin")
     // The ring pulls in while the striker is held.
-    val auraSize = androidx.compose.animation.core.animateFloatAsState(if (g.held) 1.28f else 1.34f, tween(180), label = "auraSize")
     val look = rememberGameLook()
     val t = CarromThemes.get(Store.carromBoard)
     GameSystemBars()
@@ -973,7 +972,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     val bad = g.striker.on && !g.moving && g.winner == null && g.blocked()
-                    if (!bad && g.striker.on && !g.moving && g.winner == null) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * auraSize.value, spin.value) }
+                    if (!bad && g.striker.on && !g.moving && g.winner == null && !g.held && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
                     if (g.striker.on) g.striker.shown()?.let {
                         val o = it * k
                         val r = STRIKER * k
