@@ -91,6 +91,11 @@ private const val SLIDE_TIME = 0.55f
 private const val FLY_AT = 0.5f // when a pocketed piece leaves for its owner's count
 private const val ARRIVE = 1.1f
 
+// Where the two sliders and the board were last laid out on screen, so a new turn's striker can come from its slider.
+private val sliderMid = floatArrayOf(Float.NaN, Float.NaN)
+private var boardTop = 0f
+private var boardWide = 0f
+
 private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { // 0 white, 1 black, 2 queen, 3 striker
     var popped = false // bounced out of a pocket and not clear of it yet
     var vx = 0f
@@ -465,8 +470,12 @@ private class Carrom {
         enter(c, Offset(c.x, if (turn == 0) 1000f - COIN else COIN))
     }
 
-    // A new player's striker comes in from their own edge to the middle of the baseline.
-    private fun entry() = Offset(500f, if (turn == 0) 1000f - STRIKER else STRIKER)
+    // A new player's striker comes out of their own slider to the middle of the baseline.
+    private fun entry(): Offset {
+        val at = sliderMid[turn]
+        val y = if (!at.isNaN() && boardWide > 0f) (at - boardTop) * 1000f / boardWide else if (turn == 0) 1250f else -250f
+        return Offset(500f, y)
+    }
 
     // The same player's striker glides back from where it stopped.
     private fun resetStriker(newTurn: Boolean) {
@@ -930,7 +939,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                 HumanAvatar(meName, 66.dp)
             }
             // The far side has a person only in a two player game, not against the bot or an AI.
-            if (online == null && !bot) CarromSlider(g, 1, g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp))
+            if (online == null && !bot) CarromSlider(g, 1, g.turn == 1, t, art, sliderH, Modifier.weight(1f).padding(horizontal = 8.dp).onGloballyPositioned { sliderMid[1] = it.positionInRoot().y + it.size.height / 2f })
             else Spacer(Modifier.weight(1f))
             CarromPlayer(oppName, 1 - mine, if (f >= 0) g.pocketed(1 - mine) else 0, if (f >= 0) g.queenState(1 - mine) else 0, g.turn != mine && g.winner == null, { time }, true, t.corner, { spots[1 - mine] = it }) {
                 if (online != null) AiAvatar(aiKeyOf(aiName), 66.dp) else PhotoAvatar(oppName, "", 66.dp)
@@ -939,7 +948,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
         Spacer(Modifier.weight(0.94f))
         Box(Modifier.zIndex(1f).widerBy(12.dp).fillMaxWidth().boardGlow(androidx.compose.ui.graphics.lerp(t.bgGlow, Color.White, 0.12f)).carromRim(t).padding(6.dp)) {
             Canvas(
-                Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.onGloballyPositioned { boardAt = it.positionInRoot() }.pointerInput(g, botTurn) {
+                Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.onGloballyPositioned { boardAt = it.positionInRoot(); boardTop = boardAt.y; boardWide = it.size.width.toFloat() }.pointerInput(g, botTurn) {
                     if (botTurn) return@pointerInput
                     var mine = true
                     detectDragGestures(
@@ -973,7 +982,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     val bad = g.striker.on && !g.moving && g.winner == null && g.blocked()
-                    if (!bad && g.striker.on && !g.moving && g.winner == null && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
+                    if (!bad && g.striker.on && !g.moving && g.winner == null && g.striker.slide >= 1f && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
                     if (g.striker.on) g.striker.shown()?.let {
                         val o = it * k
                         val r = STRIKER * k
@@ -985,6 +994,11 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                             drawContext.canvas.restore()
                             drawCircle(Color(0x55E50914), r * 1.3f, o, style = Stroke(r * 0.3f))
                             drawCircle(Color(0xFFE50914), r * 1.25f, o, style = Stroke(r * 0.12f))
+                        } else if (g.striker.slide < 1f && (g.striker.from.y < 0f || g.striker.from.y > 1000f)) {
+                            // Faded as it leaves the slider, solid by the time it lands.
+                            drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(o, r * 1.2f), androidx.compose.ui.graphics.Paint().apply { alpha = 0.4f + 0.6f * g.striker.slide.coerceIn(0f, 1f) })
+                            carromStriker(o, r, art, g.striker.angle)
+                            drawContext.canvas.restore()
                         } else carromStriker(o, r, art, g.striker.angle)
                     }
                     g.drops.forEach {
@@ -1001,16 +1015,15 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     carromAim(g, k) { pulse.value }
                 }
             }
+            FoulBanner(banner, g.alertText, Modifier.align(Alignment.Center))
         }
         // Only results and short messages show here.
         val w = g.winner
-        // A foul card takes the message's place, off the board so it never hides a coin.
-        Box(Modifier.padding(top = 8.dp).height(56.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.padding(top = 10.dp).height(24.dp), contentAlignment = Alignment.Center) {
             if (!banner) Text(if (w != null) "${names[w]} won!" else g.note, color = pal.fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            FoulBanner(banner, g.alertText, Modifier)
         }
         Spacer(Modifier.weight(1.46f))
-        CarromSlider(g, 0, !botTurn && g.turn == 0, t, art, sliderH, Modifier.fillMaxWidth(0.62f))
+        CarromSlider(g, 0, !botTurn && g.turn == 0, t, art, sliderH, Modifier.fillMaxWidth(0.62f).onGloballyPositioned { sliderMid[0] = it.positionInRoot().y + it.size.height / 2f })
         Spacer(Modifier.weight(0.2f))
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             RoundButton("\u2190", pal.fg, onBack)
@@ -1037,25 +1050,26 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
 private fun FoulBanner(visible: Boolean, text: String, modifier: Modifier) {
     AnimatedVisibility(
         visible, modifier,
-        enter = slideInVertically { it / 2 } + fadeIn() + scaleIn(initialScale = 0.85f),
-        exit = fadeOut() + slideOutVertically { it / 2 },
+        enter = fadeIn() + scaleIn(initialScale = 1.15f),
+        exit = fadeOut(),
     ) {
-        val shape = RoundedCornerShape(28.dp)
-        // "Foul! Striker pocketed" reads as a title with a line under it.
-        val title = text.substringBefore("! ")
-        val detail = text.substringAfter("! ", "")
-        Row(
-            Modifier.clip(shape).background(Color(0xF2FFFFFF)).border(2.dp, Color(0xFFE5383B), shape)
-                .padding(start = 8.dp, end = 22.dp, top = 7.dp, bottom = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFFE5383B)), contentAlignment = Alignment.Center) {
-                Text("!", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        // A see-through band across the board between two red lines.
+        val red = Color(0xFFFF3B3F)
+        val line = Brush.horizontalGradient(listOf(Color.Transparent, red, red, red, Color.Transparent))
+        val shade = Color(0xFF140C0C)
+        val foul = text.startsWith("Foul! ")
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(2.5.dp).background(line))
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.horizontalGradient(listOf(shade.copy(alpha = 0.35f), shade.copy(alpha = 0.82f), shade.copy(alpha = 0.82f), shade.copy(alpha = 0.35f))))
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(if (foul) "Foul" else "Queen", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(if (foul) text.removePrefix("Foul! ") else text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
-            Column {
-                Text(if (detail.isEmpty()) title else "$title!", color = Color(0xFFB0101A), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                if (detail.isNotEmpty()) Text(detail, color = Color(0xFF4A1F27), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            }
+            Box(Modifier.fillMaxWidth().height(2.5.dp).background(line))
         }
     }
 }
