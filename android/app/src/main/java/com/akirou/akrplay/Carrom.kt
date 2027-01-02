@@ -1106,6 +1106,19 @@ private fun RoundButton(icon: String, color: Color, onClick: () -> Unit) {
 // Games tab card. Tapping it opens the Carrom rooms.
 @Composable
 fun CarromHeroCard(onClick: () -> Unit) {
+    // res/drawable-nodpi/carrom_card.webp is the card image, as for Chess and Tic-Tac-Toe; the art below is the fallback.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val res = remember { ctx.resources.getIdentifier("carrom_card", "drawable", ctx.packageName) }
+    if (res != 0) {
+        val shape = RoundedCornerShape(28.dp)
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).softShadow(18.dp, shape).clip(shape).clickable(onClick = onClick)) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(res), contentDescription = "Carrom",
+                modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+        }
+        return
+    }
     val ink = Color(0xFF06403F)
     val teal = Color(0xFF0E9C97)
     BoxWithConstraints(
