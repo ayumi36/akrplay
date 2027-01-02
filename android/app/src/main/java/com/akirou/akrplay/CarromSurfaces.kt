@@ -68,6 +68,13 @@ private fun noise(x: Float, y: Float, cell: Float): Float {
 private fun tint(rgb: Int, a: Float) = ((a.coerceIn(0f, 1f) * 255).toInt() shl 24) or rgb
 
 private fun texel(key: String, x: Float, y: Float): Int = when (key) {
+    "wood" -> {
+        // Long grain lines that wander a little, with fine streaks between them.
+        val warp = noise(x, y, 230f) * 20f + noise(x, y, 75f) * 3f
+        val ring = sin(x / 11f + warp) * 0.5f + 0.5f
+        val streak = noise(x, y / 16f, 4f) - 0.5f
+        tint(0x96602F, ring * ring * ring * 0.26f + streak * 0.14f)
+    }
     "lagoon" -> {
         val u = x + (noise(x, y, 160f) - 0.5f) * 150f
         val v = y + (noise(x + 700f, y + 300f, 160f) - 0.5f) * 150f
@@ -76,7 +83,7 @@ private fun texel(key: String, x: Float, y: Float): Int = when (key) {
     }
     "slate", "graphite" -> {
         val m = noise(x, y, 170f) - 0.5f + (hash((x / 2f).toInt(), (y / 2f).toInt()) - 0.5f) * 0.4f
-        tint(if (m > 0f) 0xFFFFFF else 0x1E2638, abs(m) * 0.14f)
+        tint(if (m > 0f) 0xFFFFFF else 0x1E2638, abs(m) * 0.3f)
     }
     "emerald" -> {
         val warp = noise(x, y, 200f) * 6f + noise(x, y, 70f) * 1.4f
@@ -86,7 +93,7 @@ private fun texel(key: String, x: Float, y: Float): Int = when (key) {
     }
     "blossom" -> {
         val m = hash((x / 2f).toInt(), (y / 2f).toInt()) - 0.5f
-        tint(if (m > 0f) 0xFFFFFF else 0xC8648C, abs(m) * 0.07f)
+        tint(if (m > 0f) 0xFFFFFF else 0xC8648C, abs(m) * 0.15f)
     }
     else -> 0
 }
@@ -99,7 +106,7 @@ private fun texture(key: String) = textures.getOrPut(key) {
 }
 
 internal fun carromTexture(key: String): ImageBitmap? =
-    if (key in listOf("lagoon", "slate", "graphite", "emerald", "blossom")) texture(key) else null
+    if (key in listOf("wood", "lagoon", "slate", "graphite", "emerald", "blossom")) texture(key) else null
 
 // A pointed petal around [c], from [from] to [tip] units above it, [w] wide.
 private fun petal(c: Offset, from: Float, tip: Float, w: Float) = Path().apply {
