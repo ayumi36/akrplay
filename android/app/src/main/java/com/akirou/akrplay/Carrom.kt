@@ -301,6 +301,24 @@ private class Carrom {
 
     fun blocked() = coins.any { it.on && hypot(it.x - striker.x, it.y - striker.y) < it.r + STRIKER }
 
+    // Follows the finger on the slider, even over a coin.
+    fun hover(x: Float) {
+        if (moving) return
+        striker.x = x.coerceIn(LANE_LO, LANE_HI)
+        striker.y = baseY
+        striker.slide = 1f
+        frame++
+    }
+
+    // Finger lifted on a coin: glide softly to the nearest free spot.
+    fun settle() {
+        if (moving || !blocked()) return
+        striker.from = Offset(striker.x, striker.y)
+        striker.x = freeX(striker.x)
+        striker.slide = 0f
+        frame++
+    }
+
     private fun start(v: Offset) {
         sunk.clear(); foul = false; acc = 0f; tick = 0
         (coins + striker).forEach { it.slide = 1f }
@@ -644,7 +662,7 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
             if (!enabled) return@pointerInput
             fun move(x: Float) {
                 val r = size.height / 2f
-                if (g.winner == null) g.place(LANE_LO + ((x - r) / (size.width - 2 * r)) * (LANE_HI - LANE_LO))
+                if (g.winner == null) g.hover(LANE_LO + ((x - r) / (size.width - 2 * r)) * (LANE_HI - LANE_LO))
             }
             awaitEachGesture {
                 var c = awaitFirstDown()
@@ -657,6 +675,7 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
                     } while (c.pressed)
                 } finally {
                     g.held = false
+                    g.settle()
                 }
             }
         },
@@ -669,7 +688,7 @@ private fun CarromSlider(g: Carrom, side: Int, enabled: Boolean, t: CarromTheme,
         drawRoundRect(Brush.verticalGradient(listOf(t.wood, t.woodLight, t.wood)), Offset(e, e), inner, CornerRadius(r - e))
         drawRoundRect(t.rim, Offset(e, e), inner, CornerRadius(r - e), style = Stroke(size.height * 0.035f))
         // The handle rests in the middle while a shot rolls or on the other player's turn.
-        val at = if (g.frame >= 0 && !g.moving && g.turn == side) g.striker.x.coerceIn(LANE_LO, LANE_HI) else 500f
+        val at = if (g.frame >= 0 && !g.moving && g.turn == side) (g.striker.shown()?.x ?: g.striker.x).coerceIn(LANE_LO, LANE_HI) else 500f
         val x = r + (at - LANE_LO) / (LANE_HI - LANE_LO) * (size.width - 2 * r)
         translate(x, r) { carromStriker(Offset.Zero, r * 0.88f, art) }
     }
@@ -927,8 +946,21 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                         drawCircle(Color(0xFFFFD75A), (COIN + 2f) * k, it * k, style = Stroke(3 * k))
                     }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
-                    if (g.striker.on && !g.moving && g.winner == null) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * auraSize.value, spin.value) }
-                    if (g.striker.on) g.striker.shown()?.let { carromStriker(it * k, STRIKER * k, art, g.striker.angle) }
+                    val bad = g.striker.on && !g.moving && g.winner == null && g.blocked()
+                    if (!bad && g.striker.on && !g.moving && g.winner == null) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * auraSize.value, spin.value) }
+                    if (g.striker.on) g.striker.shown()?.let {
+                        val o = it * k
+                        val r = STRIKER * k
+                        if (bad) {
+                            // See-through and red: it can't stay here.
+                            drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(o, r * 1.1f), androidx.compose.ui.graphics.Paint().apply { alpha = 0.6f })
+                            carromStriker(o, r, art, g.striker.angle)
+                            drawCircle(Color(0x99E50914), r, o)
+                            drawContext.canvas.restore()
+                            drawCircle(Color(0x55E50914), r * 1.3f, o, style = Stroke(r * 0.3f))
+                            drawCircle(Color(0xFFE50914), r * 1.25f, o, style = Stroke(r * 0.12f))
+                        } else carromStriker(o, r, art, g.striker.angle)
+                    }
                     g.drops.forEach {
                         // Full size all the way: into the pocket, a short rest, then across to its count.
                         val home = if (it.disc.kind == 3 || it.disc.on) null else spots[if (it.disc.kind == 2) it.side else it.disc.kind]
