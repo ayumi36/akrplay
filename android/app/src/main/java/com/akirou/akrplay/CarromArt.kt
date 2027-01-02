@@ -96,8 +96,6 @@ internal val CARROM_POCKETS = listOf(Offset(48f, 48f), Offset(952f, 48f), Offset
 
 internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
     drawRoundRect(Brush.linearGradient(listOf(t.woodLight, t.wood), Offset.Zero, Offset(1000 * k, 1000 * k)), cornerRadius = CornerRadius(48 * k))
-    // Only Classic Wood keeps the wood grain; the others have their own surface.
-    if (t.key == "wood") carromWood(k)
     carromTexture(t.key)?.let { img ->
         val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, 1000 * k, 1000 * k, CornerRadius(48 * k))) }
         clipPath(shape) { drawImage(img, dstSize = IntSize((1000 * k).roundToInt(), (1000 * k).roundToInt()), filterQuality = FilterQuality.Medium) }
