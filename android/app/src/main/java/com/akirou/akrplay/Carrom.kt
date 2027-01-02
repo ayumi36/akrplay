@@ -267,8 +267,8 @@ private class Carrom {
     init {
         coins += Disc(500f, 500f, COIN, 2)
         // Packed like a real break: corners two coins out, edge coins nearer (no gaps).
-        // The whole rack is turned a random way, so no colour always faces the same pocket.
-        val spin = Random.nextDouble(360.0)
+        // One of 12 turns, 10 degrees apart (the rack repeats every 120), so no colour always faces the same pocket.
+        val spin = 18.0 + Random.nextInt(12) * 10
         for (i in 0 until 6) coins += ring(52.2f, i * 60.0 + spin, i % 2)
         for (i in 0 until 12) coins += ring(if (i % 2 == 0) 104.4f else 90.42f, i * 30.0 + spin, (i + 1) % 2)
     }
