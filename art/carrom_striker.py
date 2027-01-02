@@ -68,35 +68,8 @@ def ramp(value, stops):
     cols = np.array([rgb(s[1]) for s in stops])
     return np.dstack([np.interp(value, xs, cols[:, i]) for i in range(3)]).astype(np.float32)
 
-# An almond petal from the middle: distance along it (0..1), distance across, half width there.
-def almond(deg, length, wide, grow=0.0):
-    t = math.radians(deg)
-    u = X * math.cos(t) + Y * math.sin(t)
-    v = Y * math.cos(t) - X * math.sin(t)
-    f = np.clip(u / (length + grow), 0, 1)
-    half = wide * np.sin(np.pi * f ** 0.9) ** 0.8
-    return (u > 0) & (u < length + grow) & (np.abs(v) < half + grow), f, v, half
-
-# The owner's lotus-sakura: five split petals with white edges and fine veins.
-def sakura(p):
-    frame(p, 'FF0A86', 'AE0050', 'FF96CF')
-    soft = ramp(R, ((0.0, 'C4004F'), (0.22, 'FF0A7E'), (0.48, 'FF7CC8'), (0.80, 'FFD9F5')))
-    hot = ramp(R, ((0.0, 'B8004C'), (0.28, 'FF007A'), (0.56, 'FF55B4')))
-    for i in range(5):
-        d = 90 + i * 72
-        lobes = (d - 10, d + 10)
-        for a in lobes:
-            p(almond(a, 0.82, 0.175, 0.022)[0], 'FFFFFF')
-        for a in lobes:
-            p(almond(a, 0.82, 0.175)[0], soft)
-        for a in lobes:
-            m, f, v, half = almond(a, 0.82, 0.175)
-            for k in (-0.55, 0.0, 0.55):
-                p(m & (f > 0.25) & (f < 0.94) & (np.abs(v - k * half) < 0.0045), 'FFE8F8')
-        p(almond(d, 0.57, 0.17, 0.007)[0], 'FFC4E8')
-        m, f, v, half = almond(d, 0.57, 0.17)
-        p(m, hot)
-        p(m & (f < 0.95) & (np.abs(v) < 0.004), 'FF9AD2')
+# sakura() is traced from the owner's artwork and lives in its own file.
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'carrom_sakura.py')).read())
 
 # Drop the original art at art/sakura_striker.png and it is used instead of the drawing above.
 def own_art(path):
