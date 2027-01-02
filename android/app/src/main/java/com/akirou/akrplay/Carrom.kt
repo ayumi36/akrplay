@@ -1079,6 +1079,7 @@ private fun FoulBanner(visible: Boolean, text: String, modifier: Modifier) {
         val line = Brush.horizontalGradient(listOf(Color.Transparent, red, red, red, Color.Transparent))
         val shade = Color(0xFF140C0C)
         val foul = text.startsWith("Foul! ")
+        val late = text == "Time's up!"
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(2.5.dp).background(line))
             Column(
@@ -1087,8 +1088,8 @@ private fun FoulBanner(visible: Boolean, text: String, modifier: Modifier) {
                     .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(if (foul) "Foul" else "Queen", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                Text(if (foul) text.removePrefix("Foul! ") else text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(if (foul) "Foul" else if (late) "Time's up" else "Queen", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(if (foul) text.removePrefix("Foul! ") else if (late) "Turn passes" else text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             Box(Modifier.fillMaxWidth().height(2.5.dp).background(line))
         }
