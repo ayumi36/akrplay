@@ -69,11 +69,15 @@ private fun tint(rgb: Int, a: Float) = ((a.coerceIn(0f, 1f) * 255).toInt() shl 2
 
 private fun texel(key: String, x: Float, y: Float): Int = when (key) {
     "wood" -> {
-        // Long grain lines that wander a little, with fine streaks between them.
-        val warp = noise(x, y, 230f) * 20f + noise(x, y, 75f) * 3f
-        val ring = sin(x / 11f + warp) * 0.5f + 0.5f
-        val streak = noise(x, y / 16f, 4f) - 0.5f
-        tint(0x96602F, ring * ring * ring * 0.26f + streak * 0.14f)
+        // Nearly straight grain: soft tonal bands, thin growth lines, fine fibres and short pores.
+        val u = x + (noise(x, y, 320f) - 0.5f) * 26f + (noise(x, y, 90f) - 0.5f) * 4f
+        val band = noise(u, y / 40f, 30f) - 0.5f
+        val s = sin(u / 7f + noise(u, y / 10f, 55f) * 5f) * 0.5f + 0.5f
+        val s2 = s * s
+        val line = s2 * s2 * s2 * s2
+        val fibre = noise(u, y / 30f, 4f) - 0.5f
+        val pore = (noise(u, y / 7f, 2.2f) - 0.68f).coerceAtLeast(0f)
+        tint(0x96602F, 0.07f + band * 0.16f + line * 0.15f + fibre * 0.11f + pore * 0.55f)
     }
     "lagoon" -> {
         val u = x + (noise(x, y, 160f) - 0.5f) * 150f
@@ -139,7 +143,7 @@ private fun DrawScope.sparkle(c: Offset, r: Float, color: Color) {
     )
 }
 
-// One small scene per board, in two opposite quarters. Classic Wood, Slate and Emerald stay plain.
+// One small scene per board, in two opposite quarters. Classic Wood, Lagoon, Slate and Emerald stay plain.
 internal fun DrawScope.carromAccent(k: Float, t: CarromTheme) = scale(k, k, pivot = Offset.Zero) {
     when (t.key) {
         "glass" -> for ((x, y, r) in listOf(
@@ -149,17 +153,6 @@ internal fun DrawScope.carromAccent(k: Float, t: CarromTheme) = scale(k, k, pivo
             drawCircle(Color(0x70FFFFFF), r, Offset(x, y))
             drawCircle(Color.White, r, Offset(x, y), style = Stroke(3f))
             drawCircle(Color.White, r * 0.16f, Offset(x - r * 0.38f, y - r * 0.38f))
-        }
-        "lagoon" -> {
-            for ((c, a) in listOf(Offset(290f, 705f) to 50f, Offset(710f, 295f) to 230f)) rotate(a, c) {
-                drawPath(petal(c, -45f, 48f, 25f), Color(0xEBF89473))
-                rotate(180f, c) { drawPath(petal(c, 36f, 80f, 24f), Color(0xD2F89473)) }
-                drawCircle(Color(0xFFFFF4EC), 11f, Offset(c.x, c.y - 14f))
-            }
-            for ((c, r) in listOf(Offset(290f, 295f) to 40f, Offset(322f, 335f) to 23f, Offset(710f, 708f) to 40f, Offset(672f, 742f) to 23f)) {
-                drawArc(Color(0xE67ABC98), 30f, 310f, true, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r))
-            }
-            blossomFlower(Offset(290f, 295f), 25f, 8, Color(0xFFFFD2E1), Color(0xFFBE6991))
         }
         "graphite" -> {
             for (c in listOf(Offset(290f, 300f), Offset(710f, 700f))) {
