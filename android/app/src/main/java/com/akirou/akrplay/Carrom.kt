@@ -972,7 +972,7 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
                     }
                     with(g.trail) { draw(k, trailStyle, trailArt, bitArt) }
                     val bad = g.striker.on && !g.moving && g.winner == null && g.blocked()
-                    if (!bad && g.striker.on && !g.moving && g.winner == null && !g.held && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
+                    if (!bad && g.striker.on && !g.moving && g.winner == null && g.aim == Offset.Zero) g.striker.shown()?.let { carromAura(Store.carromAuraKey, it * k, STRIKER * k * 1.45f, spin.value) }
                     if (g.striker.on) g.striker.shown()?.let {
                         val o = it * k
                         val r = STRIKER * k
