@@ -68,7 +68,10 @@ import kotlin.random.Random
 // The physics constants must stay the same as crMove() in the akrm worker.
 private const val COIN = 26f
 private const val STRIKER = 36f // about the size of the lane-end circle
-private const val POCKET = 48f
+private const val POCKET = 48f // the hole as drawn
+private const val GRAB = 38f // a centre this close to the middle of the hole falls in
+private const val HARD = 1700f // faster than this hits the back of the pocket and bounces out
+private const val BACK = 0.45f // bounciness of that back wall
 private const val MAX_V = 3740f
 private const val H = 1f / 600f
 private const val FRICTION = 600f
@@ -89,6 +92,7 @@ private const val FLY_AT = 0.5f // when a pocketed piece leaves for its owner's 
 private const val ARRIVE = 1.1f
 
 private class Disc(var x: Float, var y: Float, val r: Float, val kind: Int) { // 0 white, 1 black, 2 queen, 3 striker
+    var popped = false // bounced out of a pocket and not clear of it yet
     var vx = 0f
     var vy = 0f
     var on = true
@@ -380,7 +384,26 @@ private class Carrom {
                     d.vy *= -RAIL; d.vx *= 0.98f
                 }
             }
-            val hole = CARROM_POCKETS.firstOrNull { hypot(it.x - d.x, it.y - d.y) < POCKET }
+            var hole = CARROM_POCKETS.firstOrNull { hypot(it.x - d.x, it.y - d.y) < POCKET }
+            if (hole == null) d.popped = false
+            else {
+                val v = hypot(d.vx, d.vy)
+                // (nx, ny) points from the middle of the board into the corner.
+                val nx = if (hole.x < 500f) -0.7071f else 0.7071f
+                val ny = if (hole.y < 500f) -0.7071f else 0.7071f
+                if (hypot(hole.x - d.x, hole.y - d.y) >= GRAB || (d.popped && v > 120f)) hole = null
+                else if (v > HARD) {
+                    // Too fast to drop: it flies over the hole, hits the back and comes out.
+                    val into = d.vx * nx + d.vy * ny
+                    if (into > 0f && (d.x - hole.x) * nx + (d.y - hole.y) * ny >= 0f) {
+                        d.vx -= (1f + BACK) * into * nx
+                        d.vy -= (1f + BACK) * into * ny
+                        d.popped = true
+                        if (!quiet) CarromSfx.play("rail", v / 2000f)
+                    }
+                    hole = null
+                }
+            }
             if (hole != null) {
                 val rest = Offset(hole.x + if (hole.x < 500f) 6f else -6f, hole.y + if (hole.y < 500f) 6f else -6f)
                 drops += Drop(d, Offset(d.x, d.y), rest, turn)
