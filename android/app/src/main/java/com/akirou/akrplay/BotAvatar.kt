@@ -9,8 +9,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+
+// The Bot's own striker: white with a pink ring and the robot's screen in the middle.
+internal fun DrawScope.botStriker(o: Offset, r: Float) {
+    val pink = Color(0xFFFF80A6)
+    val dark = Color(0xFF3A1F33)
+    val eye = Color(0xFF7CF5FF)
+    drawCircle(Color.White, r, o)
+    drawCircle(pink, r * 0.82f, o, style = Stroke(r * 0.22f))
+    drawRoundRect(dark, o + Offset(-0.48f * r, -0.34f * r), Size(0.96f * r, 0.68f * r), CornerRadius(0.24f * r))
+    drawCircle(eye, 0.12f * r, o + Offset(-0.2f * r, -0.06f * r))
+    drawCircle(eye, 0.12f * r, o + Offset(0.2f * r, -0.06f * r))
+    drawLine(pink, o + Offset(-0.13f * r, 0.18f * r), o + Offset(0.13f * r, 0.18f * r), 0.08f * r, StrokeCap.Round)
+    drawCircle(dark.copy(alpha = 0.35f), r * 0.97f, o, style = Stroke(r * 0.06f))
+}
 
 // The local Bot's face: a small robot on the pink tile, drawn on a 100 x 100 grid.
 @Composable
