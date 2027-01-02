@@ -24,54 +24,96 @@ private fun DrawScope.arc(color: Color, at: Offset, R: Float, from: Float, sweep
     drawArc(color, from, sweep, false, at - Offset(R, R), Size(2 * R, 2 * R), style = Stroke(width, cap = StrokeCap.Butt))
 }
 
-// Blue segmented ring with white plates.
-private fun DrawScope.coreAura(at: Offset, R: Float, spin: Float) {
-    drawCircle(Color(0x3322B8FF), R, at, style = Stroke(R * 0.34f))
-    drawCircle(Color(0x6622C8FF), R, at, style = Stroke(R * 0.22f))
-    rotate(spin, at) {
-        for (i in 0 until 6) {
-            val a = i * 60f
-            arc(Color(0xFF0A8CF0), at, R, a + 4f, 52f, R * 0.14f)
-            arc(Color.White, at, R * 1.02f, a + 10f, 34f, R * 0.09f)
-        }
-    }
-    // Inner ticks turn the other way.
-    rotate(-spin, at) {
-        for (i in 0 until 4) arc(Color(0xFF5FE0FF), at, R * 0.84f, i * 90f + 20f, 40f, R * 0.05f)
+private fun polar(at: Offset, r: Float, deg: Float): Offset {
+    val t = Math.toRadians(deg.toDouble())
+    return at + Offset(cos(t).toFloat() * r, sin(t).toFloat() * r)
+}
+
+// Soft halo: rings that get wider and fainter.
+private fun DrawScope.halo(color: Color, at: Offset, R: Float) {
+    for ((w, a) in listOf(0.52f to 0.08f, 0.40f to 0.12f, 0.29f to 0.18f)) {
+        drawCircle(color.copy(alpha = a), R, at, style = Stroke(R * w))
     }
 }
 
-// Orange comet ring with a bright head and a burning tail.
-private fun DrawScope.flareAura(at: Offset, R: Float, spin: Float) {
+// Thick white plates edged in blue, with a second ring turning the other way.
+private fun DrawScope.coreAura(at: Offset, R: Float, spin: Float) {
+    halo(Color(0xFF12C4FF), at, R * 0.97f)
     rotate(spin, at) {
-        // Built from short arcs so the ring grows thicker and brighter towards the head.
-        val n = 30
-        for (i in 0 until n) {
-            val f = i / (n - 1f)
-            val a = i * 10f
-            val c = if (f < 0.5f) Color(0xFFFF4A00) else if (f < 0.8f) Color(0xFFFF8A00) else Color(0xFFFFC21A)
-            arc(c.copy(alpha = 0.15f + 0.2f * f), at, R, a, 11f, R * (0.16f + 0.2f * f))
-            arc(c.copy(alpha = 0.35f + 0.65f * f), at, R, a, 11f, R * (0.05f + 0.1f * f))
-            if (f > 0.55f) arc(Color(0xFFFFF3B0).copy(alpha = f), at, R, a, 11f, R * 0.05f * f)
+        for (i in 0 until 5) {
+            val a = i * 72f
+            arc(Color(0xFF0666D6), at, R, a, 60f, R * 0.20f)
+            arc(Color(0xFF35D6FF), at, R * 1.005f, a + 1.5f, 57f, R * 0.15f)
+            arc(Color.White, at, R * 1.015f, a + 5f, 50f, R * 0.085f)
+            // Notch hanging inwards at the end of each plate.
+            arc(Color(0xFF0666D6), at, R * 0.89f, a + 44f, 16f, R * 0.07f)
         }
-        val head = Math.toRadians(300.0)
-        drawCircle(Color(0xFFFFF3B0), R * 0.08f, at + Offset(cos(head).toFloat() * R, sin(head).toFloat() * R))
-        // Flame tongues on the tail.
-        for ((start, lift) in listOf(5f to 1.3f, 30f to 1.22f, 58f to 1.16f)) {
-            fun p(deg: Float, d: Float): Offset {
-                val t = Math.toRadians(deg.toDouble())
-                return at + Offset(cos(t).toFloat() * R * d, sin(t).toFloat() * R * d)
-            }
+    }
+    rotate(-spin, at) {
+        for (i in 0 until 4) {
+            val a = i * 90f
+            arc(Color(0xFF0A4FC4), at, R * 0.80f, a + 8f, 72f, R * 0.10f)
+            arc(Color(0xFF1FA2FF), at, R * 0.80f, a + 11f, 66f, R * 0.055f)
+            arc(Color(0xFFC9F6FF), at, R * 0.80f, a + 20f, 30f, R * 0.025f)
+        }
+    }
+}
+
+// A band along the ring from 0 to [sweep] degrees, thin at the tail and [width] thick at the head.
+private fun crescent(at: Offset, R: Float, sweep: Float, width: Float): Path {
+    val n = 60
+    fun edge(i: Int, side: Float): Offset {
+        val f = i / n.toFloat()
+        return polar(at, R + side * width * (0.15f + 0.85f * f) / 2f, sweep * f)
+    }
+    return Path().apply {
+        edge(0, 1f).let { moveTo(it.x, it.y) }
+        for (i in 1..n) edge(i, 1f).let { lineTo(it.x, it.y) }
+        for (i in n downTo 0) edge(i, -1f).let { lineTo(it.x, it.y) }
+        close()
+    }
+}
+
+// Orange comet ring with a round bright head and a burning tail.
+private fun DrawScope.flareAura(at: Offset, R: Float, spin: Float) {
+    // Twice the speed of Core, so the comet feels alive.
+    rotate(spin * 2f, at) {
+        val sweep = 300f
+        fun fire(vararg stops: Pair<Float, Color>) = Brush.sweepGradient(*stops, center = at)
+        val body = fire(
+            0f to Color(0x00FF2A00), 0.18f to Color(0xFFFF3A00), 0.48f to Color(0xFFFF8000),
+            0.80f to Color(0xFFFFC61A), 0.87f to Color(0xFFFFE45C), 1f to Color(0x00FF2A00),
+        )
+        drawPath(crescent(at, R, sweep, R * 0.52f), body, alpha = 0.16f)
+        drawPath(crescent(at, R, sweep, R * 0.32f), body, alpha = 0.35f)
+        drawPath(crescent(at, R, sweep, R * 0.19f), body)
+        val hot = fire(
+            0f to Color(0x00FFD000), 0.35f to Color(0x00FFD000), 0.65f to Color(0xFFFFE27A),
+            0.83f to Color(0xFFFFFDE8), 1f to Color(0x00FFD000),
+        )
+        drawPath(crescent(at, R, sweep, R * 0.08f), hot)
+
+        val head = polar(at, R, sweep)
+        drawCircle(Color(0x55FFB000), R * 0.19f, head)
+        drawCircle(Color(0xFFFFD83D), R * 0.095f, head)
+        drawCircle(Color(0xFFFFFDE8), R * 0.055f, head)
+
+        // Flame licks and sparks peeling off the tail.
+        val flame = Brush.radialGradient(0.7f to Color(0xFFFFB000), 0.95f to Color(0xCCFF3D00), center = at, radius = R * 1.35f)
+        for ((start, lift) in listOf(12f to 1.30f, 36f to 1.24f, 62f to 1.18f, 90f to 1.13f)) {
             val tongue = Path().apply {
-                val a = p(start + 28f, 0.98f)
-                val tip = p(start - 8f, lift)
-                val b = p(start + 10f, 0.93f)
+                val a = polar(at, R * 0.99f, start + 30f)
+                val tip = polar(at, R * lift, start - 12f)
+                val b = polar(at, R * 0.94f, start + 8f)
                 moveTo(a.x, a.y)
-                p(start + 12f, 1.16f).let { quadraticBezierTo(it.x, it.y, tip.x, tip.y) }
-                p(start, 1.02f).let { quadraticBezierTo(it.x, it.y, b.x, b.y) }
+                polar(at, R * 1.17f, start + 12f).let { quadraticBezierTo(it.x, it.y, tip.x, tip.y) }
+                polar(at, R * 1.02f, start).let { quadraticBezierTo(it.x, it.y, b.x, b.y) }
                 close()
             }
-            drawPath(tongue, Brush.radialGradient(listOf(Color(0xFFFFB000), Color(0xCCFF3D00)), at, R * 1.3f))
+            drawPath(tongue, flame)
+        }
+        for ((deg, d, s) in listOf(Triple(-14f, 1.16f, 0.030f), Triple(2f, 0.84f, 0.022f), Triple(20f, 1.33f, 0.018f))) {
+            drawCircle(Color(0xFFFF7A00), R * s, polar(at, R * d, deg))
         }
     }
 }
