@@ -941,23 +941,24 @@ fun CarromScreen(onBack: () -> Unit, openId: String? = null, bot: Boolean = true
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { boardPx = it.width }.onGloballyPositioned { boardAt = it.positionInRoot() }.pointerInput(g, botTurn) {
                     if (botTurn) return@pointerInput
-                    var drag = Offset.Zero
                     var mine = true
                     detectDragGestures(
                         // Aiming starts only on the striker. The extra reach covers the finger's first movement.
                         onDragStart = { start ->
-                            drag = Offset.Zero
                             val k = size.width / 1000f
                             mine = (start - Offset(g.striker.x, g.striker.y) * k).getDistance() <= STRIKER * 2.6f * k
                         },
                         onDragEnd = { if (mine) { if (online == null) g.shoot(g.aim) else send(g.aim) }; g.aim = Offset.Zero },
                         onDragCancel = { g.aim = Offset.Zero },
-                    ) { change, amount ->
+                    ) { change, _ ->
                         change.consume()
-                        drag += amount
-                        // Pull back: the shot goes opposite to the drag. A third of the board is full power.
-                        val len = drag.getDistance()
-                        if (mine && len > 0f && !g.moving) g.aim = drag / len * -(min(len / (size.width / 3f), 1f) * MAX_V)
+                        // Pull back: the shot goes away from the finger, measured from the striker.
+                        // Near the striker is the cancel zone. A third of the board beyond it is full power.
+                        val k = size.width / 1000f
+                        val pull = change.position - Offset(g.striker.x, g.striker.y) * k
+                        val len = pull.getDistance()
+                        val dead = STRIKER * 2f * k
+                        if (mine && !g.moving) g.aim = if (len <= dead) Offset.Zero else pull / len * -(min((len - dead) / (size.width / 3f), 1f) * MAX_V)
                     }
                 },
             ) {
