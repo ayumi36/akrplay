@@ -11,14 +11,39 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 // Moving rings around the striker. R is the ring radius, spin runs 0..360 and repeats.
-internal val CARROM_AURAS = listOf("sakura" to "Sakura", "aurora" to "Aurora", "none" to "Off")
+internal val CARROM_AURAS = listOf("default" to "Default", "sakura" to "Sakura", "aurora" to "Aurora", "none" to "Off")
 
-// Any other saved key (an older aura) shows Sakura.
+// Any other saved key (including one never changed) shows Default.
 internal fun DrawScope.carromAura(key: String, at: Offset, R: Float, spin: Float) {
     when (key) {
         "none" -> {}
         "aurora" -> auroraAura(at, R, spin)
-        else -> sakuraAura(at, R, spin)
+        "sakura" -> sakuraAura(at, R, spin)
+        else -> defaultAura(at, R, spin)
+    }
+}
+
+// A golden glowing ring with four small arrows that turn around the striker.
+private fun DrawScope.defaultAura(at: Offset, R: Float, spin: Float) {
+    val gold = Color(0xFFFFD23C)
+    // Soft glow outside the rim, then the warm band and the bright rim.
+    for (i in 5 downTo 1) drawCircle(gold.copy(alpha = 0.07f), R * (1.08f + i * 0.04f), at)
+    drawCircle(Color(0xCCE8920F), R * 1.08f, at)
+    drawCircle(Color(0x66B86A08), R * 0.86f, at)
+    drawCircle(gold, R * 1.08f, at, style = androidx.compose.ui.graphics.drawscope.Stroke(R * 0.07f))
+    drawCircle(Color(0x99FFE27A), R * 0.84f, at, style = androidx.compose.ui.graphics.drawscope.Stroke(R * 0.025f))
+    for (i in 0 until 4) {
+        val a = Math.toRadians((spin + i * 90f).toDouble())
+        val out = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat())
+        val along = Offset(-out.y, out.x) // clockwise
+        val mid = at + out * (R * 0.96f)
+        val tip = mid + along * (R * 0.14f)
+        val left = mid - along * (R * 0.07f) + out * (R * 0.11f)
+        val right = mid - along * (R * 0.07f) - out * (R * 0.11f)
+        drawPath(
+            androidx.compose.ui.graphics.Path().apply { moveTo(tip.x, tip.y); lineTo(left.x, left.y); lineTo(right.x, right.y); close() },
+            Color(0xFFFFE055),
+        )
     }
 }
 
