@@ -73,7 +73,7 @@ private fun DrawScope.carromWood(k: Float) {
 }
 
 // Soft shadow falling inwards from all four sides of the playing surface.
-private fun DrawScope.carromShade(k: Float) {
+private fun DrawScope.carromShade(k: Float, t: CarromTheme) {
     val side = 1000 * k
     val d = 85 * k
     val dark = Color(0x403C283C)
@@ -84,6 +84,11 @@ private fun DrawScope.carromShade(k: Float) {
         drawRect(Brush.verticalGradient(listOf(clear, dark), side - d, side), Offset(0f, side - d), Size(side, d))
         drawRect(Brush.horizontalGradient(listOf(dark, clear), 0f, d), size = Size(d, side))
         drawRect(Brush.horizontalGradient(listOf(clear, dark), side - d, side), Offset(side - d, 0f), Size(d, side))
+        // A deeper pool of the board's own colour in every corner.
+        val reach = 270 * k
+        for (c in listOf(Offset(0f, 0f), Offset(side, 0f), Offset(0f, side), Offset(side, side))) {
+            drawCircle(Brush.radialGradient(listOf(t.rimDark.copy(alpha = 0.55f), t.rimDark.copy(alpha = 0f)), c, reach), reach, c)
+        }
     }
 }
 
@@ -97,8 +102,7 @@ internal fun DrawScope.carromBoard(k: Float, t: CarromTheme) {
         val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, 1000 * k, 1000 * k, CornerRadius(48 * k))) }
         clipPath(shape) { drawImage(img, dstSize = IntSize((1000 * k).roundToInt(), (1000 * k).roundToInt()), filterQuality = FilterQuality.Medium) }
     }
-    if (t.edgeShade) carromShade(k)
-    // Drawn a little inside the true corner, leaving a small gap to the rim.
+    carromShade(k, t)    // Drawn a little inside the true corner, leaving a small gap to the rim.
     CARROM_POCKETS.forEach {
         val o = Offset(it.x + if (it.x < 500f) 5f else -5f, it.y + if (it.y < 500f) 5f else -5f) * k
         drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF050505)), o, 49 * k), 49 * k, o)
